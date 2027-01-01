@@ -143,7 +143,10 @@ test.describe('on a phone', () => {
   test('the menu closes, and the title of the page gets the focus', async ({ page }) => {
     await signIn(page, AHMED);
     await page.locator('#nav-toggle').click();
-    const users = page.locator('app-sidebar').getByRole('link', { name: 'Users', exact: true });
+    const menu = page.locator('app-sidebar');
+    // Until the menu is drawn, "Enter" would press the button that opened it once more.
+    await expect(menu.getByRole('link').first()).toBeFocused();
+    const users = menu.getByRole('link', { name: 'Users', exact: true });
     await users.press('Enter');
     await expect(users).toBeHidden();
     await expect(title(page, 'Users')).toBeFocused();
