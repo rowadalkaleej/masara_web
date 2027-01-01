@@ -155,7 +155,12 @@ describe("the Branch Manager's dashboard", () => {
     expect(el.textContent).not.toContain('home.empty.tasks');
     expect(failures(el)).toEqual(['home.failed.tasks']);
     const waiting = [...el.querySelectorAll('app-kpi-tile')].at(-1)!;
-    expect(words(waiting)).toBe('home.kpi.waiting—home.kpi.waitingHint');
+    // Each in a paragraph: a screen reader reads the texts of spans beside each other as one word.
+    expect([...waiting.querySelectorAll('p')].map(words)).toEqual([
+      'home.kpi.waiting',
+      '—',
+      'home.kpi.waitingHint',
+    ]);
   });
 
   it('never says that there are no students when these could not be read', async () => {

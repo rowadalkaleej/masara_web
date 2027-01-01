@@ -173,6 +173,23 @@ describe('HomeQueue', () => {
       ]);
     });
 
+    it('has each number and each student with their parts apart for a screen reader', async () => {
+      const el = await open({
+        ...data,
+        students: { ...data.students!, myStudents: 12 },
+        myStudents: [
+          { ...student, gradeNameAr: 'الأول', gradeNameEn: 'First' },
+        ] as unknown as HomeData['myStudents'],
+      });
+      const parts = (selector: string) =>
+        [...el.querySelector(selector)!.querySelectorAll('p')].map((e) =>
+          e.textContent.replace(/\s+/g, ' ').trim(),
+        );
+      expect(parts('.mini')).toEqual(['home.numbers.myStudents', '12']);
+      expect(parts('.care-team a')).toEqual(['طالب', 'RA-1']);
+      expect(parts('.people:not(.care-team) a')).toEqual(['طالب', 'RA-1 · الأول']);
+    });
+
     it('has the students whose care team they are on, and a link to all of them', async () => {
       const el = await open(data);
       const links = [...el.querySelectorAll('.care-team a')];
