@@ -198,6 +198,16 @@ export async function choose(
   await select.page().getByRole('option', { name: option, exact }).click();
 }
 
+/**
+ * The dialog that was just opened, once it has the focus. It takes the focus when its opening animation ends: what is typed
+ * before that can end in its first field.
+ */
+export async function openedDialog(page: Page, name?: string | RegExp): Promise<Locator> {
+  const dialog = page.getByRole('dialog', { name });
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  return dialog;
+}
+
 /** Opens the menu "More" of the title bar, as on the student file, and answers with it. */
 export async function openMore(page: Page): Promise<Locator> {
   await page.locator('app-page-header').getByRole('button', { name: 'More', exact: true }).click();

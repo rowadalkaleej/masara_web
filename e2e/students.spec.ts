@@ -11,6 +11,7 @@ import {
   expectNoViolations,
   fillDate,
   openYear,
+  openedDialog,
   run,
   signIn,
   test,
@@ -237,7 +238,10 @@ test('the dates on the ID of a guardian outlive a save that does not touch them'
   const dialog = page.getByRole('dialog');
   const issued = dialog.getByLabel('ID issue date');
   const expires = dialog.getByLabel('ID expiry date');
-  const edit = () => page.getByRole('button', { name: 'Edit · ' }).click();
+  const edit = async () => {
+    await page.getByRole('button', { name: 'Edit · ' }).click();
+    await openedDialog(page, /^Edit · ./);
+  };
   const save = async () => {
     const saved = page.waitForResponse(
       (r) => r.request().method() === 'PUT' && r.url().includes('/parents/'),
@@ -371,7 +375,7 @@ test.describe('the student file, scores and the parent area', () => {
     const student = page.getByRole('row').filter({ hasText: 'Salem' });
     const open = student.getByRole('button', { name: 'Open' });
     await open.click();
-    const dialog = page.getByRole('dialog');
+    const dialog = await openedDialog(page);
     await dialog.getByLabel('Conduct').fill('95');
     await dialog.getByRole('button', { name: 'Save' }).click();
     const isSaved = async (of: string) => {
