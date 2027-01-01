@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { markNames } from '../sentence/sentence';
 import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
 
 export interface ConfirmOptions {
@@ -26,7 +27,7 @@ export class ConfirmService {
   private readonly transloco = inject(TranslocoService);
 
   async ask(options: ConfirmOptions): Promise<boolean> {
-    const t = (key: string) => this.transloco.translate(key, options.params ?? {});
+    const t = (key: string) => this.transloco.translate(key, markNames(options.params ?? {}));
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       width: '28rem',
       maxWidth: 'calc(100vw - 32px)',

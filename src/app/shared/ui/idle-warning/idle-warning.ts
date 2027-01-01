@@ -18,12 +18,20 @@ import {
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService, IdleWatch } from '@core';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /** Says that the user is about to be signed out, and when. Any input answers it, the button too. */
 @Component({
   selector: 'app-idle-warning-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton, TranslocoPipe],
+  imports: [
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatButton,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     <h2 mat-dialog-title>{{ 'auth.idleTitle' | transloco }}</h2>
     <mat-dialog-content>

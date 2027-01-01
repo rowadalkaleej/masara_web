@@ -52,6 +52,8 @@ import { DefinitionActions } from './definition-actions.service';
 import { DefinitionHistory } from './definition-history';
 import { listAll } from './list-all';
 import { listAbove } from '../../definitions/pages-above';
+import { TextLangDirective } from '../../directives/text-lang.directive';
+import { Sentence } from '../sentence/sentence';
 
 const AUDIT_VIEW = 'audit.view';
 
@@ -87,6 +89,8 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     MatExpansionModule,
     Skeleton,
     TitleActions,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (details(); as d) {
@@ -109,9 +113,10 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         @if (showsReview(config())) {
           @if (d.reviewedAt) {
             <app-tag tone="success"
-              >{{
-                'definitions.review.reviewedBy' | transloco: { name: d.reviewedByName ?? '—' }
-              }}
+              ><app-sentence
+                key="definitions.review.reviewedBy"
+                [params]="{ name: d.reviewedByName ?? '—' }"
+              />
               · {{ d.reviewedAt | appDate }}</app-tag
             >
           } @else {
@@ -126,9 +131,14 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         @if (d.ancestors.length) {
           <nav class="path" [attr.aria-label]="'definitions.fields.path' | transloco">
             @for (a of d.ancestors; track a.id) {
-              <a [routerLink]="link(a)">{{ a | localName }}</a> ›
+              <a [routerLink]="link(a)"
+                ><bdi>{{ a | localName }}</bdi></a
+              >
+              ›
             }
-            <span>{{ d | localName }}</span>
+            <span
+              ><bdi>{{ d | localName }}</bdi></span
+            >
           </nav>
         }
       </div>
@@ -186,7 +196,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                             [routerLink]="link(r)"
                             class="chip"
                             [class.muted]="!r.isEffectivelyActive"
-                            >{{ r.code }} · {{ r | localName }}</a
+                            >{{ r.code }} · <bdi>{{ r | localName }}</bdi></a
                           >
                         }
                       }
@@ -197,7 +207,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                               [routerLink]="link(r)"
                               class="chip"
                               [class.muted]="!r.isEffectivelyActive"
-                              >{{ r.code }} · {{ r | localName }}
+                              >{{ r.code }} · <bdi>{{ r | localName }}</bdi>&ngsp;
                               @if (!r.isEffectivelyActive) {
                                 <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
                               }
@@ -264,13 +274,16 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                   @for (c of children()[child.type] ?? []; track c.id) {
                     <li [class.muted]="!c.isEffectivelyActive">
                       <a [routerLink]="link(c)"
-                        ><span class="mono" dir="ltr">{{ c.code }}</span> {{ c | localName }}</a
+                        ><span class="mono" dir="ltr">{{ c.code }}</span
+                        >&ngsp;<bdi>{{ c | localName }}</bdi></a
                       >
                       @if (!c.isActive) {
                         <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
                       }
                       @if (child.links; as links) {
-                        <span class="muted"> · {{ linkedText(c, links) }}</span>
+                        <span class="muted">
+                          · <bdi>{{ linkedText(c, links) }}</bdi></span
+                        >
                       }
                     </li>
                   } @empty {
@@ -346,7 +359,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                         'definitions.revisions.number' | transloco: { n: r.revision }
                       }}</mat-panel-title>
                       <mat-panel-description
-                        >{{ r.createdAt | appDate }} · {{ r.createdByName ?? '—' }}
+                        >{{ r.createdAt | appDate }} · <bdi>{{ r.createdByName ?? '—' }}</bdi>&ngsp;
                         @if (r.changeNote) {
                           · {{ r.changeNote }}
                         }
@@ -354,7 +367,10 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                     </mat-expansion-panel-header>
                     <dl class="fields">
                       <dt>{{ 'definitions.fields.name' | transloco }}</dt>
-                      <dd>{{ $any(r.content)['nameAr'] }} · {{ $any(r.content)['nameEn'] }}</dd>
+                      <dd>
+                        <bdi>{{ $any(r.content)['nameAr'] }}</bdi> ·
+                        <bdi>{{ $any(r.content)['nameEn'] }}</bdi>
+                      </dd>
                       @for (f of config().fields; track f.key) {
                         @if (
                           f.kind !== 'links' &&

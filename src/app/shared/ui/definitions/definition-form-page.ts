@@ -59,6 +59,8 @@ import { EditedRecord } from '../../forms/edited-record';
 import { LoadFailed } from '../load-failed/load-failed';
 import { Skeleton } from '../skeleton/skeleton';
 import { WaitsDirective } from '../../directives/waits.directive';
+import { TextLangDirective } from '../../directives/text-lang.directive';
+import { Sentence } from '../sentence/sentence';
 
 /**
  * Create or edit a definition of any config-driven type: code, names in both languages, parent, descriptions,
@@ -88,6 +90,8 @@ import { WaitsDirective } from '../../directives/waits.directive';
     WaitsDirective,
     LoadFailed,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -111,7 +115,9 @@ import { WaitsDirective } from '../../directives/waits.directive';
       @default {
         <form class="card" data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
           @for (e of formErrors(); track e) {
-            <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
+            <div class="alert alert-danger" role="alert">
+              <app-sentence [key]="e" [params]="errorArgs()" />
+            </div>
           }
           @if (conflict()) {
             <div class="alert alert-danger" role="alert">

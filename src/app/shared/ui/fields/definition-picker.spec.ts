@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, DEFINITION_TYPES } from '@core';
+import { APP_CONFIG, DEFINITION_TYPES, LanguageService } from '@core';
 import { DefinitionPicker } from './definition-picker';
 
 describe('DefinitionPicker', () => {
@@ -87,6 +87,25 @@ describe('DefinitionPicker', () => {
     const remove = el.querySelector('mat-chip-row button')!;
     expect(remove.getAttribute('aria-label')).toBe('common.remove · يحكي قصة');
     expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
+  });
+
+  it('marks a name in the other language, in the list and where it is chosen', async () => {
+    const { fixture, http } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    void TestBed.inject(LanguageService).use('en');
+    const arabic = { ...goal, nameEn: goal.nameAr };
+    fixture.componentInstance.selected.set([arabic]);
+    fixture.detectChanges();
+    expect(el.querySelector('input')!.lang).toBe('ar');
+    fixture.componentRef.setInput('multiple', true);
+    fixture.detectChanges();
+    expect(el.querySelector('mat-chip-row [lang=ar]')!.textContent).toBe('يحكي قصة');
+    el.querySelector('input')!.dispatchEvent(new Event('focusin'));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(250);
+    http.expectOne((r) => !r.params.has('ids')).flush([{ ...arabic, id: 'g2' }]);
+    fixture.detectChanges();
+    expect(document.querySelector('mat-option [lang=ar]')!.textContent).toBe('يحكي قصة');
   });
 
   it('keeps what is chosen when the names cannot be loaded', () => {

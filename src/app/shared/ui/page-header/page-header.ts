@@ -9,6 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Sentence } from '../sentence/sentence';
 import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /** A page above the current one, as a link in the title bar. */
@@ -28,7 +29,7 @@ export interface PageAbove {
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TextLangDirective, TranslocoPipe],
+  imports: [RouterLink, Sentence, TextLangDirective, TranslocoPipe],
   template: `
     <header class="ph">
       <div>
@@ -38,9 +39,7 @@ export interface PageAbove {
               @for (page of pages(); track $index) {
                 <li>
                   <a [routerLink]="page.link"
-                    ><bdi appTextLang>{{
-                      page.labelKey ? (page.labelKey | transloco) : page.label
-                    }}</bdi></a
+                    ><bdi>{{ page.labelKey ? (page.labelKey | transloco) : page.label }}</bdi></a
                   >
                 </li>
               }
@@ -49,11 +48,11 @@ export interface PageAbove {
         }
         <!-- Has the focus when the last button of the bar goes away with what was done. -->
         <h1 tabindex="-1">
-          <bdi appTextLang>{{ title() }}</bdi>
+          <bdi><app-sentence [text]="title()" /></bdi>
         </h1>
         @if (subtitle()) {
           <p>
-            <bdi appTextLang>{{ subtitle() }}</bdi>
+            <bdi><app-sentence [text]="subtitle()!" /></bdi>
           </p>
         }
       </div>

@@ -112,6 +112,16 @@ describe('ListSelect', () => {
     await fixture.whenStable();
   };
 
+  it('marks a name in the other language, in the list and once it is chosen', async () => {
+    await answer({ id: '1', nameAr: 'أول', nameEn: 'أول' }, two);
+    await open();
+    expect(options().map((o) => o.querySelector('bdi')!.lang)).toEqual(['ar', '']);
+    options()[0].click();
+    await fixture.whenStable();
+    expect(select().textContent).toContain('أول');
+    expect(select().lang).toBe('ar');
+  });
+
   it('opens while it loads, says so, and shows the entries when they arrive', async () => {
     await open();
     expect(select().getAttribute('aria-expanded')).toBe('true');

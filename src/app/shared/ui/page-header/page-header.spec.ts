@@ -68,6 +68,13 @@ describe('PageHeader', () => {
     ]);
   });
 
+  it('marks a name that stands in a sentence of the title', () => {
+    const el = open([], [], { title: 'Welcome, \u2068منى\u2069' });
+    const name = el.querySelector<HTMLElement>('h1 bdi bdi')!;
+    expect([name.textContent, name.lang]).toEqual(['\u2068منى\u2069', 'ar']);
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('Welcome, \u2068منى\u2069');
+  });
+
   const pages: PageAbove[] = [
     { labelKey: 'nav.users', link: '/identity/users', anyOf: ['users.view'] },
     { label: 'Sara (Riyadh)', link: ['/identity/users', 'u1'] },

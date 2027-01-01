@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { NotificationService } from '@core';
+import { LanguageService, NotificationService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ToastHost } from './toast-host';
 
@@ -49,6 +49,17 @@ describe('the messages at the top of the page', () => {
     }
     return page;
   }
+
+  it('have the name in them as an element of its own, with its language', async () => {
+    const { notify, settle } = open();
+    await TestBed.inject(LanguageService).use('en');
+    notify.success('not.saved', { name: 'سارة' });
+    await settle();
+    const label = document.querySelector('[matSnackBarLabel]')!;
+    expect(label.textContent.trim()).toBe('Not saved: سارة');
+    expect(label.querySelector('bdi')!.textContent).toBe('سارة');
+    expect(label.querySelector('bdi')!.lang).toBe('ar');
+  });
 
   it('come one after the other, in the order in which they were given', async () => {
     const { expectInTurn } = await given(['success', 'a'], ['info', 'b'], ['success', 'c']);

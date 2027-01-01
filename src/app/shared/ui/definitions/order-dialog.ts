@@ -18,6 +18,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe } from '../../pipes/local-name';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 export interface OrderItem {
   id: string;
@@ -52,6 +53,7 @@ export interface OrderDialogData {
     MatIcon,
     TranslocoPipe,
     LocalNamePipe,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -62,7 +64,9 @@ export interface OrderDialogData {
             <mat-icon cdkDragHandle svgIcon="drag_indicator" class="handle" />
             <span class="seq">{{ i + 1 }}</span>
             <span class="code" dir="ltr">{{ item.code }}</span>
-            <span class="name">{{ item | localName }}</span>
+            <span class="name"
+              ><bdi>{{ item | localName }}</bdi></span
+            >
             <button
               matIconButton
               type="button"

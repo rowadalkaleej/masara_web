@@ -1,18 +1,32 @@
 import { AfterViewChecked, Directive, ElementRef, effect, inject } from '@angular/core';
 import { LanguageCode, LanguageService } from '@core';
 
+/** A number with letters, such as that of a student. It is read alike in both languages. */
+const NUMBER = /\S*\d\S*/g;
+/** A code such as `IEP` or `A_LONG_CODE`. Beside a name it says nothing about its language. */
+const CODE = /(?<!\p{L})[A-Z][A-Z_-]+(?!\p{L})/gu;
+
+const scripts = (text: string) =>
+  [/\p{Script=Arabic}/u, /\p{Script=Latin}/u].map((s) => s.test(text));
+
 /** The language whose letters a text has; null for one with both, or with none, such as a number. */
 function languageOf(text: string): LanguageCode | null {
-  const [isArabic, isLatin] = [/\p{Script=Arabic}/u.test(text), /\p{Script=Latin}/u.test(text)];
+  const words = text.replace(NUMBER, '');
+  let [isArabic, isLatin] = scripts(words);
+  if (isArabic && isLatin) [isArabic, isLatin] = scripts(words.replace(CODE, ''));
   if (isArabic === isLatin) return null;
   return isArabic ? 'ar' : 'en';
 }
 
 /**
- * Marks a text in the other language than the page with `lang`, so that a screen reader reads it
- * with the right voice. It goes by the letters, because a name can be there in one language only.
+ * Marks a name in the other language than the page with `lang`, so that a screen reader reads it with the right voice: each `<bdi>`, and
+ * what is chosen in a select or a field that searches. It goes by the letters, because a name can be there in one language only. A `<bdi>`
+ * with a `dir` holds a code or a number, and one with a `lang` says its language itself. ESLint asks for this directive.
  */
-@Directive({ selector: '[appTextLang]' })
+@Directive({
+  // eslint-disable-next-line @angular-eslint/directive-selector -- it belongs to every name, which has no other mark
+  selector: 'bdi:not([dir]):not([lang]), mat-select, input[matAutocomplete]',
+})
 export class TextLangDirective implements AfterViewChecked {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly language = inject(LanguageService);
@@ -27,8 +41,11 @@ export class TextLangDirective implements AfterViewChecked {
   }
 
   private mark(page: LanguageCode): void {
-    const own = languageOf(this.element.textContent);
-    if (own && own !== page) this.element.lang = own;
-    else this.element.removeAttribute('lang');
+    const { element } = this;
+    const own = languageOf(
+      element instanceof HTMLInputElement ? element.value : element.textContent,
+    );
+    if (own && own !== page) element.lang = own;
+    else element.removeAttribute('lang');
   }
 }

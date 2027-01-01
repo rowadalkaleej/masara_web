@@ -30,6 +30,7 @@ import { Loaded } from '../../data/loaded';
 import { DefinitionApis } from '../../definitions/definition.api';
 import { DefinitionListItem, DefinitionSummary } from '../../definitions/definition.models';
 import { LocalNamePipe } from '../../pipes/local-name';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /**
  * Picks one definition (value: id or null) or several (value: id array) of `type`, searching the server's
@@ -55,6 +56,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
     TranslocoPipe,
     LocalNamePipe,
     StatusBadge,
+    TextLangDirective,
   ],
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DefinitionPicker), multi: true },
@@ -73,7 +75,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
               [class.inactive]="!item.isEffectivelyActive"
               [attr.data-code]="item.code"
             >
-              {{ item | localName }}
+              <bdi>{{ item | localName }}</bdi>&ngsp;
               @if (!item.isEffectivelyActive) {
                 <app-status-badge status="inactive" />
               }
@@ -149,7 +151,9 @@ import { LocalNamePipe } from '../../pipes/local-name';
       >
         @for (option of options(); track option.id) {
           <mat-option [value]="option" [attr.data-code]="option.code">
-            <span dir="ltr" class="code">{{ option.code }}</span> {{ option | localName }}
+            <span dir="ltr" class="code">{{ option.code }}</span>&ngsp;<bdi>{{
+              option | localName
+            }}</bdi>
           </mat-option>
         } @empty {
           <mat-option disabled>{{ noticeKey() | transloco }}</mat-option>

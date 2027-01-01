@@ -47,6 +47,7 @@ import { FormField } from '../form-field/form-field';
 import { CalendarHeader } from './calendar-header';
 import { SCHOOL_DATE_FORMATS, SchoolDateAdapter, SchoolDatepickerIntl } from './school-calendar';
 import { EXAMPLE_DAY, readDay, writeDay } from './typed-day';
+import { Sentence } from '../sentence/sentence';
 
 const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
 
@@ -71,6 +72,7 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
     MatInput,
     MatSuffix,
     TranslocoPipe,
+    Sentence,
   ],
   providers: [
     { provide: DateAdapter, useExisting: SchoolDateAdapter },
@@ -115,7 +117,9 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
       <div class="hijri" [id]="inputId() + '-hijri'">{{ day | hijri }}</div>
     }
     @if (ownError(); as e) {
-      <div class="error" role="alert" [id]="errorId()">{{ e.key | transloco: e.params }}</div>
+      <div class="error" role="alert" [id]="errorId()">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
   `,
   styles: `

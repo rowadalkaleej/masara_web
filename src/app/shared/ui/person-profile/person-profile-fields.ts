@@ -6,6 +6,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DateField } from '../date-field/date-field';
 import { FormField } from '../form-field/form-field';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /** The profile fields every person shares, whatever their role (teachers plan T1). */
 export interface PersonProfile {
@@ -90,6 +91,7 @@ export function resetPersonProfile(
     MatInput,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <div class="form-grid" [formGroup]="group()">

@@ -24,6 +24,7 @@ import { LoadFailed } from '../load-failed/load-failed';
 import { translationChanges } from '../../i18n/translation-changes';
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { AuditReferences, NameSource, RecordName } from './record-names';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /**
  * Columns that nobody fills in: ids, normalized copies, stamps, keys of files, and who did something and when, which the
@@ -126,7 +127,16 @@ export interface AuditSubject {
 @Component({
   selector: 'app-audit-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, DataTable, EmptyState, LoadFailed, MatIcon, RouterLink, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    DataTable,
+    EmptyState,
+    LoadFailed,
+    MatIcon,
+    RouterLink,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
@@ -149,9 +159,11 @@ export interface AuditSubject {
             @case ('subject') {
               @if (subject()?.(row); as s) {
                 @if (s.link) {
-                  <a [routerLink]="s.link">{{ s.text }}</a>
+                  <a [routerLink]="s.link"
+                    ><bdi>{{ s.text }}</bdi></a
+                  >
                 } @else {
-                  {{ s.text }}
+                  <bdi>{{ s.text }}</bdi>
                 }
               } @else {
                 —

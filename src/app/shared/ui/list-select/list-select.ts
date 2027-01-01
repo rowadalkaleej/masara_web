@@ -20,6 +20,7 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadedView } from '../../data/loaded';
 import { localName } from '../../pipes/local-name';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /**
  * Chooses one entry of a list that is read from the API; the value is the entry's id. A `mat-select` without options
@@ -31,7 +32,16 @@ import { localName } from '../../pipes/local-name';
 @Component({
   selector: 'app-list-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormField, MatSuffix, MatSelect, MatOption, MatIcon, MatIconButton, TranslocoPipe],
+  imports: [
+    MatFormField,
+    MatSuffix,
+    MatSelect,
+    MatOption,
+    MatIcon,
+    MatIconButton,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     @let notice = noticeKey() ? (noticeKey() | transloco) : '';
     <mat-form-field subscriptSizing="dynamic">
@@ -56,9 +66,9 @@ import { localName } from '../../pipes/local-name';
              By index, so that the first entry takes over the option of the notice: when the active option of an open list
              goes away, the arrow keys skip the first entry. -->
         @for (item of options(); track $index) {
-          <mat-option [value]="item ? idOf()(item) : undefined" [disabled]="!item">{{
-            item ? textOf()(item) : notice
-          }}</mat-option>
+          <mat-option [value]="item ? idOf()(item) : undefined" [disabled]="!item"
+            ><bdi>{{ item ? textOf()(item) : notice }}</bdi></mat-option
+          >
         }
       </mat-select>
       @if (failed()) {

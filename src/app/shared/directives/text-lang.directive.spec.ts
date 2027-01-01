@@ -1,21 +1,30 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { LanguageCode, LanguageService } from '@core';
 import { TextLangDirective } from './text-lang.directive';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextLangDirective],
+  imports: [MatAutocomplete, MatAutocompleteTrigger, MatOption, MatSelect, TextLangDirective],
   template: `
-    <bdi id="plain" appTextLang>{{ name() }}</bdi>
-    <p id="inner" appTextLang>
+    <bdi id="plain">{{ name() }}</bdi>
+    <bdi id="inner">
       @if (isShown()) {
         <span>{{ late() }}</span>
       } @else {
         —
       }
-    </p>
+    </bdi>
+    <bdi id="code" dir="ltr">{{ name() }}</bdi>
+    <bdi id="given" lang="ar">{{ name() }}</bdi>
+    <mat-select id="select" [value]="1" placeholder="Choose">
+      <mat-option [value]="1">{{ name() }}</mat-option>
+    </mat-select>
+    <input id="picked" [matAutocomplete]="auto" [value]="name()" />
+    <mat-autocomplete #auto="matAutocomplete" />
   `,
 })
 class Names {
@@ -57,9 +66,28 @@ describe('the language of a text', () => {
     // No voice fits all of it.
     ['en', 'سارة · Sara', null],
     ['ar', 'سارة · Sara', null],
+    // The letters of a number, as that of a student, say nothing about the name beside it.
+    ['en', 'سارة · \u2066RA-2026-001\u2069', 'ar'],
+    ['ar', 'RA-2026-001', null],
+    ['en', 'يحكي قصة · A_LONG_CODE', 'ar'],
+    ['ar', 'SARA', 'en'],
   ])('on a page in %s, "%s" is marked as %s', async (page, name, lang) => {
     const { langOf } = await open(page, name);
     expect(langOf()).toBe(lang);
+  });
+
+  it('leaves a code alone, and a text whose language is said', async () => {
+    const { langOf } = await open('en', 'سارة');
+    expect(langOf('code')).toBeNull();
+    expect(langOf('given')).toBe('ar');
+  });
+
+  it.each(['select', 'picked'])('marks what is chosen in a field: %s', async (id) => {
+    const { fixture, names, langOf } = await open('en', 'سارة');
+    expect(langOf(id)).toBe('ar');
+    names.name.set('Mona');
+    await fixture.whenStable();
+    expect(langOf(id)).toBeNull();
   });
 
   it('keeps up with the text', async () => {

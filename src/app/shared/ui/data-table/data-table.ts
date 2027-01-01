@@ -16,6 +16,7 @@ import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataTablePaginatorIntl } from './paginator-intl';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 export interface DataTableColumn {
   field: string;
@@ -65,6 +66,7 @@ export interface PageQuery {
     LoadFailed,
     Skeleton,
     TranslocoPipe,
+    TextLangDirective,
   ],
   providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
@@ -132,7 +134,7 @@ export interface PageQuery {
                         *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }"
                       />
                     } @else {
-                      {{ row[col.field] }}
+                      <bdi>{{ row[col.field] }}</bdi>
                     }
                   </div>
                 </td>
