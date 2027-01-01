@@ -1,4 +1,16 @@
-import { AHMED, EVERY_BROWSER, countTitles, expect, holdRequests, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  EVERY_BROWSER,
+  choose,
+  countTitles,
+  expect,
+  holdRequests,
+  run,
+  signIn,
+  test,
+  uniqueEmail,
+} from './support';
 
 test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
   test('of a record that could not be read shows no fields, and can be tried again', async ({
@@ -102,5 +114,58 @@ test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
     await expect(message.getByRole('button')).toHaveText('إغلاق');
     await expect(message).toHaveCSS('direction', 'rtl');
     await expect(live).toHaveAttribute('aria-live', 'off');
+  });
+
+  test('of the own profile keeps the English name when only the phone or the language changes', async ({
+    page,
+    request,
+  }) => {
+    const email = uniqueEmail('two.names');
+    const password = 'TwoNames#2026-pass';
+    const names = { ar: `هدى ${run}`, en: `Huda ${run}` };
+    const ahmed = await ApiAs.signIn(request, AHMED);
+    const { temporaryPassword } = await ahmed.createUser(names.ar, email, [
+      { roleId: await ahmed.roleId('teacher'), branchId: await ahmed.branchId('RUH') },
+    ]);
+    await ApiAs.replaceTemporaryPassword(request, email, temporaryPassword, password);
+    const own = await ApiAs.signIn(request, email, password);
+    await own.send('put', '/api/v1/identity/me', {
+      fullName: names.ar,
+      fullNameEn: names.en,
+      phoneNumber: null,
+      preferredLanguage: 'en',
+    });
+
+    await signIn(page, email, password);
+    // On a phone the bar has no room for it.
+    const name = page.locator('app-header .user-name');
+    await expect(name).toHaveText(names.en);
+    const form = page.locator('main form');
+    const save = async (saved: string) => {
+      const answer = page.waitForResponse(
+        (r) => r.url().endsWith('/identity/me') && r.request().method() === 'PUT',
+      );
+      await form.getByRole('button', { name: saved, exact: true }).click();
+      expect((await answer).ok()).toBe(true);
+    };
+
+    await page.goto('/me');
+    await expect(page.locator('#fullNameEn')).toHaveValue(names.en);
+    await page.locator('#phoneNumber').fill('0501234567');
+    await save('Save');
+    await page.reload();
+    await expect(page.locator('#phoneNumber')).toHaveValue('0501234567');
+    await expect(page.locator('#fullNameEn')).toHaveValue(names.en);
+    await expect(name).toHaveText(names.en);
+
+    await choose(page.locator('#preferredLanguage'), 'العربية');
+    await save('Save');
+    await expect(name).toHaveText(names.ar);
+    await expect(page.locator('#fullNameEn')).toHaveValue(names.en);
+    expect(await own.get<object>('/api/v1/identity/me')).toMatchObject({
+      fullName: names.ar,
+      fullNameEn: names.en,
+      preferredLanguage: 'ar',
+    });
   });
 });
