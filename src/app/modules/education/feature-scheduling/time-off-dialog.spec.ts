@@ -35,10 +35,14 @@ async function open(
     search: async (text: string) => {
       await openList();
       type(PERSON, text);
-      await vi.waitFor(() => expect(api.absencePeople).toHaveBeenLastCalledWith('ruh', text), {
-        timeout: 4000,
-      });
-      await settle();
+      await vi.waitFor(
+        async () => {
+          await settle();
+          expect(people().map((o) => o.textContent!.trim())).not.toContain('common.searching');
+        },
+        { timeout: 4000 },
+      );
+      expect(api.absencePeople).toHaveBeenLastCalledWith('ruh', text);
     },
   };
 }
@@ -248,6 +252,37 @@ describe('TimeOffDialog', () => {
     expect(people().map((o) => o.textContent!.trim())).toEqual([
       'education.scheduling.timeOff.noMatch',
     ]);
+  });
+
+  it('offers nobody from the first key until the answer, and never who an older search found', async () => {
+    const [first, older, newer] = [new Subject(), new Subject(), new Subject()];
+    const absencePeople = vi
+      .fn()
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(older)
+      .mockReturnValue(newer);
+    const { openList, type, settle, people } = await open({ absencePeople }, ['absences']);
+    const texts = () => people().map((o) => o.textContent!.trim());
+    await openList();
+    expect(texts()).toEqual(['common.searching']);
+    first.next(pageOf(noura));
+    await settle();
+    expect(texts()).toEqual(['Noura Saad']);
+
+    type(PERSON, 'N');
+    await settle();
+    expect(texts()).toEqual(['common.searching']);
+    await vi.waitFor(() => expect(older.observed).toBe(true));
+    type(PERSON, 'No');
+    await settle();
+    expect(older.observed).toBe(false);
+    older.next(pageOf(noura));
+    await settle();
+    expect(texts()).toEqual(['common.searching']);
+    await vi.waitFor(() => expect(newer.observed).toBe(true));
+    newer.next(pageOf({ ...noura, fullNameEn: 'Nora' }));
+    await settle();
+    expect(texts()).toEqual(['Nora']);
   });
 
   it('is saved once, and stays open until it is answered', async () => {

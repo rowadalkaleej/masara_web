@@ -492,9 +492,15 @@ describe('the file of a student of another branch', () => {
       await openTab('students.tabs.enrolment');
       await press(`students.enrolment.actions.${action}`);
       await read();
-      // The names of what is chosen now.
-      if (action === 'move') expect(lookups.map((url) => branches[url])).toEqual(['jed', 'jed']);
+      // What can be chosen, and the names of what is chosen now.
+      expect(lookups.map((url) => branches[url])).toEqual(['jed', 'jed']);
       for (const url of lookups) delete branches[url];
+      for (const field of document.querySelectorAll<HTMLInputElement>(
+        'app-definition-picker input',
+      )) {
+        field.value = 'a';
+        field.dispatchEvent(new Event('input'));
+      }
       // The pickers wait a moment before they search.
       await vi.waitFor(async () => {
         await read();

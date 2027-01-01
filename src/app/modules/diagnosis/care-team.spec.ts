@@ -441,6 +441,26 @@ describe('the care team of a student', () => {
       expect(dialog.textContent).toContain('diagnosis.careTeam.add.none');
     });
 
+    it('offers nobody from the first key until the answer', async () => {
+      const { dialog, names, search, requestTo, render } = await openForm();
+      const offered = () => [...names('matching'), ...names('others')];
+      const status = () => dialog.querySelector('[role=status]')?.textContent?.trim();
+      expect(offered()).toEqual(['هدى', 'علي']);
+      search('h');
+      await render();
+      expect(offered()).toEqual([]);
+      expect(status()).toBe('common.searching');
+      const older = await requestTo(CANDIDATES);
+      expect(offered()).toEqual([]);
+      search('hu');
+      await render();
+      expect(older.cancelled).toBe(true);
+      (await requestTo(CANDIDATES)).flush([huda]);
+      await render();
+      expect(offered()).toEqual(['هدى']);
+      expect(status()).toBeUndefined();
+    });
+
     it('says when only the first 50 are shown', async () => {
       const many = Array.from({ length: 50 }, (_, i) => ({
         ...ali,

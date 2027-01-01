@@ -154,11 +154,43 @@ describe('DefinitionPicker', () => {
     const el = fixture.nativeElement as HTMLElement;
     el.querySelector('input')!.dispatchEvent(new Event('focusin'));
     fixture.detectChanges();
-    expect(options()).toEqual(['common.loading']);
+    expect(options()).toEqual(['common.searching']);
     vi.advanceTimersByTime(250);
     http.expectOne(lookup).flush([]);
     fixture.detectChanges();
     expect(options()).toEqual(['definitions.picker.none']);
+  });
+
+  it('offers nobody from the first key until the answer, and never what an older search found', () => {
+    const { fixture, http } = setup();
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input')!;
+    const type = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const asked = (search: string) =>
+      http.expectOne((r) => lookup(r) && (r.params.get('search') ?? '') === search);
+    input.dispatchEvent(new Event('focusin'));
+    vi.advanceTimersByTime(250);
+    asked('').flush([goal]);
+    fixture.detectChanges();
+    expect(options()).toEqual(['A_LONG_CODE يحكي قصة']);
+
+    type('a');
+    expect(options()).toEqual(['common.searching']);
+    expect(document.querySelector('mat-option')!.getAttribute('aria-disabled')).toBe('true');
+    vi.advanceTimersByTime(250);
+    const older = asked('a');
+    type('ab');
+    expect(older.cancelled).toBe(true);
+    expect(options()).toEqual(['common.searching']);
+    vi.advanceTimersByTime(250);
+    fixture.detectChanges();
+    expect(options()).toEqual(['common.searching']);
+    asked('ab').flush([{ ...goal, code: 'NEW' }]);
+    fixture.detectChanges();
+    expect(options()).toEqual(['NEW يحكي قصة']);
   });
 
   it.each([false, true])(

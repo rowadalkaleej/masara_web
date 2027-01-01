@@ -197,4 +197,24 @@ describe('NewActivityRequest', () => {
     expect(offer).toHaveBeenCalledExactlyOnceWith('s1');
     expect(el.querySelectorAll('form li')).toHaveLength(2);
   });
+
+  it('offers no student from the first key until the answer', async () => {
+    const answers = [of(pageOf({ ...student, studentNumber: 'RA-1' })), NEVER];
+    const students = vi.fn(() => answers.shift());
+    const { el, type, settle } = await setUp({ studentId: null, students });
+    const field = el.querySelector<HTMLInputElement>('#request-student')!;
+    field.dispatchEvent(new Event('focusin'));
+    field.dispatchEvent(new Event('focus'));
+    await settle();
+    const texts = () =>
+      [...document.querySelectorAll('mat-option')].map((o) => o.textContent!.trim());
+    expect(texts()).toEqual(['Layan Ahmed · RA-1']);
+
+    type('#request-student', 'You');
+    await settle();
+    expect(texts()).toEqual(['common.searching']);
+    await vi.waitFor(() => expect(students).toHaveBeenLastCalledWith('ruh', 'You', 20));
+    await settle();
+    expect(texts()).toEqual(['common.searching']);
+  });
 });

@@ -13,7 +13,15 @@ import {
   started,
 } from './testing/iep-data';
 import { CONFLICT, IEP, openPlan } from './testing/open-iep';
-import { Opened, checkboxOf, choose, dialog, dialogGone, typeIn } from './testing/page-actions';
+import {
+  Opened,
+  checkboxOf,
+  choose,
+  dialog,
+  dialogGone,
+  requestTo,
+  typeIn,
+} from './testing/page-actions';
 
 const OFFER = `${IEP}/services/offer`;
 
@@ -194,6 +202,29 @@ describe('adding services from the offer', () => {
     post.flush(withServices({ supportServices: [social] }, 7));
     await page.render();
     await dialogGone(page);
+  });
+
+  it('offers nobody from the first key until the answer, in the search for who is responsible', async () => {
+    const page = await opened();
+    await tick(page, 'Social support', 'support');
+    await page.click(fillButton(page));
+    const staff = (r: { url: string }) => r.url === `${IEP}/services/staff`;
+    const found = (...items: object[]) => ({ items, page: 1, pageSize: 20, totalCount: 1 });
+    const texts = () =>
+      [...document.querySelectorAll('mat-option')].map((o) => o.textContent!.trim());
+    page.http.expectOne(staff).flush(found(sara));
+    document.querySelector('#staff-new')!.dispatchEvent(new Event('focusin'));
+    await page.render();
+    expect(texts()).toEqual(['Sara']);
+
+    await typeIn(page, 'staff-new', 'Al');
+    expect(texts()).toEqual(['common.searching']);
+    const request = await requestTo(page, staff);
+    expect(request.request.params.get('search')).toBe('Al');
+    expect(texts()).toEqual(['common.searching']);
+    request.flush(found(ali));
+    await page.render();
+    expect(texts()).toEqual(['Ali']);
   });
 
   it('can skip one, and says which the IEP has already', async () => {

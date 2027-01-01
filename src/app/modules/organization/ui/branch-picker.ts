@@ -5,10 +5,9 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { LoadFailed, localName } from '@shared';
+import { LoadFailed, Loaded, localName, typedIn } from '@shared';
 import { BranchListItem } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
-import { foundByText } from './found-by-text';
 
 /**
  * Pick a branch the user can see, by code or name (server search, debounced). `value` is the branch id;
@@ -45,7 +44,9 @@ import { foundByText } from './found-by-text';
         [displayWith]="display"
         (optionSelected)="choose($event.option.value)"
       >
-        @if (found.value(); as page) {
+        @if (found.loading()) {
+          <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
+        } @else if (found.value(); as page) {
           @for (branch of page.items; track branch.id) {
             <mat-option [value]="branch">
               <span dir="ltr" class="code">{{ branch.code }}</span> {{ display(branch) }}
@@ -53,8 +54,6 @@ import { foundByText } from './found-by-text';
           } @empty {
             <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>
           }
-        } @else if (found.loading()) {
-          <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
         }
       </mat-autocomplete>
     </mat-form-field>
@@ -85,7 +84,7 @@ export class BranchPicker {
 
   protected readonly text = new FormControl<string | BranchListItem>('', { nonNullable: true });
 
-  protected readonly found = foundByText(this.text, (search) =>
+  protected readonly found = Loaded.search(typedIn(this.text), (search) =>
     this.api.branches({
       ...{ page: 1, pageSize: 20, search },
       status: this.includeInactive() ? null : 'active',

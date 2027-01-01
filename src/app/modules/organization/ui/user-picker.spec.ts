@@ -3,7 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG } from '@core';
-import { PICKER_DEBOUNCE_MS, UserPicker } from './user-picker';
+import { UserPicker } from './user-picker';
+
+/** How long typing must pause before the API is asked. */
+const PICKER_DEBOUNCE_MS = 250;
 
 describe('UserPicker', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -36,6 +39,7 @@ describe('UserPicker', () => {
         input.dispatchEvent(new Event('focusin'));
         input.value = value;
         input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
         vi.advanceTimersByTime(pause);
         fixture.detectChanges();
       },
@@ -67,12 +71,25 @@ describe('UserPicker', () => {
   it('says that there is no match only once that was answered', () => {
     const { type, asked, show, options } = setup();
     type('sar', 0);
-    expect(options()).toEqual([]);
+    expect(options()).toEqual(['common.searching']);
     type('sara', PICKER_DEBOUNCE_MS);
-    expect(options()).toEqual(['common.loading']);
+    expect(options()).toEqual(['common.searching']);
     asked().flush(page());
     show();
     expect(options()).toEqual(['organization.pickers.noMatch']);
+  });
+
+  it('offers nobody while another text is searched, nor for one letter', () => {
+    const { type, asked, show, options } = setup();
+    const sara = { id: 'u1', fullName: 'Sara', email: 'sara@demo.masara.local' };
+    type('sar', PICKER_DEBOUNCE_MS);
+    asked().flush(page(sara));
+    show();
+    expect(options()).toEqual(['Sarasara@demo.masara.local']);
+    type('sam', 0);
+    expect(options()).toEqual(['common.searching']);
+    type('s', 0);
+    expect(options()).toEqual([]);
   });
 
   it('says that the search failed, never that there is no match, and searches again', () => {

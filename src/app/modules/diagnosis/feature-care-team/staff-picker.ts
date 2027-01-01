@@ -1,34 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Tag, WaitsDirective } from '@shared';
-import {
-  EMPTY,
-  Observable,
-  Subject,
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  merge,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { FormField, LoadFailed, Loaded, Tag, WaitsDirective, typedIn } from '@shared';
+import { Observable } from 'rxjs';
 import { CANDIDATES_MAX, CareTeamCandidate } from '../data-access/models';
 import { DxNamePipe } from '../ui/diagnosis-ui';
 import { SpecializationNames } from './specialization-names';
@@ -70,13 +48,14 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
           dir="auto"
           autocomplete="off"
           [formControl]="search"
+          (input)="height.set(list.offsetHeight)"
         />
       </mat-form-field>
     </app-form-field>
-    <div>
-      @if (failed()) {
-        <app-load-failed class="block" (retry)="again.next()" />
-      } @else if (candidates(); as found) {
+    <div #list [style.min-block-size.px]="height()">
+      @if (candidates.failed()) {
+        <app-load-failed class="block" (retry)="candidates.reload()" />
+      } @else if (candidates.value(); as found) {
         @if (!offered().length) {
           <p class="muted" role="status">
             {{ 'diagnosis.careTeam.add.' + (matchingOnly() ? 'noMatching' : 'none') | transloco }}
@@ -86,7 +65,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
             <section class="matching">
               <h3>{{ 'diagnosis.careTeam.add.matching' | transloco }}</h3>
               @if (matching().length) {
-                <ng-container *ngTemplateOutlet="list; context: { $implicit: matching() }" />
+                <ng-container *ngTemplateOutlet="people; context: { $implicit: matching() }" />
               } @else {
                 <p class="muted">{{ 'diagnosis.careTeam.add.noMatching' | transloco }}</p>
               }
@@ -100,7 +79,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
               @if (isGrouped()) {
                 <p class="muted">{{ 'diagnosis.careTeam.add.othersHint' | transloco }}</p>
               }
-              <ng-container *ngTemplateOutlet="list; context: { $implicit: others() }" />
+              <ng-container *ngTemplateOutlet="people; context: { $implicit: others() }" />
             </section>
           }
         }
@@ -108,12 +87,12 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
           <p class="muted">{{ 'diagnosis.careTeam.add.limit' | transloco: { max } }}</p>
         }
       } @else {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <p class="muted" role="status">{{ 'common.searching' | transloco }}</p>
       }
     </div>
-    <ng-template #list let-people>
+    <ng-template #people let-staff>
       <ul>
-        @for (c of people; track c.user.id) {
+        @for (c of staff; track c.user.id) {
           <li>
             <div class="who">
               <span class="name">{{ c.user | dxName }}</span>
@@ -183,9 +162,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
     }
   `,
 })
-export class StaffPicker implements OnInit {
-  private readonly destroyRef = inject(DestroyRef);
-
+export class StaffPicker {
   readonly searchId = input.required<string>();
   /** Asks the API for the staff with this in their name. */
   readonly find = input.required<(search: string) => Observable<Candidate[]>>();
@@ -205,13 +182,11 @@ export class StaffPicker implements OnInit {
 
   protected readonly max = CANDIDATES_MAX;
   protected readonly search = new FormControl('', { nonNullable: true });
-  protected readonly again = new Subject<void>();
-  protected readonly failed = signal(false);
-
-  /** What the API found, null until its first answer. */
-  protected readonly candidates = signal<Candidate[] | null>(null);
+  protected readonly candidates = Loaded.search(typedIn(this.search), (text) => this.find()(text));
+  /** The height that the list has had. It keeps it while it searches, so that the dialog and its field stay where they are. */
+  protected readonly height = signal(0);
   private readonly offerable = computed(() =>
-    (this.candidates() ?? []).filter((c) => c.user.id !== this.except()),
+    (this.candidates.value() ?? []).filter((c) => c.user.id !== this.except()),
   );
   protected readonly matching = computed(() => this.offerable().filter((c) => c.matches));
   protected readonly others = computed(() =>
@@ -219,27 +194,4 @@ export class StaffPicker implements OnInit {
   );
   protected readonly offered = computed(() => [...this.matching(), ...this.others()]);
   protected readonly isGrouped = computed(() => this.hasRequired() ?? this.matching().length > 0);
-
-  ngOnInit(): void {
-    const typed = this.search.valueChanges.pipe(
-      debounceTime(250),
-      map((text) => text.trim()),
-      startWith(''),
-      distinctUntilChanged(),
-    );
-    merge(typed, this.again.pipe(map(() => this.search.value.trim())))
-      .pipe(
-        switchMap((search) => {
-          this.failed.set(false);
-          return this.find()(search).pipe(
-            catchError(() => {
-              this.failed.set(true);
-              return EMPTY;
-            }),
-          );
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((found) => this.candidates.set(found));
-  }
 }

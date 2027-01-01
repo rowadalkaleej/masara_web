@@ -1,6 +1,17 @@
 import { Signal, computed, effect, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl } from '@angular/forms';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  debounceTime,
+  map,
+  of,
+  switchMap,
+  timer,
+} from 'rxjs';
 
 /** What a screen shows of something read from the API: the whole of it, or a part that `Loaded.map` takes from it. */
 export interface LoadedView<T> {
@@ -100,6 +111,32 @@ export class Loaded<T> implements LoadedView<T> {
     return loaded;
   }
 
+  /**
+   * What is found for a text, in a field that searches while somebody types. From the first key until the answer there is no value and it
+   * is `loading`, so that the list offers nothing that is about to move. The API is asked once the text has been still for `wait` ms, and at
+   * once the first time and when another signal that `find` uses changes. `find` gives null while there is nothing to search, as for a
+   * text that is too short.
+   */
+  static search<T>(
+    text: Signal<string>,
+    find: (text: string) => Observable<T> | null,
+    wait = 250,
+  ): Loaded<T> {
+    const loaded = new Loaded(() => find(text()));
+    let last: string | undefined;
+    effect(() => {
+      const now = text();
+      const request = find(now);
+      const isTyped = last !== undefined && now !== last;
+      last = now;
+      untracked(() => {
+        loaded.value.set(null);
+        loaded.ask(request && isTyped ? timer(wait).pipe(switchMap(() => request)) : request);
+      });
+    });
+    return loaded;
+  }
+
   reload(): void {
     this.ask(this.read());
   }
@@ -121,3 +158,9 @@ export class Loaded<T> implements LoadedView<T> {
     this.requests.next(request);
   }
 }
+
+/** What is typed into a field that searches, for `Loaded.search`. It is empty once one of those found is chosen. */
+export const typedIn = (field: FormControl<unknown>): Signal<string> =>
+  toSignal(field.valueChanges.pipe(map((v) => (typeof v === 'string' ? v.trim() : ''))), {
+    initialValue: '',
+  });

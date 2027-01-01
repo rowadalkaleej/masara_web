@@ -8,9 +8,9 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   MatAutocomplete,
@@ -25,17 +25,7 @@ import { MatInput } from '@angular/material/input';
 import { MatIconButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import {
-  EMPTY,
-  Observable,
-  catchError,
-  combineLatest,
-  debounceTime,
-  expand,
-  last,
-  map,
-  of,
-} from 'rxjs';
+import { EMPTY, Observable, catchError, expand, last, map, of } from 'rxjs';
 import { Loaded } from '../../data/loaded';
 import { DefinitionApis } from '../../definitions/definition.api';
 import { DefinitionListItem, DefinitionSummary } from '../../definitions/definition.models';
@@ -236,8 +226,9 @@ export class DefinitionPicker implements ControlValueAccessor {
     return one ? this.display(one) : '';
   });
 
-  protected readonly found = new Loaded<DefinitionSummary[]>(() => {
-    const [search, attributes] = [this.term().trim(), this.attributes()];
+  private readonly typed = computed(() => this.term().trim());
+  protected readonly found = Loaded.search<DefinitionSummary[]>(this.typed, (search) => {
+    const attributes = this.attributes();
     if (attributes) return this.list(this.type(), search, attributes);
     const [parentId, ancestorId, limit] = [this.parentId(), this.ancestorId(), this.limit()];
     return this.apis
@@ -247,7 +238,7 @@ export class DefinitionPicker implements ControlValueAccessor {
   protected readonly failed = computed(() => this.found.failed() && !this.disabled());
   /** What stands in the list when it has nothing to choose. */
   protected readonly noticeKey = computed(() => {
-    if (this.found.loading()) return 'common.loading';
+    if (this.found.loading()) return 'common.searching';
     return this.found.failed() ? 'common.loadFailed' : 'definitions.picker.none';
   });
 
@@ -261,32 +252,17 @@ export class DefinitionPicker implements ControlValueAccessor {
     );
   });
 
-  constructor() {
-    combineLatest([
-      toObservable(this.term),
-      toObservable(this.type),
-      toObservable(this.parentId),
-      toObservable(this.ancestorId),
-      toObservable(this.attributes),
-    ])
-      .pipe(debounceTime(200), takeUntilDestroyed())
-      .subscribe(() => this.found.reload());
-  }
-
   /** Only the list filters by attribute. It is read on past the pages that have nothing left to offer. */
   private list(
     type: string,
     search: string,
     attributes: Readonly<Record<string, string>>,
   ): Observable<DefinitionSummary[]> {
+    const [pageSize, excluded] = untracked(() => [this.limit(), new Set(this.exclude())]);
     const read = (page: number) =>
       this.apis
         .for(type)
-        .list(
-          { ...attributes, search, status: 'active', page, pageSize: this.limit() },
-          this.branchId(),
-        );
-    const excluded = new Set(this.exclude());
+        .list({ ...attributes, search, status: 'active', page, pageSize }, this.branchId());
     const offered = (items: readonly DefinitionListItem[]) =>
       items.filter((i) => i.isEffectivelyActive && !excluded.has(i.id));
     return read(1).pipe(

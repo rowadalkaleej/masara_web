@@ -31,15 +31,12 @@ import {
   localName,
   WaitsDirective,
   staysOpenWhile,
+  typedIn,
 } from '@shared';
-import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { TimeOffKind } from '../data-access/time-off';
 import { messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
-
-/** How long typing must pause before the server is asked. */
-const SEARCH_DEBOUNCE_MS = 250;
 
 const END_BEFORE_START = 'education.scheduling.errors.end_before_start';
 
@@ -153,6 +150,9 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
                     [placeholder]="'education.scheduling.timeOff.search' | transloco"
                   />
                   <mat-autocomplete #auto="matAutocomplete" [displayWith]="personName">
+                    @if (people.loading()) {
+                      <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
+                    }
                     @for (person of people.value()?.items; track person.id) {
                       <mat-option [value]="person"
                         ><bdi>{{ personName(person) }}</bdi></mat-option
@@ -262,9 +262,8 @@ export class TimeOffDialog {
   });
   protected readonly who = toSignal(this.form.controls.who.valueChanges, { initialValue: null });
 
-  private term = '';
-  protected readonly people = new Loaded(() =>
-    this.api.absencePeople(this.data.branchId, this.term),
+  protected readonly people = Loaded.search(typedIn(this.form.controls.person), (text) =>
+    this.who() === 'absences' ? this.api.absencePeople(this.data.branchId, text) : null,
   );
 
   constructor() {
@@ -278,25 +277,11 @@ export class TimeOffDialog {
       else name.disable();
       if (kind === 'absences') {
         person.enable();
-        if (!this.people.value()) this.people.reload();
       } else person.disable();
     });
     startDate.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => endDate.updateValueAndValidity());
-    person.valueChanges
-      .pipe(
-        filter((value) => typeof value === 'string'),
-        map((value) => value.trim()),
-        debounceTime(SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
-        filter((term) => term !== this.term),
-        takeUntilDestroyed(),
-      )
-      .subscribe((term) => {
-        this.term = term;
-        this.people.reload();
-      });
     if (this.data.kinds.length === 1) who.setValue(this.data.kinds[0]);
   }
 

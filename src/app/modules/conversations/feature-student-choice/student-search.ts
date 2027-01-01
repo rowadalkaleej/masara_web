@@ -1,13 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField } from '@angular/material/form-field';
@@ -15,8 +7,8 @@ import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { FormField, LoadFailed, Loaded } from '@shared';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { FormField, LoadFailed, Loaded, typedIn } from '@shared';
+import { distinctUntilChanged, map } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { StudentFound } from '../data-access/models';
 
@@ -58,7 +50,9 @@ const LISTED = 20;
           (focus)="isOpened.set(true)"
         />
         <mat-autocomplete #auto="matAutocomplete" [displayWith]="display">
-          @if (students.value(); as found) {
+          @if (students.loading()) {
+            <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
+          } @else if (students.value(); as found) {
             @for (s of found.items; track s.id) {
               <mat-option [value]="s"
                 ><bdi>{{ s | studentName }}</bdi> · <bdi dir="ltr">{{ s.studentNumber }}</bdi>
@@ -73,8 +67,6 @@ const LISTED = 20;
                 'conversations.activityRequest.more' | transloco
               }}</mat-option>
             }
-          } @else if (students.loading()) {
-            <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
           }
         </mat-autocomplete>
       </mat-form-field>
@@ -108,21 +100,9 @@ export class StudentSearch {
       ? personName(this.language.code(), s.fullNameAr, s.fullNameEn)
       : (s ?? '');
 
-  private readonly typed = toSignal(
-    this.text.valueChanges.pipe(
-      map((typed) => (typeof typed === 'string' ? typed.trim() : '')),
-      debounceTime(250),
-      distinctUntilChanged(),
-    ),
-    { initialValue: '' },
+  protected readonly students = Loaded.search(typedIn(this.text), (text) =>
+    this.isOpened() ? this.api.students(this.branchId(), text, LISTED) : null,
   );
-  private readonly search = computed(() =>
-    this.isOpened() ? { branchId: this.branchId(), text: this.typed() } : null,
-  );
-  protected readonly students = Loaded.following(() => {
-    const search = this.search();
-    return search ? this.api.students(search.branchId, search.text, LISTED) : null;
-  });
 
   constructor() {
     this.text.valueChanges

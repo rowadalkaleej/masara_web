@@ -242,6 +242,7 @@ describe('the specializations of a specialist', () => {
       .dialog()!
       .querySelector('#specialist-specializations')!
       .dispatchEvent(new Event('focusin', { bubbles: true }));
+    await page.tick();
     const option = () => document.querySelector<HTMLElement>('mat-option[data-code="ABA"]');
     expect(await page.until(() => !!option())).toBe(true);
     option()!.click();
