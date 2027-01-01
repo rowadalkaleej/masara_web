@@ -40,7 +40,14 @@ import {
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { termsOf } from '../ui/enrolment-dialogs';
-import { CellValue, formatCell, inBounds, nextCell, parseCell } from '../ui/score-grid';
+import {
+  CellValue,
+  formatCell,
+  inBounds,
+  isSameValue,
+  nextCell,
+  parseCell,
+} from '../ui/score-grid';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe, studentsErrorKey } from '../ui/student-ui';
 
@@ -281,7 +288,7 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Submit')"
-              [disabled]="dirty()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
               [appWaits]="busy()"
             >
               <mat-icon svgIcon="send" /> {{ 'students.scores.submit' | transloco }}
@@ -292,7 +299,7 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Approve')"
-              [disabled]="dirty()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
               [appWaits]="busy()"
             >
               <mat-icon svgIcon="verified" /> {{ 'students.scores.approve' | transloco }}
@@ -301,7 +308,7 @@ const MAX_PERIODS = 4;
               matButton="filled"
               type="button"
               (click)="act('Publish')"
-              [disabled]="dirty()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
               [appWaits]="busy()"
             >
               <mat-icon svgIcon="campaign" /> {{ 'students.scores.publish' | transloco }}
@@ -486,23 +493,34 @@ export class ScoreSheetPage {
 
   protected typed(enrolmentId: string, componentId: string, text: string): void {
     const value = parseCell(text);
+    const saved = this.saved(enrolmentId, componentId);
+    this.edit(
+      this.key(enrolmentId, componentId),
+      value === 'invalid' ? text : value,
+      value !== 'invalid' && isSameValue(value, saved),
+    );
+  }
+
+  /** What is the same as the saved one is no change, as after a walk through the cells with the arrow keys. */
+  private edit(key: string, value: CellValue | string | null, isSaved: boolean): void {
     const next = new Map(this.edits());
-    next.set(this.key(enrolmentId, componentId), value === 'invalid' ? text : value);
+    if (isSaved) next.delete(key);
+    else next.set(key, value);
     this.edits.set(next);
   }
 
   protected levelOf(enrolmentId: string): string | null {
     const edit = this.edits().get(this.key(enrolmentId, 'level'));
-    if (edit !== undefined) return edit as string | null;
-    return (
-      this.sheet()?.rows.find((r) => r.enrolmentId === enrolmentId)?.level?.masteryLevelId ?? null
-    );
+    return edit !== undefined ? (edit as string | null) : this.savedLevel(enrolmentId);
+  }
+
+  private savedLevel(enrolmentId: string): string | null {
+    const row = this.sheet()?.rows.find((r) => r.enrolmentId === enrolmentId);
+    return row?.level?.masteryLevelId ?? null;
   }
 
   protected setLevel(enrolmentId: string, id: string | null): void {
-    const next = new Map(this.edits());
-    next.set(this.key(enrolmentId, 'level'), id);
-    this.edits.set(next);
+    this.edit(this.key(enrolmentId, 'level'), id, id === this.savedLevel(enrolmentId));
   }
 
   protected move(event: KeyboardEvent, row: number, col: number, rows: number, cols: number): void {

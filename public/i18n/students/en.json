@@ -351,7 +351,8 @@
       "submit": "Sent for approval.",
       "approve": "Approved.",
       "publish": "Published. Parents can see them now."
-    }
+    },
+    "saveFirst": "Save your changes first"
   },
   "approval": {
     "title": "Year results",
