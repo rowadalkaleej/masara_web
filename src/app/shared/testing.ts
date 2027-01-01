@@ -32,13 +32,24 @@ export function expectFocusWaitsOn(name: string): void {
 }
 
 /**
+ * What a button says of why there is nothing to do now, as a screen reader reads it after the name; null for one that can be
+ * pressed. Fails for a button that is `disabled`, which nobody reaches with the keyboard to hear why. Test helper only.
+ */
+export function whyNot(button: Element): string | null {
+  if (button.matches(':disabled')) throw new Error(`"${button.textContent}" is disabled`);
+  if (button.getAttribute('aria-disabled') !== 'true') return null;
+  const ids = button.getAttribute('aria-describedby')?.split(' ') ?? [];
+  const said = ids.map((id) => document.getElementById(id)?.textContent ?? '');
+  return said.join(' ').trim().replace(/\s+/g, ' ');
+}
+
+/**
  * The button that has the focus has nothing to do now. It keeps the focus, as one that waits, and says why once: a screen
  * reader reads the reason after the name. Test helper only.
  */
 export function expectFocusNotNowOn(name: string, reason: string): void {
   expectFocusWaitsOn(name);
-  const ids = document.activeElement!.getAttribute('aria-describedby')?.split(' ') ?? [];
-  const said = ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+  const said = whyNot(document.activeElement!);
   if (said !== reason) throw new Error(`"${name}" should say "${reason}", but says "${said}"`);
 }
 
@@ -64,4 +75,35 @@ export function tryToClose(): void {
   close.click();
   pressEscape();
   outside.click();
+}
+
+/**
+ * Presses the arrow of the first of three entries until it is the last, and once more, each time on what has the focus, as somebody
+ * with a keyboard does. Fails when another entry moves, when the focus does not stay with the entry, or when its new place is not
+ * read. `nameAt` gives the name that the arrows of the entry have at a place. Test helper only.
+ */
+export async function expectArrowsToFollow(
+  press: (button: HTMLElement) => unknown,
+  order: () => string[],
+  [a, b, c]: readonly [string, string, string],
+  nameAt: (name: string, place: number) => string = (name) => name,
+): Promise<void> {
+  const down = (place: number) => `definitions.order.down · ${nameAt(a, place)}`;
+  const pressAgain = async (...expected: string[]) => {
+    await press(document.activeElement as HTMLElement);
+    const now = order().join(', ');
+    if (now !== expected.join(', ')) throw new Error(`${now}, and not ${expected.join(', ')}`);
+  };
+  document.querySelector<HTMLElement>(`button[aria-label="${down(1)}"]`)!.focus();
+  await pressAgain(b, a, c);
+  expectFocusOn(down(2));
+  await pressAgain(b, c, a);
+  expectFocusNotNowOn(down(3), 'definitions.order.isLast');
+  await pressAgain(b, c, a);
+  expectFocusNotNowOn(down(3), 'definitions.order.isLast');
+  // The announcer waits a moment.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const said = document.querySelector('.cdk-live-announcer-element')?.textContent ?? '';
+  if (!said.includes('definitions.order.moved'))
+    throw new Error(`The new place is not read: ${said}`);
 }

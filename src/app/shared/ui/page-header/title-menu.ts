@@ -35,7 +35,8 @@ export interface LeadingAction extends Named {
 /** Does something here. */
 export interface RunningAction extends Named {
   run: () => void;
-  isDisabled?: boolean;
+  /** Translation key of the reason why there is nothing to do yet. Its button keeps the focus and says so. In a menu it is disabled. */
+  notNow?: string | false;
   /** Something is sent or read for it. Its button keeps the focus and does nothing. In a menu it is disabled. */
   waits?: boolean;
   link?: never;
@@ -44,7 +45,8 @@ export interface RunningAction extends Named {
 
 /** Opens a menu of its own. */
 export interface SubmenuAction extends Named {
-  submenu: readonly RunningAction[];
+  /** One with `isDisabled` is what holds already. */
+  submenu: readonly (RunningAction & { isDisabled?: boolean })[];
   link?: never;
   run?: never;
 }
@@ -92,7 +94,7 @@ export type MenuAction = BarAction | SubmenuAction;
             mat-menu-item
             type="button"
             [attr.data-action]="a.key"
-            [disabled]="a.isDisabled || a.waits"
+            [disabled]="!!a.notNow || a.waits"
             (click)="choose(a)"
           >
             @if (a.icon; as icon) {
@@ -117,7 +119,7 @@ export type MenuAction = BarAction | SubmenuAction;
               <button
                 mat-menu-item
                 type="button"
-                [disabled]="item.isDisabled || item.waits"
+                [disabled]="item.isDisabled || !!item.notNow || item.waits"
                 (click)="choose(item)"
               >
                 {{ item.labelKey | transloco }}

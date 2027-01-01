@@ -38,8 +38,12 @@ export function demoPassword(): string {
   return password;
 }
 
-/** A suffix that keeps records from one run apart from the next against the same database. */
-export const run = Date.now().toString(36);
+/**
+ * A suffix that keeps records from one run apart from the next against the same database. It always holds letters and a digit. In some runs
+ * the time alone has no digit. It then looks like a word, and `TextLangDirective` reads a name with it in another way, so a fault beside a code
+ * in small letters would show in some runs only. The digit is the same each time, so two runs differ as much as their times do.
+ */
+export const run = `${Date.now().toString(36)}7`;
 
 /** What a history must not show: an id, a time stamp, an empty list as code. */
 export const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-|\d{4}-\d\d-\d\dT|\[\]/;
@@ -57,10 +61,9 @@ function once(value: string, call: string): string {
 
 /** A code for an entry of this run, in the form the API asks for. Each entry needs a prefix that no other spec uses. */
 export function code(prefix: string): string {
-  const value = `${prefix}${run}`
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
+  const value = `${prefix}${run}`.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // Its end tells two runs apart, so nothing is cut off.
+  if (value.length > 20) throw new Error(`code('${prefix}') is longer than 20 characters.`);
   return once(value, `code('${prefix}')`);
 }
 
@@ -206,11 +209,12 @@ export async function choose(
 
 /**
  * The dialog that was just opened, once it has the focus. It takes the focus when its opening animation ends: what is typed
- * before that can end in its first field.
+ * before that can end in its first field. On an iPhone a dialog without a field has the focus itself, and not one of its buttons.
  */
 export async function openedDialog(page: Page, name?: string | RegExp): Promise<Locator> {
   const dialog = page.getByRole('dialog', { name });
-  await expect(dialog.locator(':focus')).toHaveCount(1);
+  const any = dialog.locator('xpath=descendant-or-self::*');
+  await expect(page.locator(':focus').and(any)).toHaveCount(1);
   return dialog;
 }
 

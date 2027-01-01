@@ -47,6 +47,16 @@ const noDisabledWhileWaiting = {
     'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and that there is nothing to do, such as nothing to save, to its [notNow]. Leave in [disabled] only what lasts.',
 };
 
+// What lasts and is no surprise: what the person may not do, and a choice that has the reason in its own text (`why`).
+const NO_REASON_NEEDED = '/^(canManage|why)$/';
+const HAS_REASON =
+  ':has(> [name="disabledInteractive"]):has(> [name=/^(matTooltip|aria-describedby)$/])';
+const noDisabledWithoutReason = {
+  selector: `Element[name="button"]:not(:has(> TextAttribute[name="mat-menu-item"])):not(${HAS_REASON}) > BoundAttribute[name="disabled"]:not(:has(PropertyRead[name=${NO_REASON_NEEDED}]))`,
+  message:
+    'Nobody learns why this button is disabled, and the keyboard does not reach it. Say why with [notNow] (WaitsDirective of @shared): the key of a text, or "#" and the id of the text beside the button.',
+};
+
 // The directive works by its selector, so nothing in a template shows that it is missing.
 /** The template of a component with a name in it, or with a field that shows a chosen one. */
 const noNameWithoutLang = {
@@ -85,6 +95,36 @@ const noMenuWithoutFocus = {
   message:
     'A menu that is closed at once loses the keyboard focus. Import MenuFocusDirective (@shared) beside MatMenuTrigger.',
 };
+
+// What every template keeps to.
+const templateRules = [
+  {
+    selector:
+      'Element[name="mat-select"] > BoundAttribute[name=/^aria-label(ledby)?$/][keySpan.details=/^attr\\./]',
+    message:
+      'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
+  },
+  {
+    selector:
+      'Element[name="input"] > TextAttribute[name="type"][value="date"], Element[name="input"] > BoundAttribute[name="type"] LiteralPrimitive[value="date"]',
+    message:
+      "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
+  },
+  {
+    selector:
+      'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
+    message:
+      'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
+  },
+  {
+    selector:
+      'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
+    message:
+      'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
+  },
+  ...noBareNames,
+  noDisabledWhileWaiting,
+];
 
 module.exports = defineConfig([
   {
@@ -232,35 +272,12 @@ module.exports = defineConfig([
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'Element[name="mat-select"] > BoundAttribute[name=/^aria-label(ledby)?$/][keySpan.details=/^attr\\./]',
-          message:
-            'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
-        },
-        {
-          selector:
-            'Element[name="input"] > TextAttribute[name="type"][value="date"], Element[name="input"] > BoundAttribute[name="type"] LiteralPrimitive[value="date"]',
-          message:
-            "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
-        },
-        {
-          selector:
-            'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
-          message:
-            'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
-        },
-        {
-          selector:
-            'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
-          message:
-            'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
-        },
-        ...noBareNames,
-        noDisabledWhileWaiting,
-      ],
+      'no-restricted-syntax': ['error', ...templateRules, noDisabledWithoutReason],
     },
+  },
+  {
+    // A component that only a test has can be disabled without a word.
+    files: ['**/*.spec.ts/*.html'],
+    rules: { 'no-restricted-syntax': ['error', ...templateRules] },
   },
 ]);

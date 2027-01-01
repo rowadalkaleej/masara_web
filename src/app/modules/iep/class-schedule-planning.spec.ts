@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, expectFocusNotNowOn, whyNot } from '@shared/testing';
 import { ScheduleDayChoice, ScheduleItem } from './data-access/class-schedule-models';
 import { OpenOptions, PAGE, openClassSchedule, words } from './testing/open-class-schedule';
 import {
@@ -166,6 +166,17 @@ describe('planning in the Class Schedule', () => {
       expect(text).toContain('Blue');
       expect(text).toContain('iep.classSchedule.priorities.Normal');
       expect(dialog()!.querySelector('a')!.getAttribute('href')).toBe('/iep/students/salem');
+    });
+
+    it('offers no day before it is known which are possible, and says so at each', async () => {
+      const p = await openClassSchedule({ url: GRADE_1 });
+      await p.click(p.session('x-salem'));
+      const days = () => [...p.dialog()!.querySelectorAll('.days button')].map(whyNot);
+      const notKnown = Array.from({ length: 5 }, () => 'iep.classSchedule.why.notKnown');
+      expect(days()).toEqual(notKnown);
+      p.asked('GET', '/days').flush(null, { status: 503, statusText: 'Unavailable' });
+      await p.render();
+      expect(days()).toEqual(notKnown);
     });
 
     it('has the days as buttons, each that is off with its reason', async () => {
@@ -444,6 +455,7 @@ describe('planning in the Class Schedule', () => {
       up.focus();
       await p.press('up', 'x-salem');
       expect(document.activeElement).toBe(up);
+      expectFocusNotNowOn('Salem', 'definitions.order.isFirst');
       p.none('PUT', '/order');
     });
 

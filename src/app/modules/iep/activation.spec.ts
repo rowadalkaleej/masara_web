@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { canBePressed } from '@shared/testing';
+import { canBePressed, whyNot } from '@shared/testing';
 import { IepActivation } from './data-access/activation-models';
 import { GuardianPart, Iep } from './data-access/models';
 import {
@@ -231,9 +231,7 @@ describe('activating an IEP', () => {
   it('is held back while something is missing, says why, and leads to it', async () => {
     const page = await openDialog({ missing: ['Placement'] });
     const button = activateButton(page);
-    expect(button.disabled).toBe(true);
-    const why = document.getElementById(button.getAttribute('aria-describedby')!);
-    expect(words(why)).toBe('iep.activation.blocked.missing');
+    expect(whyNot(button)).toBe('iep.activation.blocked.missing');
     await page.click(page.button('iep.activation.missing.Placement', dialog()!));
     await dialogGone(page);
     expect(words(document.activeElement)).toBe('iep.placement.title');
@@ -291,9 +289,7 @@ describe('activating an IEP', () => {
       ]);
     }
     const button = activateButton(page);
-    expect(button.disabled).toBe(true);
-    const why = document.getElementById(button.getAttribute('aria-describedby')!);
-    expect(words(why)).toBe('iep.activation.blocked.studentLeft');
+    expect(whyNot(button)).toBe('iep.activation.blocked.studentLeft');
   });
 
   it('does not say that something is still needed when only the student left, and the Draft stays open to edits', async () => {
@@ -323,7 +319,7 @@ describe('activating an IEP', () => {
     page.http.expectOne(ACTIVATION).flush({ ...ready, missing: ['StudentLeft'] });
     await page.render();
     expect(said()).toContain('iep.activation.studentLeft');
-    expect(activateButton(page).disabled).toBe(true);
+    expect(whyNot(activateButton(page))).toBe('iep.activation.blocked.studentLeft');
   });
 
   const ends: IepActivation['ends'] = {
@@ -372,9 +368,7 @@ describe('activating an IEP', () => {
     expect(dialog()!.querySelector('.ends li button')).toBeNull();
 
     const button = activateButton(page);
-    expect(button.disabled).toBe(true);
-    const why = document.getElementById(button.getAttribute('aria-describedby')!);
-    expect(words(why)).toBe('iep.activation.blocked.confirmEnd');
+    expect(whyNot(button)).toBe('iep.activation.blocked.confirmEnd');
     await page.click(checkboxOf(dialog()!, CONFIRM));
     await page.click(button);
     expect(page.http.expectOne(`${IEP}/activate`).request.body).toEqual({
@@ -413,7 +407,7 @@ describe('activating an IEP', () => {
     page.http.expectOne(ACTIVATION).flush({ ...ready, missing: ['SessionService', 'Placement'] });
     await page.render();
     expect(dialog()!.querySelectorAll('.obstacles li')).toHaveLength(2);
-    expect(activateButton(page).disabled).toBe(true);
+    expect(whyNot(activateButton(page))).toBe('iep.activation.blocked.missing');
     // What was chosen stays.
     expect(isPicked('25/06/2026')).toBe(true);
   });
@@ -430,7 +424,7 @@ describe('activating an IEP', () => {
       );
     await page.render();
     // Not before it is known what would end.
-    expect(activateButton(page).disabled).toBe(true);
+    expect(whyNot(activateButton(page))).toBe('common.loading');
     page.http.expectOne(IEP).flush({ ...started, version: 9 });
     await page.render();
     page.http
@@ -439,7 +433,7 @@ describe('activating an IEP', () => {
     await page.render();
     expect(words(dialog()!.querySelector('[role=alert]'))).toBe('iep.activation.ends.confirmAgain');
     expect(checkboxOf(dialog()!, CONFIRM).checked).toBe(false);
-    expect(activateButton(page).disabled).toBe(true);
+    expect(whyNot(activateButton(page))).toBe('iep.activation.blocked.confirmEnd');
     await page.click(checkboxOf(dialog()!, CONFIRM));
     await page.click(activateButton(page));
     expect(page.http.expectOne(`${IEP}/activate`).request.body.endsIepId).toBe('i5');

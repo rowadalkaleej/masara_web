@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState, Skeleton, TextLangDirective } from '@shared';
+import { AppDatePipe, EmptyState, Skeleton, TextLangDirective, WaitsDirective } from '@shared';
 import { LiveProblem } from '../data-access/live-connection';
 import { ConversationItem, ConversationReader, EMPTY_PAGE, Page } from '../data-access/models';
 import { ConversationStatusTag } from './conversation-status';
@@ -15,6 +15,7 @@ import { LiveNotice } from './live-notice';
   selector: 'app-conversation-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    WaitsDirective,
     RouterLink,
     TranslocoPipe,
     EmptyState,
@@ -64,7 +65,8 @@ import { LiveNotice } from './live-notice';
           <button
             matButton
             type="button"
-            [disabled]="page() <= 1"
+            [appWaits]="false"
+            [notNow]="page() <= 1 && 'conversations.list.isFirst'"
             (click)="pageChange.emit(page() - 1)"
           >
             {{ 'conversations.list.previous' | transloco }}
@@ -75,7 +77,8 @@ import { LiveNotice } from './live-notice';
           <button
             matButton
             type="button"
-            [disabled]="page() >= pages()"
+            [appWaits]="false"
+            [notNow]="page() >= pages() && 'conversations.list.isLast'"
             (click)="pageChange.emit(page() + 1)"
           >
             {{ 'conversations.list.next' | transloco }}

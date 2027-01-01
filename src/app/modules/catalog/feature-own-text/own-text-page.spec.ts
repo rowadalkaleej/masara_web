@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catalogRoutes } from '../catalog.routes';
 import { OwnTextItem } from '../data-access/catalog.api';
 import { MAINTAINER, READER, openCatalog, summary } from '../testing/open-catalog';
+import { whyNot, expectFocusNotNowOn } from '@shared/testing';
 
 const API = '/api/v1/catalog/own-text';
 const DIALOG = 'mat-dialog-container';
@@ -220,10 +221,8 @@ describe('OwnTextPage', () => {
   ])('needs an edit before a text can join: %s', async (_, wording) => {
     const page = await open([waiting('w1', { wording })]);
     const asIs = page.el.querySelector<HTMLButtonElement>('button[data-decision="addAsIs"]')!;
-    expect(asIs.disabled).toBe(true);
-    expect(page.el.querySelector(`[id="${asIs.getAttribute('aria-describedby')}"]`)!.textContent)
-      // The reason is written next to the button.
-      .toContain('catalog.ownText.needsEditing');
+    // The reason is written next to the button.
+    expect(whyNot(asIs)).toBe('catalog.ownText.needsEditing');
     await page.decide('editAndAdd');
     expect(page.dialog()).not.toBeNull();
   });
@@ -257,7 +256,7 @@ describe('OwnTextPage', () => {
     expect(document.activeElement).toBe(edit);
     expect(buttons(0).map((b) => b.getAttribute('aria-disabled'))).toEqual([null, null, null]);
     // Its own reason not to be offered still counts.
-    expect(buttons(1).map((b) => b.disabled)).toEqual([true, false, false]);
+    expect(buttons(1).map(whyNot)).toEqual(['catalog.ownText.needsEditing', null, null]);
     edit.click();
     await page.stable();
     expect(page.dialog()).not.toBeNull();
@@ -275,10 +274,8 @@ describe('OwnTextPage', () => {
     await keep('w1');
     const tooLong = { ...written, performance: { ar: 'ا'.repeat(201), en: 'Tells' } };
     await page.flushList([waiting('w2', { wording: tooLong })]);
-    // "Add as it is" is not offered for this one, so it cannot have the focus.
-    expect(document.activeElement).toBe(
-      page.el.querySelector('tbody button[data-decision="editAndAdd"]'),
-    );
+    // This one cannot join as it is, which the button says to who arrives there.
+    expectFocusNotNowOn('catalog.ownText.addAsIs', 'catalog.ownText.needsEditing');
     await keep('w2');
     await page.flushList([]);
     expect(document.activeElement).toBe(page.el.querySelector('h1'));

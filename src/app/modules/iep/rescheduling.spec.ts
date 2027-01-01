@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TestRequest } from '@angular/common/http/testing';
-import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import {
   ReschedulingChoice,
   ReschedulingItem,
@@ -149,7 +149,7 @@ describe('the sessions that need rescheduling', () => {
     expect(text).toContain('iep.classSchedule.remaining.progress 1 2');
     expect(text).toContain(`${OF}.reasons.StaffAbsent`);
     expect(canBePressed(p.buttonIn(p.dialog()!, 'Rami')!)).toBe(true);
-    expect(p.buttonIn(p.dialog()!, 'Huda')!.disabled).toBe(true);
+    expect(whyNot(p.buttonIn(p.dialog()!, 'Huda')!)).toBe('iep.classSchedule.why.absent');
     expect(text).toContain('iep.classSchedule.why.absent');
     expect(text).toContain('iep.classSchedule.remaining.suggested Tuesday 7 April');
     expect(DAYS.map((d, i) => [i, p.day(['Sun', 'Mon', 'Tue', 'Wed', 'Thu'][i]).disabled])).toEqual(

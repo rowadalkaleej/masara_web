@@ -4,14 +4,15 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TextLangDirective } from '../../directives/text-lang.directive';
+import { WaitsDirective } from '../../directives/waits.directive';
 
 /** Chooses one file for a control of the form, inside an `app-form-field`. */
 @Component({
   selector: 'app-file-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon, TextLangDirective],
+  imports: [TranslocoPipe, MatButton, MatIcon, TextLangDirective, WaitsDirective],
   template: `
-    <button matButton="outlined" type="button" [disabled]="disabled()" (click)="fileInput.click()">
+    <button matButton="outlined" type="button" [appWaits]="waits()" (click)="fileInput.click()">
       <mat-icon svgIcon="upload_file" /> {{ 'common.files.choose' | transloco }}</button
     ><bdi>{{ fileName() }}</bdi>
     <input
@@ -42,7 +43,8 @@ export class FilePicker {
   /** The name to show: of the chosen file, or of the one on file. */
   readonly fileName = input.required<string | undefined>();
   readonly accept = input.required<string>();
-  readonly disabled = input(false);
+  /** While the file is sent. */
+  readonly waits = input(false);
 
   protected pick(input: HTMLInputElement): void {
     const file = input.files?.[0];

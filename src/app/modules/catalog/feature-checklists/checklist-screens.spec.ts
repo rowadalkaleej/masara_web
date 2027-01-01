@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { DefinitionSummary } from '@shared';
-import { expectFocusOn } from '@shared/testing';
+import { expectArrowsToFollow, expectFocusOn } from '@shared/testing';
 import { catalogRoutes } from '../catalog.routes';
 import {
   MAINTAINER,
@@ -498,21 +498,15 @@ describe('editing the items of a checklist', () => {
 
   it('keeps the focus on a section that is moved, for the next step', async () => {
     const page = await edit([points, names, item('Runs', { section: text('Moving') })]);
-    const press = async (way: 'up' | 'down') => {
-      const section = page.sections().find((s) => s.textContent!.includes('Moving'))!;
-      const button = section.querySelector<HTMLButtonElement>(`.section-${way}`)!;
-      button.focus();
-      await page.click(button);
-      const focused = document.activeElement!;
-      return [
-        focused.closest('.section')?.querySelector('h3')!.textContent!.trim(),
-        focused.className.match(/section-\w+/)?.[0],
-      ];
-    };
-    expect(await press('up')).toEqual(['Moving ع', 'section-up']);
-    // First now, so it can only go down again.
-    expect(await press('up')).toEqual(['Moving ع', 'section-down']);
-    expect(await press('down')).toEqual(['Moving ع', 'section-down']);
+    const order = () =>
+      page.sections().map((s) => s.querySelector('h3')!.textContent.trim().replace(' ع', ''));
+    expect(order()).toEqual(['Listening', 'Speaking', 'Moving']);
+    await expectArrowsToFollow(
+      (button) => page.click(button),
+      order,
+      ['Listening', 'Speaking', 'Moving'],
+      (name) => `${name} ع`,
+    );
   });
 
   it('removes an item at once, and a section with items after a question', async () => {

@@ -148,8 +148,8 @@ interface Refusal {
                   <button
                     matButton="outlined"
                     type="button"
-                    [disabled]="!!who.refusal"
                     [appWaits]="isBusy()"
+                    [notNow]="!!who.refusal && '#why-not-' + who.person.id"
                     (click)="setTeacher(who)"
                   >
                     <bdi>{{ who.person | iepPerson }}</bdi>
@@ -158,7 +158,7 @@ interface Refusal {
                     <small>{{ 'iep.rescheduling.provider' | transloco }}</small>
                   }
                   @if (who.refusal; as why) {
-                    <small>{{ whyOf(why) | transloco }}</small>
+                    <small [id]="'why-not-' + who.person.id">{{ whyOf(why) | transloco }}</small>
                   }
                 </li>
               }

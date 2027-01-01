@@ -93,6 +93,27 @@ describe('MyNotificationsPage', () => {
     );
   });
 
+  it('has each name that the API marked in its own language, in the title and the text', async () => {
+    const { el } = await show({
+      titleAr: 'خبر عن \u2068Salem\u2069',
+      bodyAr: 'أبلغت \u2068Mona\u2069 \u2068سارة\u2069 في 2026-12-20.',
+    });
+    const names = (selector: string) =>
+      [...el.querySelector(selector)!.querySelectorAll('bdi')].map((b) => [b.textContent, b.lang]);
+    expect(names('.item strong')).toEqual([['\u2068Salem\u2069', 'en']]);
+    expect(names('.item strong + span')).toEqual([
+      ['\u2068Mona\u2069', 'en'],
+      ['\u2068سارة\u2069', ''],
+    ]);
+  });
+
+  it('shows one from before the marks as it is', async () => {
+    const { el } = await show({ titleAr: 'خبر عن Salem', bodyAr: 'أبلغت Mona سارة.' });
+    expect(el.querySelector('.item strong')!.textContent!.trim()).toBe('خبر عن Salem');
+    expect(el.querySelector('.item strong + span')!.textContent!.trim()).toBe('أبلغت Mona سارة.');
+    expect(el.querySelector('.item strong bdi, .item strong + span bdi')).toBeNull();
+  });
+
   it('marks a handled one as read when it is opened', async () => {
     const { read, markRead, open } = await openItem({ handledAt: at });
     expect(markRead).toHaveBeenCalledExactlyOnceWith('n1');

@@ -214,6 +214,7 @@ export class CopyGroupsDialog {
   selector: 'app-groups-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    WaitsDirective,
     FormsModule,
     RouterLink,
     TranslocoPipe,
@@ -245,7 +246,8 @@ export class CopyGroupsDialog {
             <button
               matButton="outlined"
               type="button"
-              [disabled]="!list.value()?.items.length || !years.value()"
+              [appWaits]="!years.value() || (!list.value() && !list.failed())"
+              [notNow]="noneToCopy()"
               (click)="copy()"
             >
               <mat-icon svgIcon="content_copy" /> {{ 'education.groups.copy' | transloco }}
@@ -418,6 +420,11 @@ export class GroupsList {
           ...this.paging(),
         })
       : null;
+  });
+
+  protected readonly noneToCopy = computed(() => {
+    if (this.list.failed()) return 'common.loadFailed';
+    return !this.list.value()?.items.length && 'education.groups.noneToCopy';
   });
 
   protected async copy(): Promise<void> {

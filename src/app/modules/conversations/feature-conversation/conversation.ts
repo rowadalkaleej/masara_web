@@ -310,11 +310,7 @@ const SHOWN_PART = 0.5;
               ></textarea>
             </mat-form-field>
           </app-form-field>
-          <app-attachment-picker
-            class="files"
-            [control]="form.controls.files"
-            [disabled]="busy()"
-          />
+          <app-attachment-picker class="files" [control]="form.controls.files" [waits]="busy()" />
           <div class="form-actions">
             <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'conversations.conversation.send' | transloco }}

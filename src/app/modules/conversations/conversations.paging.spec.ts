@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { BranchInbox } from './feature-branch-inbox/branch-inbox';
 import { MyConversations } from './feature-my-conversations/my-conversations';
 import { item, pageOf, render, riyadh } from './testing';
+import { expectFocusNotNowOn } from '@shared/testing';
 
 @Component({ imports: [RouterOutlet], template: '<router-outlet />' })
 class Shell {}
@@ -51,6 +52,7 @@ describe('paging of the conversation lists', () => {
         await vi.waitFor(() => expect(router.url).toBe(to));
         await settle();
       },
+      button: (selector: string) => el.querySelector<HTMLButtonElement>(selector)!,
       press: async (selector: string) => {
         el.querySelector<HTMLButtonElement>(selector)!.click();
         await settle();
@@ -69,8 +71,10 @@ describe('paging of the conversation lists', () => {
   const nextInbox = '.mat-mdc-paginator-navigation-next';
 
   it('returns to the same page of my conversations on Back', async () => {
-    const { load, press, go, back } = await open('/conversations');
+    const { load, press, go, back, button } = await open('/conversations');
     expect(load).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 });
+    button('nav button:first-of-type').focus();
+    expectFocusNotNowOn('conversations.list.previous', 'conversations.list.isFirst');
     await press('nav button:last-of-type');
     expect(load).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
 
@@ -81,6 +85,16 @@ describe('paging of the conversation lists', () => {
 
     await press('nav button:first-of-type');
     expect(load).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 });
+  });
+
+  it('keeps the focus on "Next" on the last page of my conversations, and says that it is the last', async () => {
+    const { load, press, button } = await open('/conversations?page=4');
+    button('nav button:last-of-type').focus();
+    await press('nav button:last-of-type');
+    expect(load).toHaveBeenLastCalledWith({ page: 5, pageSize: 20 });
+    expectFocusNotNowOn('conversations.list.next', 'conversations.list.isLast');
+    await press('nav button:last-of-type');
+    expect(load).toHaveBeenLastCalledWith({ page: 5, pageSize: 20 });
   });
 
   it('returns to the same page of the branch inbox on Back', async () => {

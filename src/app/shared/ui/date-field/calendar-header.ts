@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCalendarHeader } from '@angular/material/datepicker';
 import { MatIcon } from '@angular/material/icon';
+import { WaitsDirective } from '../../directives/waits.directive';
 
 /**
  * The month of the calendar with the buttons beside it. Material's own names the button that shows the month only by what it does, so
@@ -10,7 +11,7 @@ import { MatIcon } from '@angular/material/icon';
 @Component({
   selector: 'app-calendar-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, MatIconButton],
+  imports: [MatButton, MatIcon, MatIconButton, WaitsDirective],
   template: `
     <button
       matButton
@@ -29,10 +30,10 @@ import { MatIcon } from '@angular/material/icon';
     <button
       matIconButton
       type="button"
-      disabledInteractive
-      [disabled]="!previousEnabled()"
+      [appWaits]="false"
+      [notNow]="!previousEnabled() && 'calendar.nothingEarlier'"
       [attr.aria-label]="prevButtonLabel"
-      [title]="prevButtonLabel"
+      [attr.title]="previousEnabled() ? prevButtonLabel : null"
       (click)="previousClicked()"
     >
       <mat-icon class="arrow" svgIcon="chevron_left" />
@@ -40,10 +41,10 @@ import { MatIcon } from '@angular/material/icon';
     <button
       matIconButton
       type="button"
-      disabledInteractive
-      [disabled]="!nextEnabled()"
+      [appWaits]="false"
+      [notNow]="!nextEnabled() && 'calendar.nothingLater'"
       [attr.aria-label]="nextButtonLabel"
-      [title]="nextButtonLabel"
+      [attr.title]="nextEnabled() ? nextButtonLabel : null"
       (click)="nextClicked()"
     >
       <mat-icon class="arrow" svgIcon="chevron_right" />

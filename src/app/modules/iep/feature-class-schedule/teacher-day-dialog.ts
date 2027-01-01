@@ -19,7 +19,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, TextLangDirective, Sentence } from '@shared';
+import { LocalNamePipe, TextLangDirective, Sentence, WaitsDirective } from '@shared';
 import { PRIORITIES, ScheduleItem } from '../data-access/class-schedule-models';
 import { groupedWith, movedBy } from '../data-access/class-schedule-view';
 import { ClassScheduleStore } from '../data-access/class-schedule.store';
@@ -57,6 +57,7 @@ const moveId = (item: ScheduleItem, step: Step): string =>
     TranslocoPipe,
     TextLangDirective,
     Sentence,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -102,7 +103,11 @@ const moveId = (item: ScheduleItem, step: Step): string =>
                     type="button"
                     class="move"
                     [id]="moveIdOf(i, step)"
-                    [attr.aria-disabled]="!canMove(i, step)"
+                    [appWaits]="false"
+                    [notNow]="
+                      !canMove(i, step) &&
+                      (step < 0 ? 'definitions.order.isFirst' : 'definitions.order.isLast')
+                    "
                     [attr.aria-label]="
                       (step < 0 ? 'iep.classSchedule.day.up' : 'iep.classSchedule.day.down')
                         | transloco

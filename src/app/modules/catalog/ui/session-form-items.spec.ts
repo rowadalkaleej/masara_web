@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { expectFocusOn } from '@shared/testing';
+import { expectArrowsToFollow, expectFocusOn } from '@shared/testing';
 import { SessionAttachmentsField, SessionQuestionsField } from './session-form-items';
 
 const question = (en: string) => ({
@@ -59,4 +59,31 @@ describe('the lists of a session form', () => {
       expectFocusOn(add);
     },
   );
+
+  it('keep the focus on the question that is moved, also when it is pressed again', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: { catalog: { sessionForms: { question: 'Question {{n}}' } } } },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideHttp(), provideTheme()],
+    });
+    const fixture = TestBed.createComponent(SessionQuestionsField);
+    const control = new FormControl(['A', 'B', 'C'].map(question));
+    fixture.componentRef.setInput('control', control);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    await fixture.whenStable();
+    await expectArrowsToFollow(
+      (button) => {
+        button.click();
+        return fixture.whenStable();
+      },
+      () => control.value!.map((q) => q.text.en),
+      ['A', 'B', 'C'],
+      // A question has the name of its place.
+      (_, place) => `Question ${place}`,
+    );
+  });
 });

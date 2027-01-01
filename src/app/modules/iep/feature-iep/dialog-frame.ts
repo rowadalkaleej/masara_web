@@ -61,9 +61,8 @@ import { leadTo } from '../ui/iep-ui';
           matButton="filled"
           type="submit"
           [class.danger]="danger()"
-          [disabled]="!ready() || !!blockedKey()"
-          [appWaits]="store.busy()"
-          [attr.aria-describedby]="blockedKey() ? 'dialog-blocked' : null"
+          [appWaits]="store.busy() || waits()"
+          [notNow]="blockedKey() ? '#dialog-blocked' : notNow()"
         >
           {{ sendKey() | transloco }}
         </button>
@@ -98,8 +97,10 @@ export class DialogFrame {
   readonly dismissKey = input('common.cancel');
   readonly danger = input(false);
   readonly blockedKey = input<string | null>(null);
-  /** False while what it shows is still loading. */
-  readonly ready = input(true);
+  /** While what it shows is still loading. */
+  readonly waits = input(false);
+  /** Translation key of why there is nothing to send yet. It is the tooltip of the button, for what the dialog itself shows. */
+  readonly notNow = input<string | false>(false);
   readonly sent = output<void>();
 
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');

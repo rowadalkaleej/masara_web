@@ -118,7 +118,7 @@ import { messageControls, textControl } from '../ui/text-control';
               ></textarea>
             </mat-form-field>
           </app-form-field>
-          <app-attachment-picker [control]="form.controls.files" [disabled]="busy()" />
+          <app-attachment-picker [control]="form.controls.files" [waits]="busy()" />
           <div class="form-actions">
             <a matButton="outlined" routerLink="/conversations">{{
               'common.cancel' | transloco

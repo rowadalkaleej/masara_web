@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusNotNowOn } from '@shared/testing';
 import { ScaleLevel, ScaleLevelsField, scaleLevelsError } from './scale-levels';
 
 const level = (value: number, code: string, meetsMastery = false): ScaleLevel =>
@@ -72,6 +72,20 @@ describe('ScaleLevelsField', () => {
     press(2);
     expect(document.activeElement!.tagName).toBe('BUTTON');
     expectFocusOn('catalog.scales.addLevel');
+  });
+
+  it('takes at most ten levels, and then says so at "Add"', () => {
+    const { control, fixture } = setup();
+    const add = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('button'),
+    ].find((b) => b.textContent.includes('catalog.scales.addLevel'))!;
+    add.focus();
+    for (let n = 0; n < 8; n++) {
+      add.click();
+      fixture.detectChanges();
+    }
+    expect(control.value).toHaveLength(10);
+    expectFocusNotNowOn('catalog.scales.addLevel', 'catalog.scales.mostLevels');
   });
 
   it('tells the form once of each change, with the levels checked, and nothing after it is gone', () => {

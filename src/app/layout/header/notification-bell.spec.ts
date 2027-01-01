@@ -67,6 +67,30 @@ describe('NotificationBell', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('has each name that the API marked in its own language', () => {
+    const { controller, fixture } = setUp();
+    const titleAr = 'خبر عن \u2068Salem\u2069';
+    controller
+      .expectOne((r) => r.url === '/api/v1/notifications/me')
+      .flush({
+        unreadCount: 2,
+        page: {
+          items: [
+            { id: 'n1', titleAr },
+            { id: 'n2', titleAr: 'رسالة جديدة' },
+          ],
+        },
+      });
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector('button')!.click();
+    fixture.detectChanges();
+    const items = [...document.querySelectorAll('button[mat-menu-item]')];
+    expect(items.map((i) => i.textContent!.trim())).toEqual([titleAr, 'رسالة جديدة']);
+    expect(
+      items.map((i) => [...i.querySelectorAll('bdi')].map((b) => [b.textContent, b.lang])),
+    ).toEqual([[['\u2068Salem\u2069', 'en']], []]);
+  });
+
   it.each([
     [7, '7'],
     [99, '99'],

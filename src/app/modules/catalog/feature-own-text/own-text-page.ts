@@ -105,9 +105,8 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                   type="button"
                   data-removes
                   data-decision="addAsIs"
-                  [disabled]="!canJoinAsIs(row.wording)"
                   [appWaits]="waits()"
-                  [attr.aria-describedby]="canJoinAsIs(row.wording) ? null : row.id + '-reason'"
+                  [notNow]="!canJoinAsIs(row.wording) && '#' + row.id + '-reason'"
                   (click)="add(row, false)"
                 >
                   {{ 'catalog.ownText.addAsIs' | transloco }}
