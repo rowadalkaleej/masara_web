@@ -12,11 +12,12 @@ import {
   expect,
   newSession,
   openYear,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   uniqueEmail,
-  searchIn,
 } from '../support';
 
 /** What the specs of the IEP start from: catalog entries, an approved diagnosis and the Draft that comes of it. */
@@ -88,7 +89,7 @@ export async function approveEligible(
 ) {
   const diagnosisPath = new URL(supervisor.url()).pathname;
   await supervisor.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = supervisor.getByRole('dialog');
+  let dialog = await openedDialog(supervisor);
   await choose(dialog.locator('#section-discipline'), names.discipline);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();

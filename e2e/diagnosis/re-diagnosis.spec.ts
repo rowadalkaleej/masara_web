@@ -11,11 +11,12 @@ import {
   expectNoViolations,
   fillDate,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
-  searchIn,
 } from '../support';
 import { discipline, item, startDiagnosis } from './sections-support';
 
@@ -62,7 +63,7 @@ async function checklist(head: ApiAs, disciplineId: string, skillArea: string) {
 /** Picks the section of a discipline and gives it to Mohamed, who joins the care team. Answers with its address. */
 async function pickForMohamed(page: Page, disciplineName: string) {
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), disciplineName);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
@@ -277,7 +278,7 @@ test('a Supervisor chooses what to add for a late medical diagnosis, and returns
 
   await linked.locator(`a[href="${sectionPath}"]`).click();
   await page.getByRole('button', { name: 'Return', exact: true }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.locator('#reason').fill('A later report');
   await dialog.getByRole('button', { name: 'Return', exact: true }).click();
   await expect(page.locator('.returned')).toContainText('A later report');

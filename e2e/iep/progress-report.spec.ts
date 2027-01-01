@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { guardianOf, overflow, signInAsGuardian } from '../diagnosis/guardian-support';
-import { dayFromNow, expect, expectNoViolations, run, test } from '../support';
+import { dayFromNow, expect, expectNoViolations, openedDialog, run, test } from '../support';
 import {
   activate,
   sessionPaths,
@@ -305,7 +305,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
   await test.step('a Supervisor withdraws it, and for the guardian it is gone', async () => {
     await page.reload();
     await button(page, 'Withdraw').click();
-    const dialog = page.getByRole('dialog');
+    const dialog = await openedDialog(page);
     await expect(dialog).toContainText('The guardians can no longer read this report');
     const send = dialog.getByRole('button', { name: 'Withdraw the report' });
     await send.click();

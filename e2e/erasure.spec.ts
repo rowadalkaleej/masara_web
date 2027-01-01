@@ -7,6 +7,7 @@ import {
   chooseMore,
   expect,
   expectNoViolations,
+  openedDialog,
   signIn,
   test,
   uniqueEmail,
@@ -34,7 +35,7 @@ test('a request is recorded, approved, and names who received the data until it 
 
   await page.goto(`/students/${student.id}`);
   await chooseMore(page, 'Record a request for erasure');
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.getByRole('radio', { name: 'Somebody who was a guardian' }).check();
   await dialog.locator('#erasure-name').fill('Noura Test');
   await dialog.locator('#erasure-relation').fill('Aunt');
@@ -160,7 +161,7 @@ test('the list of ended periods erases one student after the other and says who 
 
   await page.getByRole('checkbox', { name: 'Select all' }).check();
   await page.getByRole('button', { name: 'Erase the selected: 2' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await expect(dialog).toContainText('Former student 1');
   await expect(dialog).toContainText('Former student 2');
   await dialog.locator('#erase-confirm').fill('2');

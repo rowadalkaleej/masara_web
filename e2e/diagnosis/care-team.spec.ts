@@ -9,6 +9,7 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -94,7 +95,7 @@ const team = (page: Page) => page.locator('app-care-team-card');
 /** Opens the list of staff to add and searches it. */
 async function search(page: Page, name: string) {
   await team(page).getByRole('button', { name: 'Add a member' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.locator('#care-team-search').fill(name);
   return dialog;
 }

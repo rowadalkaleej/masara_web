@@ -5,6 +5,7 @@ import {
   expectNoViolations,
   fillDate,
   openYear,
+  openedDialog,
   run,
   test,
 } from '../support';
@@ -190,6 +191,7 @@ test('a weak point that needs an objective gets one in own words, and the IEP is
 
   const words = `Says what he sees ${run}`;
   await point.getByRole('button', { name: 'Write in own words' }).click();
+  await openedDialog(page);
   await expect(dialog).toContainText(`Rating IT ${run}`);
   await dialog.locator('#performance-en-new').fill(words);
   await dialog.locator('#condition-en-new').fill('With a picture book');
@@ -213,6 +215,7 @@ test('a weak point that needs an objective gets one in own words, and the IEP is
   await expect(plan.locator('app-activation-card')).toContainText('Nothing is missing');
 
   await plan.locator('app-activation-card').getByRole('button', { name: 'Activate' }).click();
+  await openedDialog(page);
   await dialog.getByRole('radio', { name: 'Another day' }).check();
   await fillDate(dialog.locator('#iep-end-date'), dayFromNow(100));
   await dialog.getByRole('button', { name: 'Activate the IEP' }).click();

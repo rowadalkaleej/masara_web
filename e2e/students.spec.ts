@@ -195,7 +195,7 @@ test('a student is registered with a new father through the screens', async ({ p
   await page.getByRole('button', { name: 'Next' }).first().click();
 
   await page.getByRole('button', { name: 'Add parent or guardian' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await expect(dialog.locator('#find-nid')).toBeVisible();
   expect(await faults(page), 'the dialog that looks for a parent').toEqual([]);
   await dialog.getByRole('button', { name: 'New parent' }).click();

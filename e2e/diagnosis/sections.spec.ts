@@ -10,6 +10,7 @@ import {
   expectNoViolations,
   fillDate,
   newSession,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -78,7 +79,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
 
   // The discipline linked to the student's medical diagnosis is suggested.
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), `${picked.nameEn} · Suggested`);
   await expect(dialog).toContainText('joins the care team');
   await dialog.locator('#section-staff-search').fill('Mohamed');
@@ -125,7 +126,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
 
   await page.goto(sectionPath);
   await page.getByRole('button', { name: 'Return', exact: true }).click();
-  dialog = page.getByRole('dialog');
+  dialog = await openedDialog(page);
   await dialog.locator('#reason').fill('Add the attention time');
   await dialog.getByRole('button', { name: 'Return', exact: true }).click();
   await expect(page.locator('.returned')).toContainText('Add the attention time');
@@ -180,7 +181,7 @@ test('a checklist is added to a section, filled with the keyboard, and signed wi
   await startDiagnosis(page, theirs, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();

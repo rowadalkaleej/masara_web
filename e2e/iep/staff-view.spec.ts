@@ -1,6 +1,15 @@
 import { Locator, Page } from '@playwright/test';
 import { guardianOf, overflow, signInAsGuardian } from '../diagnosis/guardian-support';
-import { dayFromNow, expect, expectNoViolations, run, signIn, test, uniqueEmail } from '../support';
+import {
+  dayFromNow,
+  expect,
+  expectNoViolations,
+  openedDialog,
+  run,
+  signIn,
+  test,
+  uniqueEmail,
+} from '../support';
 import {
   activate,
   sessionPaths,
@@ -81,7 +90,7 @@ test('a Supervisor clears the decisions that wait on a report, publishes it, and
     await button(theirs, 'Propose a change').click();
     await button(card(theirs, ASKS), '9').click();
     await button(theirs, 'Check and send').click();
-    const sheet = theirs.getByRole('dialog');
+    const sheet = await openedDialog(theirs);
     await sheet.getByLabel('Reason for the change').fill(WRONG);
     await button(sheet, 'Send to a Supervisor').click();
     await expect(

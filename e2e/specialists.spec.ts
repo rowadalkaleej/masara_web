@@ -3,12 +3,13 @@ import {
   ApiAs,
   expect,
   expectNoViolations,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
   uniqueEmail,
-  searchIn,
 } from './support';
 
 test('a specialist without a specialization is given one, and it can be taken away again', async ({
@@ -33,7 +34,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
   await expectNoViolations(page, 'specialists list');
 
   await row.getByRole('button', { name: `Edit the specializations of ${name}` }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await expect(dialog).toContainText(name);
   await expectNoViolations(page, 'specializations form', 'app-specialist-dialog');
   await searchIn(dialog.locator('#specialist-specializations'), held.nameEn);

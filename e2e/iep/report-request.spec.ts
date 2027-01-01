@@ -1,6 +1,15 @@
 import { Page } from '@playwright/test';
 import { guardianOf, overflow, signInAsGuardian } from '../diagnosis/guardian-support';
-import { choose, dayFromNow, expect, expectNoViolations, openMore, run, test } from '../support';
+import {
+  choose,
+  dayFromNow,
+  expect,
+  expectNoViolations,
+  openMore,
+  openedDialog,
+  run,
+  test,
+} from '../support';
 import {
   activate,
   sessionPaths,
@@ -190,7 +199,7 @@ test('a guardian asks for a progress report, and a Supervisor answers with a new
   await test.step('the line of a withdrawn report says so, and does not open for the guardian', async () => {
     await page.goto(made);
     await page.getByRole('main').getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await dialogOf(page).getByLabel('Reason').fill(`Of another student ${run}`);
+    await (await openedDialog(page)).getByLabel('Reason').fill(`Of another student ${run}`);
     await dialogOf(page).getByRole('button', { name: 'Withdraw the report' }).click();
     await expect(page.locator('.facts app-tag')).toHaveText('Withdrawn');
 

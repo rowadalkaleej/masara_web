@@ -6,6 +6,7 @@ import {
   expect,
   holdRequests,
   openMore,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -29,7 +30,7 @@ test('a referral is sent from the student file and followed in "My referrals"', 
   await page.goto(`/students/${studentId}`);
   await page.getByRole('button', { name: 'Refer', exact: true }).click();
 
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.getByRole('button', { name: 'Send referral' }).click();
   await expect(dialog.getByText('This field is required.')).toBeVisible();
   await dialog.locator('#referral-report').fill(report);

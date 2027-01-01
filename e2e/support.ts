@@ -257,10 +257,16 @@ export async function chooseMore(page: Page, name: string): Promise<void> {
 /**
  * Types into a field that opens a list. In WebKit `fill` alone leaves the field where it is, at the end of the window or behind the
  * buttons there, and the list would open below the window. When a person types, WebKit scrolls.
+ *
+ * It waits until the list has nothing else: before the answer comes it can still hold what was there without the text, and what is
+ * clicked then moves away from under the pointer.
  */
 export async function searchIn(field: Locator, text: string): Promise<void> {
   await field.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await field.fill(text);
+  const options = field.page().getByRole('option', { disabled: false });
+  await expect(options.filter({ hasText: text })).not.toHaveCount(0);
+  await expect(options.filter({ hasNotText: text })).toHaveCount(0);
 }
 
 /**

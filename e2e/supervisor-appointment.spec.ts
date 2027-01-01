@@ -7,6 +7,7 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -71,7 +72,7 @@ test('a Supervisor works in the branch once its Branch Manager approves the appo
     await toList();
     await expectNoViolations(sara, 'the waiting appointments');
     await row.getByRole('button', { name: `Decline the appointment of ${name}` }).click();
-    const dialog = sara.getByRole('dialog');
+    const dialog = await openedDialog(sara);
     await expect(dialog).toContainText(name);
     await dialog.getByRole('button', { name: 'Decline', exact: true }).click();
     await expect(dialog.getByText('This field is required')).toBeVisible();

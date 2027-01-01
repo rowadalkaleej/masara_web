@@ -9,10 +9,11 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
+  searchIn,
   signIn,
   switchBranch,
   test,
-  searchIn,
 } from '../support';
 import { GUARDIAN_PASSWORD, guardianOf, overflow, signInAsGuardian } from './guardian-support';
 import { discipline, item, startDiagnosis } from './sections-support';
@@ -57,7 +58,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   const theirPath = `${childPath}/diagnosis/${diagnosisPath.split('/').at(-1)}`;
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
@@ -117,7 +118,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await item(specialist, rating.nameEn).getByRole('radio', { name: '4', exact: true }).check();
   await item(specialist, quantity.nameEn).getByRole('spinbutton').fill('20');
   await specialist.getByRole('button', { name: 'Sign', exact: true }).click();
-  dialog = specialist.getByRole('dialog');
+  dialog = await openedDialog(specialist);
   await expect(dialog.locator('.weak-point')).toHaveCount(1);
   await dialog.getByRole('radio', { name: 'Add to IEP' }).check();
   await dialog.getByLabel('Priority').fill('1');

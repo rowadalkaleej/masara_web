@@ -8,10 +8,11 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   test,
-  searchIn,
 } from '../support';
 import { activate, cancelIep, shown, startedDraft } from './iep-support';
 import { newPhone } from './session-support';
@@ -293,6 +294,7 @@ test('a Supervisor plans a week, orders the day of a teacher and approves it, an
   const waiting = hessa.locator('app-rescheduling-card li').filter({ hasText: `${ABOUT} ${run}` });
   await expect(waiting).toHaveCount(0);
   await hessa.getByRole('button', { name: 'Absence or day off' }).click();
+  await openedDialog(hessa);
   await dialog.getByRole('radio', { name: 'A teacher or specialist (absence)' }).check();
   await searchIn(dialog.getByRole('combobox', { name: 'Teacher or specialist' }), MOHAMED_NAME);
   await hessa.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();

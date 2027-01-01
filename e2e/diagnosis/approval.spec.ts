@@ -9,11 +9,12 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
-  searchIn,
 } from '../support';
 import { discipline, inStandardSet, item, startDiagnosis } from './sections-support';
 
@@ -49,7 +50,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await expect(reviewLink).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
