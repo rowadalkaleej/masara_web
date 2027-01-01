@@ -113,7 +113,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                 type="button"
                 data-removes="guardians"
                 (click)="removeGuardian($index)"
-                [attr.aria-label]="'common.remove' | transloco"
+                [attr.aria-label]="('common.remove' | transloco) + ' · ' + g.displayName"
               >
                 <mat-icon svgIcon="delete" />
               </button>
@@ -169,7 +169,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                 type="button"
                 data-removes="schools"
                 (click)="removeSchool($index)"
-                [attr.aria-label]="'common.remove' | transloco"
+                [attr.aria-label]="('common.remove' | transloco) + ' · ' + s.schoolName"
               >
                 <mat-icon svgIcon="delete" />
               </button>

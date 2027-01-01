@@ -73,7 +73,8 @@ describe('the relations of a student', () => {
     const { el, http, answer, settle } = await open([SP.relationsManage]);
     answer().flush({ ...relations, siblings: [sibling('s2'), sibling('s3')] });
     await settle();
-    const remove = () => el.querySelector<HTMLButtonElement>('button[aria-label="common.remove"]')!;
+    const remove = () =>
+      el.querySelector<HTMLButtonElement>('button[aria-label^="common.remove"]')!;
     const unlink = async (left: object[]) => {
       remove().focus();
       remove().click();
@@ -82,6 +83,8 @@ describe('the relations of a student', () => {
       answer().flush({ ...relations, siblings: left });
       await settle();
     };
+    const names = [...el.querySelectorAll('li button')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['common.remove · s2', 'common.remove · s3']);
     await unlink([sibling('s3')]);
     expect(document.activeElement).toBe(remove());
     await unlink([]);

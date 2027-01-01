@@ -171,7 +171,9 @@ export class GuardianCard {
                   type="button"
                   [appWaits]="guardians.loading()"
                   (click)="edit(g)"
-                  [attr.aria-label]="'students.guardians.edit' | transloco"
+                  [attr.aria-label]="
+                    ('students.guardians.edit' | transloco) + ' · ' + g.parent.fullName
+                  "
                 >
                   <mat-icon svgIcon="edit" />
                 </button>
@@ -181,7 +183,7 @@ export class GuardianCard {
                   data-removes
                   [appWaits]="guardians.loading()"
                   (click)="remove(g)"
-                  [attr.aria-label]="'common.remove' | transloco"
+                  [attr.aria-label]="('common.remove' | transloco) + ' · ' + g.parent.fullName"
                 >
                   <mat-icon svgIcon="link_off" />
                 </button>
@@ -565,7 +567,7 @@ export class FileFamily {
                     type="button"
                     data-removes
                     (click)="unlink(s.studentId)"
-                    [attr.aria-label]="'common.remove' | transloco"
+                    [attr.aria-label]="('common.remove' | transloco) + ' · ' + (s | studentName)"
                   >
                     <mat-icon svgIcon="link_off" />
                   </button>
@@ -890,7 +892,9 @@ export class FileEnrolment {
                 type="button"
                 [appWaits]="loading()"
                 (click)="edit(row)"
-                [attr.aria-label]="'students.previousSchools.edit' | transloco"
+                [attr.aria-label]="
+                  ('students.previousSchools.edit' | transloco) + ' · ' + row.schoolName
+                "
               >
                 <mat-icon svgIcon="edit" />
               </button>
@@ -900,7 +904,7 @@ export class FileEnrolment {
                 data-removes
                 [appWaits]="loading()"
                 (click)="remove(row)"
-                [attr.aria-label]="'common.remove' | transloco"
+                [attr.aria-label]="('common.remove' | transloco) + ' · ' + row.schoolName"
               >
                 <mat-icon svgIcon="delete" />
               </button>

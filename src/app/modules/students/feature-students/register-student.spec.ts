@@ -67,17 +67,21 @@ describe('registering a student', () => {
   });
 
   describe('gives the focus of a removed one to the next one, and after the last one to "Add"', () => {
-    async function removeBoth({ el, settle }: Awaited<ReturnType<typeof open>>, addName: string) {
+    async function removeBoth(
+      { el, settle }: Awaited<ReturnType<typeof open>>,
+      addName: string,
+      names: string[],
+    ) {
       const add = [...el.querySelectorAll('button')].find((b) => b.textContent.includes(addName))!;
       const removes = () => [
-        ...el.querySelectorAll<HTMLButtonElement>('button[aria-label="common.remove"]'),
+        ...el.querySelectorAll<HTMLButtonElement>('button[aria-label^="common.remove"]'),
       ];
       const press = async () => {
         removes()[0].focus();
         removes()[0].click();
         await settle();
       };
-      expect(removes()).toHaveLength(2);
+      expect(removes().map((b) => b.getAttribute('aria-label'))).toEqual(names);
       await press();
       expect(removes()).toHaveLength(1);
       expect(document.activeElement).toBe(removes()[0]);
@@ -91,7 +95,10 @@ describe('registering a student', () => {
         await page.press('students.guardians.add');
         await addNewGuardian({ issued: '2021-04-02', expires: '2031-04-01' });
       }
-      await removeBoth(page, 'students.guardians.add');
+      await removeBoth(page, 'students.guardians.add', [
+        'common.remove · خالد الحربي',
+        'common.remove · خالد الحربي',
+      ]);
     });
 
     it('previous schools', async () => {
@@ -104,7 +111,10 @@ describe('registering a student', () => {
           .dispatchEvent(new Event('submit', { cancelable: true }));
         await page.settle();
       }
-      await removeBoth(page, 'students.previousSchools.add');
+      await removeBoth(page, 'students.previousSchools.add', [
+        'common.remove · النور',
+        'common.remove · الأمل',
+      ]);
     });
   });
 });

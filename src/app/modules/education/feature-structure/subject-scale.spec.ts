@@ -19,12 +19,24 @@ describe('the scale of a subject', () => {
     ]);
     await answer(scale, '/api/v1/education/grade-subjects/gs1/scale');
     const remove = () =>
-      el.querySelector<HTMLButtonElement>('button[aria-label="education.scale.removeComponent"]')!;
+      el.querySelector<HTMLButtonElement>('button[aria-label^="education.scale.removeComponent"]')!;
     const press = async () => {
       remove().focus();
       remove().click();
       await tick();
     };
+    const names = [...el.querySelectorAll('tbody tr')].map((row) =>
+      [...row.querySelectorAll('input, button')].map((e) => e.getAttribute('aria-label')),
+    );
+    expect(names).toEqual(
+      ['1', '2'].map((number) => [
+        `education.scale.term ${number}`,
+        `education.scale.nameAr ${number}`,
+        `education.scale.nameEn ${number}`,
+        `education.scale.componentMax ${number}`,
+        `education.scale.removeComponent ${number}`,
+      ]),
+    );
     await press();
     expect(document.activeElement).toBe(remove());
     await press();

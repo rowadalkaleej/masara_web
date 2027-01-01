@@ -237,7 +237,7 @@ test('the dates on the ID of a guardian outlive a save that does not touch them'
   const dialog = page.getByRole('dialog');
   const issued = dialog.getByLabel('ID issue date');
   const expires = dialog.getByLabel('ID expiry date');
-  const edit = () => page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const edit = () => page.getByRole('button', { name: 'Edit · ' }).click();
   const save = async () => {
     const saved = page.waitForResponse(
       (r) => r.request().method() === 'PUT' && r.url().includes('/parents/'),
