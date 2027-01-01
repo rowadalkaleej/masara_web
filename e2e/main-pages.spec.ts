@@ -7,6 +7,7 @@ import {
   ApiAs,
   EVERY_BROWSER,
   applicant,
+  choose,
   demoPassword,
   expect,
   fillDate,
@@ -107,9 +108,9 @@ for (const { language, dir, texts } of [
       await page.getByPlaceholder(texts.search).fill('sara@demo');
       await expect(rows).toHaveCount(1);
       await expect(rows).toContainText('Sara Al-Qahtani');
-      await page.getByRole('combobox', { name: texts.status }).click();
-      // eslint-disable-next-line no-restricted-syntax -- its choices are there from the start
-      await page.getByRole('option', { name: texts.inactive, exact: true }).click();
+      await choose(page.getByRole('combobox', { name: texts.status }), texts.inactive, {
+        exact: true,
+      });
       await expect(page).toHaveURL(/status=/);
       await expect(page.getByText('Sara Al-Qahtani')).toHaveCount(0);
       await expectNoFaults(page, 'without a match');

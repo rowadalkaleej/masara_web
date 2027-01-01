@@ -22,6 +22,7 @@ import arOrganization from '../../public/i18n/organization/ar.json';
 import enOrganization from '../../public/i18n/organization/en.json';
 import arStudents from '../../public/i18n/students/ar.json';
 import enStudents from '../../public/i18n/students/en.json';
+import { partsOf, titleOf } from '@core';
 import { routes } from './app.routes';
 
 const ar: object = {
@@ -85,16 +86,13 @@ const titleAt = (address: string, texts: object) =>
   all
     .filter((page) => page.address === address)
     .map(({ title }) =>
-      String(title)
-        .split(' · ')
-        .map((key) => textOf(texts, key))
-        .join(' · '),
+      titleOf(...partsOf(String(title)).map((key) => String(textOf(texts, key)))),
     );
 
 describe('the title of the browser tab', () => {
   it.each(all)('is given by the route: /$address', ({ title, scopes }) => {
     expect(title).toEqual(expect.any(String));
-    for (const key of String(title).split(' · ')) {
+    for (const key of partsOf(String(title))) {
       // A text with a value to fill in would show the mark. No value is given: it could be the name of a person.
       expect(textOf(ar, key)).toMatch(/^[^{}]+$/);
       expect(textOf(en, key)).toMatch(/^[^{}]+$/);

@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
@@ -11,21 +10,18 @@ describe('AuthLayout', () => {
   it.each([
     ['ar', 'en'],
     ['en', 'ar'],
-  ])('on a page in %s, the button to the other language is read in %s', (page, other) => {
+  ] as const)('on a page in %s, the button to the other language is read in %s', (page, other) => {
     TestBed.configureTestingModule({
       imports: [
         AuthLayout,
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { ar: {}, en: {} },
+          translocoConfig: { availableLangs: ['ar', 'en'], defaultLang: 'en' },
         }),
       ],
-      providers: [
-        provideRouter([]),
-        { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
-        { provide: LanguageService, useValue: { code: signal(page) } },
-      ],
+      providers: [provideRouter([]), { provide: MatIconRegistry, useClass: FakeMatIconRegistry }],
     });
+    void TestBed.inject(LanguageService).use(page);
     const fixture = TestBed.createComponent(AuthLayout);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button.lang')!;

@@ -381,12 +381,12 @@ bdi,
     0 0 0 1px var(--color-border), 0 4px 16px rgb(16 24 40 / 14%);
 }
 
-/* Material Symbols SVGs: size to the text around them. */
 /* As a part of a line the drawing would stand on its baseline, and its bottom would be cut off. */
 .mat-icon > svg {
   display: block;
 }
 
+/* Material Symbols SVGs: size to the text around them. */
 .mat-icon.masara-icon-sm {
   inline-size: 18px;
   block-size: 18px;

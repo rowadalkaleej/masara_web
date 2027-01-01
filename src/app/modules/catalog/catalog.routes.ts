@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { moduleTexts, permissionGuard } from '@core';
+import { moduleTexts, permissionGuard, titleOf } from '@core';
 import {
   AuditReferences,
   definitionRoutes,
@@ -103,7 +103,7 @@ export const catalogRoutes: Routes = [
       })),
       {
         path: 'checklists/:id/versions/:number',
-        title: 'catalog.checklists.versionLabel · catalog.checklists.singular',
+        title: titleOf('catalog.checklists.versionLabel', 'catalog.checklists.singular'),
         loadComponent: () =>
           import('./feature-checklists/checklist-version-page').then((c) => c.ChecklistVersionPage),
       },

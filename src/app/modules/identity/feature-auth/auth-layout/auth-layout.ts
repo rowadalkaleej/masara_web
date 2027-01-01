@@ -34,7 +34,7 @@ import { LanguageService } from '@core';
             matButton="outlined"
             type="button"
             class="lang"
-            [attr.lang]="language.code() === 'ar' ? 'en' : 'ar'"
+            [attr.lang]="language.other()"
             (click)="language.toggle()"
           >
             <mat-icon svgIcon="language" />

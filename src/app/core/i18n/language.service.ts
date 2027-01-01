@@ -17,6 +17,8 @@ export class LanguageService {
 
   readonly language = this.current.asReadonly();
   readonly code = computed(() => this.current().code);
+  /** The language that `toggle` changes to. */
+  readonly other = computed<LanguageCode>(() => (this.code() === 'ar' ? 'en' : 'ar'));
   readonly dir = computed(() => this.current().dir);
 
   /** Called once at startup. Resolves after the root translation file is loaded. */
@@ -53,7 +55,7 @@ export class LanguageService {
   }
 
   toggle(): Promise<unknown> {
-    return this.use(this.code() === 'ar' ? 'en' : 'ar');
+    return this.use(this.other());
   }
 
   private applyToDocument(language: Language): void {
