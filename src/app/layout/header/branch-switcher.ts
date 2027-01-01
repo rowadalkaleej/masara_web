@@ -12,6 +12,7 @@ import {
   isOnlyGuardian,
   openAgain,
 } from '@core';
+import { MenuFocusDirective } from '@shared';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
@@ -22,7 +23,15 @@ import {
 @Component({
   selector: 'app-branch-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslocoPipe],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MenuFocusDirective,
+    TranslocoPipe,
+  ],
   template: `
     @if (shown()) {
       <button

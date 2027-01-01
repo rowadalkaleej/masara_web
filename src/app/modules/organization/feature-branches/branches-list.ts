@@ -22,6 +22,7 @@ import {
   PageQuery,
   StatusBadge,
   translationChanges,
+  MenuFocusDirective,
 } from '@shared';
 import { BranchListItem, BranchListQuery } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -49,6 +50,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatFormField,
     MatPrefix,
     MatInput,

@@ -47,6 +47,14 @@ const noDisabledWhileWaiting = {
     'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and leave in [disabled] only what lasts.',
 };
 
+// The directive works by its selector, so nothing in a template shows that it is missing.
+const noMenuWithoutFocus = {
+  selector:
+    "Property[key.name='imports'] > ArrayExpression:has(> Identifier[name=/^MatMenu(Trigger|Module)$/]):not(:has(> Identifier[name='MenuFocusDirective']))",
+  message:
+    'A menu that is closed at once loses the keyboard focus. Import MenuFocusDirective (@shared) beside MatMenuTrigger.',
+};
+
 module.exports = defineConfig([
   {
     files: ['**/*.ts'],
@@ -139,7 +147,7 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', noSpecImports, noTestingImports],
+      'no-restricted-syntax': ['error', noSpecImports, noTestingImports, noMenuWithoutFocus],
     },
   },
   {

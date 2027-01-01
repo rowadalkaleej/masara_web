@@ -47,6 +47,7 @@ import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
 import { moduleAbove } from '../../definitions/pages-above';
+import { MenuFocusDirective } from '../../directives/menu-focus.directive';
 
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
@@ -75,6 +76,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatFormField,
     MatPrefix,
     MatInput,

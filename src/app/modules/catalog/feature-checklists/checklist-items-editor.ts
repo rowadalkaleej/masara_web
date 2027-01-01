@@ -27,6 +27,7 @@ import {
   LocalNamePipe,
   focusAfterRemoval,
   WaitsDirective,
+  MenuFocusDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin } from 'rxjs';
@@ -81,6 +82,7 @@ const NONE: readonly Problem[] = [];
     MatMenuContent,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     WaitsDirective,
   ],
   host: { '(keydown.enter)': 'keepOpen($event)' },

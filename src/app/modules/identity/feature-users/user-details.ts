@@ -33,6 +33,7 @@ import {
   Loaded,
   focusAfterRemoval,
   WaitsDirective,
+  MenuFocusDirective,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -77,6 +78,7 @@ import { UserAccessTab } from './user-access';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     Skeleton,
     LoadFailed,
     WaitsDirective,

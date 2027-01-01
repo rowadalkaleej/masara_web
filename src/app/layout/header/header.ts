@@ -6,6 +6,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
+import { MenuFocusDirective } from '@shared';
 import { BranchSwitcher } from './branch-switcher';
 import { NotificationBell } from './notification-bell';
 import { PortalSwitcher } from './portal-switcher';
@@ -29,6 +30,7 @@ import { PortalSwitcher } from './portal-switcher';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatDivider,
   ],
   template: `

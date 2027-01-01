@@ -170,6 +170,29 @@ test.describe('the title of a page that opens gets the focus', { tag: EVERY_BROW
   });
 });
 
+test(
+  'a menu that is closed at once leaves the focus on its button',
+  { tag: EVERY_BROWSER },
+  async ({ page }) => {
+    await signIn(page, AHMED);
+    const button = page.locator('app-header button.user');
+    await button.focus();
+    // Both in one task, so that the browser draws nothing in between.
+    await button.evaluate((element: HTMLElement) => {
+      element.click();
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true });
+      document.activeElement!.dispatchEvent(escape);
+    });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  },
+);
+
 test.describe('on a phone', { tag: EVERY_BROWSER }, () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
