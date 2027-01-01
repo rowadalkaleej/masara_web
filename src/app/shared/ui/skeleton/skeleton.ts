@@ -91,11 +91,17 @@ export class Skeleton {
   constructor() {
     const transloco = inject(TranslocoService);
     const announcer = inject(LiveAnnouncer);
+    let isAnnouncing = false;
     // A screen reader does not read a status that comes together with its words. An answer that is there at once needs none.
-    const timer = setTimeout(
-      () => void announcer.announce(transloco.translate('common.loading'), 'polite', 3000),
-      300,
-    );
-    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+    const timer = setTimeout(async () => {
+      isAnnouncing = true;
+      await announcer.announce(transloco.translate('common.loading'), 'polite', 3000);
+      isAnnouncing = false;
+    }, 500);
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(timer);
+      // The announcer waits a moment too, and would say it beside what has come meanwhile.
+      if (isAnnouncing) void announcer.announce('');
+    });
   }
 }

@@ -30,9 +30,14 @@ describe('Skeleton', () => {
     await vi.waitFor(() => expect(said()).toBe('Loading'));
   });
 
-  it('says nothing when the answer is there at once', async () => {
+  it.each([0, 400, 550])('says nothing when the answer is there after %i ms', async (ms) => {
+    await pause(ms);
     fixture.destroy();
-    await pause(700);
-    expect(said()).toBe('');
+    const words: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      await pause(50);
+      words.push(said());
+    }
+    expect(words.join('')).toBe('');
   });
 });
