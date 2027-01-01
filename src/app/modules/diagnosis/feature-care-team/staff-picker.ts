@@ -48,11 +48,11 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
           dir="auto"
           autocomplete="off"
           [formControl]="search"
-          (input)="height.set(list.offsetHeight)"
+          (input)="keepHeight(list)"
         />
       </mat-form-field>
     </app-form-field>
-    <div #list [style.min-block-size.px]="height()">
+    <div #list class="list" [style.min-block-size]="height()">
       @if (candidates.failed()) {
         <app-load-failed class="block" (retry)="candidates.reload()" />
       } @else if (candidates.value(); as found) {
@@ -120,6 +120,10 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
       display: block;
       margin-block-start: 16px;
     }
+    /* Its height counts the margins of what is in it. */
+    .list {
+      display: flow-root;
+    }
     section {
       margin-block-start: 16px;
     }
@@ -184,7 +188,7 @@ export class StaffPicker {
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly candidates = Loaded.search(typedIn(this.search), (text) => this.find()(text));
   /** The height that the list has had. It keeps it while it searches, so that the dialog and its field stay where they are. */
-  protected readonly height = signal(0);
+  protected readonly height = signal<string | null>(null);
   private readonly offerable = computed(() =>
     (this.candidates.value() ?? []).filter((c) => c.user.id !== this.except()),
   );
@@ -194,4 +198,9 @@ export class StaffPicker {
   );
   protected readonly offered = computed(() => [...this.matching(), ...this.others()]);
   protected readonly isGrouped = computed(() => this.hasRequired() ?? this.matching().length > 0);
+
+  protected keepHeight(list: HTMLElement): void {
+    // `offsetHeight` is rounded, and the dialog would move by a part of a pixel.
+    this.height.set(getComputedStyle(list).blockSize);
+  }
 }
