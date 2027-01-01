@@ -2543,7 +2543,8 @@
       "absent": "Teacher absent",
       "teacherFull": "Teacher's day is full",
       "studentFull": "Student's day is full",
-      "other": "Not possible"
+      "other": "Not possible",
+      "notKnown": "It is not known yet whether this day is possible"
     },
     "problems": {
       "past": "This day has passed. Choose a later day, or remove the session from the week.",

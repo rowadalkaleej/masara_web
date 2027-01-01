@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { expectFocusWaitsOn } from '../../testing';
+import { expectFocusNotNowOn, expectFocusWaitsOn } from '../../testing';
 import { PageHeader } from './page-header';
 import { TitleActions } from './title-actions';
 import { BarAction } from './title-menu';
@@ -344,18 +344,23 @@ describe('the actions of a title bar', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('can be disabled in the bar and in the menu, which still opens', async () => {
-    const isDisabled = true;
+  it('say why one cannot be used yet, where the button keeps the focus, and in the menu it is disabled', async () => {
+    const run = vi.fn();
+    const notNow = 'Nothing to read yet';
     const { el, more, inMore } = await open(
       {
         inBar: [
-          { ...close, isDisabled },
-          { ...edit, isDisabled },
+          { ...close, notNow, run },
+          { ...edit, notNow, run },
         ],
       },
       { isPhone: true },
     );
-    expect(el.querySelector<HTMLButtonElement>('.edit')!.disabled).toBe(true);
+    const button = el.querySelector<HTMLButtonElement>('.edit')!;
+    button.focus();
+    expectFocusNotNowOn('Edit', notNow);
+    button.click();
+    expect(run).not.toHaveBeenCalled();
     expect((more() as HTMLButtonElement).disabled).toBe(false);
     expect(await inMore()).toEqual(['Close']);
     expect(document.querySelector<HTMLButtonElement>('[mat-menu-item]')!.disabled).toBe(true);

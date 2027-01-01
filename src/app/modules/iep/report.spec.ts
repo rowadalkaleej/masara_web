@@ -1,7 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import { ProgressReport, ReportContent } from './data-access/report-models';
 import { sara } from './testing/iep-data';
 import { API, CONFLICT, openIep } from './testing/open-iep';
@@ -362,7 +362,7 @@ describe('a Draft of a progress report', () => {
 
     it('not while the guardians see nothing of the IEP', async () => {
       const page = await open({ ...draftReport, isShownToGuardians: false });
-      expect(page.button('iep.report.publish.open')!.disabled).toBe(true);
+      expect(whyNot(page.button('iep.report.publish.open')!)).toBe('iep.report.notShown');
       expect(words(page.el.querySelector('.not-shown'))).toBe('iep.report.notShown');
     });
   });

@@ -4,7 +4,7 @@ import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { canBePressed, expectFocusWaitsOn, pressEscape, tryToClose } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn, pressEscape, tryToClose, whyNot } from '@shared/testing';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -569,10 +569,7 @@ describe('completing an IEP by hand', () => {
       'iep.ending.unfinished.AccommodationSuggestion Front seat',
     ]);
     const button = send(page, 'complete');
-    expect(button.disabled).toBe(true);
-    expect(words(document.getElementById(button.getAttribute('aria-describedby')!))).toBe(
-      'iep.ending.complete.blocked',
-    );
+    expect(whyNot(button)).toBe('iep.ending.complete.blocked');
     page.http.expectNone(COMPLETE);
     await page.click(dialog()!.querySelectorAll<HTMLElement>('li button')[1]);
     await dialogGone(page);
@@ -595,7 +592,7 @@ describe('completing an IEP by hand', () => {
     await page.render();
     expect(words(dialog()!.querySelector('[role=alert]'))).toBe('iep.errors.completion.waiting');
     expect(words(dialog()!.querySelector('li'))).toContain('Counts to ten');
-    expect(send(page, 'complete').disabled).toBe(true);
+    expect(whyNot(send(page, 'complete'))).toBe('iep.ending.complete.blocked');
     page.http.expectOne(IEP).flush({ ...waiting, version: 9 });
     await page.render();
     expect(dialog()!.querySelectorAll('li')).toHaveLength(3);

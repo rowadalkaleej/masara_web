@@ -1,4 +1,4 @@
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import { IepEntry } from './data-access/models';
 import {
   draft,
@@ -152,7 +152,9 @@ describe('the first screen of a new Draft IEP', () => {
     await choosePrimary(page, null);
     page.http.expectOne(SET_UP).flush(null, { status: 503, statusText: 'Unavailable' });
     await page.render();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('common.loadFailed');
+    const range = page.el.querySelector('.age button')!;
+    expect(whyNot(range)).toBe('common.loadFailed');
     await page.click(page.button('common.retry'));
     page.http.expectOne(SET_UP).flush(primaryOptions);
     await page.render();
@@ -175,12 +177,12 @@ describe('the question about the template of another age range', () => {
     await choosePrimary(page, primaryTemplate);
     // Also before what is offered for the new range is read.
     expect(question(page)).not.toBeNull();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('common.loading');
     page.http.expectOne(SET_UP).flush(primaryOptions);
     await page.render();
     expect(question(page)).not.toBeNull();
     expect(chosen(page)).toEqual(['Early years template']);
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('iep.setUp.answerFirst');
     expect(page.el.textContent).toContain('iep.setUp.answerFirst');
   });
 
@@ -206,7 +208,7 @@ describe('the question about the template of another age range', () => {
     page.http.expectOne(`${IEP}/template`).flush(null, { status: 503, statusText: 'Unavailable' });
     await page.render();
     expect(question(page)).not.toBeNull();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('iep.setUp.answerFirst');
   });
 
   it('keeps the template when the answer is no, and sends nothing', async () => {
@@ -224,7 +226,7 @@ describe('the question about the template of another age range', () => {
     expect(page.el.querySelector('app-template-page')).not.toBeNull();
     await page.click(page.link('iep.setUp.back'));
     expect(question(page)).not.toBeNull();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('iep.setUp.answerFirst');
   });
 
   it('is answered by using a template from its page', async () => {
@@ -249,7 +251,7 @@ describe('the question about the template of another age range', () => {
   it('is asked again when the page was left before the start', async () => {
     const page = await openSetUp(inPrimary, primaryOptions);
     expect(question(page)).not.toBeNull();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('iep.setUp.answerFirst');
   });
 
   it('is worked out again when somebody else changed the IEP meanwhile', async () => {
@@ -266,7 +268,7 @@ describe('the question about the template of another age range', () => {
     page.http.expectOne(SET_UP).flush(primaryOptions);
     await page.render();
     expect(question(page)).not.toBeNull();
-    expect(start(page).disabled).toBe(true);
+    expect(whyNot(start(page))).toBe('iep.setUp.answerFirst');
   });
 });
 

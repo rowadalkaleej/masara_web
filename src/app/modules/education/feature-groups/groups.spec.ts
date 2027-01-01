@@ -18,6 +18,7 @@ import {
 } from '@core';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { GroupsList } from './groups';
+import { whyNot } from '@shared/testing';
 
 const named = (id: string, name: string) => ({ id, code: id, nameAr: name, nameEn: name });
 const year = { ...named('y1', 'Year one'), status: 'Active' };
@@ -32,7 +33,7 @@ const group = {
 };
 
 describe('GroupsList', () => {
-  async function open() {
+  async function open(groups = [group]) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -73,7 +74,7 @@ describe('GroupsList', () => {
           .forEach((r) => {
             if (years(r)) answer(r);
             else if (r.request.url.endsWith('/groups'))
-              r.flush({ items: [group], page: 1, pageSize: 20, totalCount: 1 });
+              r.flush({ items: groups, page: 1, pageSize: 20, totalCount: groups.length });
             else r.flush([]);
           });
         await fixture.whenStable();
@@ -96,6 +97,15 @@ describe('GroupsList', () => {
     el.querySelector<HTMLElement>('button[aria-label="common.retry"]')!.click();
     await settle((r) => r.flush([year]));
     expect(row()).toContain('Year one');
-    expect(copy()!.disabled).toBe(false);
+    expect(whyNot(copy()!)).toBeNull();
+  });
+
+  it('says at "Copy" that it still loads, and then that there is no group to copy', async () => {
+    const { settle, copy } = await open([]);
+    copy()!.focus();
+    expect(whyNot(copy()!)).toBe('common.loading');
+    await settle((r) => r.flush([year]));
+    expect(document.activeElement).toBe(copy());
+    expect(whyNot(copy()!)).toBe('education.groups.noneToCopy');
   });
 });

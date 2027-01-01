@@ -169,7 +169,8 @@
       "Planned": "Planned",
       "Active": "Active",
       "Closed": "Closed"
-    }
+    },
+    "noneToCopy": "There are no groups in the list to copy"
   },
   "scheduling": {
     "title": "Branch scheduling settings",

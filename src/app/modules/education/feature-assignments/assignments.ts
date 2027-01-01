@@ -340,6 +340,7 @@ export class AssignmentDialog {
   selector: 'app-copy-assignments-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    WaitsDirective,
     FormsModule,
     TranslocoPipe,
     LocalNamePipe,
@@ -374,7 +375,13 @@ export class AssignmentDialog {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button matButton="filled" type="button" [disabled]="!target()" [mat-dialog-close]="target()">
+      <button
+        matButton="filled"
+        type="button"
+        [appWaits]="false"
+        [notNow]="!target() && 'education.groups.chooseTargetYear'"
+        [mat-dialog-close]="target()"
+      >
         {{ 'education.assignments.copy' | transloco }}
       </button>
     </mat-dialog-actions>
@@ -512,9 +519,10 @@ export class CopyAssignmentsDialog {
                   <button
                     type="button"
                     class="link"
-                    [disabled]="!mayEdit()"
+                    [disabled]="!canManage()"
                     [attr.data-removes]="slotOf(r)"
-                    [appWaits]="rereads()"
+                    [appWaits]="rereads() || assignments.loading()"
+                    [notNow]="assignments.failed() && 'common.loadFailed'"
                     (click)="edit(l)"
                   >
                     <bdi>{{ personName(l) }}</bdi>
@@ -533,9 +541,10 @@ export class CopyAssignmentsDialog {
                   <button
                     type="button"
                     class="link"
-                    [disabled]="!mayEdit()"
+                    [disabled]="!canManage()"
                     [attr.data-removes]="slotOf(r)"
-                    [appWaits]="rereads()"
+                    [appWaits]="rereads() || assignments.loading()"
+                    [notNow]="assignments.failed() && 'common.loadFailed'"
                     (click)="edit(t)"
                   >
                     <bdi>{{ personName(t) }}</bdi>
@@ -684,7 +693,6 @@ export class TeachingAssignmentsPage {
     );
     return [...seen].map(([id, name]) => ({ id, name }));
   });
-  protected readonly mayEdit = computed(() => this.canManage() && !!this.assignments.value());
   /** After a save the rows and the assignments are what they were before, until both are read again. */
   protected readonly rereads = computed(
     () => this.coverage.loading() || (!!this.assignments.value() && this.assignments.loading()),

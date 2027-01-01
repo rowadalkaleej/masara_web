@@ -55,7 +55,8 @@ import { Ticklist } from './ticklist';
       titleKey="iep.carriedOver.objectives.title"
       sendKey="iep.carriedOver.objectives.send"
       [error]="error()"
-      [ready]="chosen().length > 0"
+      [waits]="!offer.value() && !offer.failed()"
+      [notNow]="nothingToSend()"
       (sent)="send(chosen())"
     >
       <p>{{ 'iep.carriedOver.objectives.hint' | transloco }}</p>
@@ -186,6 +187,10 @@ export class CarryObjectivesDialog implements HasUnsavedChanges {
       .filter((o) => !o.objectiveId && this.isTicked(o))
       .map((o) => o.id),
   );
+  protected readonly nothingToSend = computed(() => {
+    if (this.offer.failed()) return 'common.loadFailed';
+    return !this.chosen().length && 'common.nothingChosen';
+  });
   /** One that is here already has a tick too, and it stays. */
   protected readonly ticked = computed(() => new Set([...this.chosen(), ...this.onTheIep()]));
 

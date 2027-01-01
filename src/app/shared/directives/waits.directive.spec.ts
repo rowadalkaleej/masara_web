@@ -58,6 +58,7 @@ import { WaitsDirective } from './waits.directive';
     >
       <span>Save</span>
     </button>
+    <p id="why">Choose a file first.</p>
   `,
 })
 class Page {
@@ -195,6 +196,26 @@ describe.each(['save', 'plain-save'])('a button that has nothing to do now: %s',
     expect(shown()).toBeUndefined();
     button.click();
     await vi.waitFor(() => expect(shown()).toBe('Nothing to save'));
+  });
+
+  it('leads to the reason where it stands beside the button, and shows it only there', async () => {
+    const { button, opened, read, hasNothingToDo, description } = await openPage(id);
+    button.focus();
+    await hasNothingToDo('#why');
+    button.click();
+    expect(opened).toEqual([]);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('aria-describedby')).toBe('why');
+    expect(document.querySelector('mat-tooltip-component')).toBeNull();
+    await read(true);
+    expect(description()).toBe('Loading…');
+    await read(false);
+    expect(description()).toBe('Choose a file first.');
+    await hasNothingToDo(NOTHING);
+    expect(description()).toBe('Nothing to save');
+    await hasNothingToDo(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('says that it loads while it also waits, and works once there is something to do', async () => {

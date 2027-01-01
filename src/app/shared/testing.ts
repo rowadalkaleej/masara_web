@@ -32,13 +32,24 @@ export function expectFocusWaitsOn(name: string): void {
 }
 
 /**
+ * What a button says of why there is nothing to do now, as a screen reader reads it after the name; null for one that can be
+ * pressed. Fails for a button that is `disabled`, which nobody reaches with the keyboard to hear why. Test helper only.
+ */
+export function whyNot(button: Element): string | null {
+  if (button.matches(':disabled')) throw new Error(`"${button.textContent}" is disabled`);
+  if (button.getAttribute('aria-disabled') !== 'true') return null;
+  const ids = button.getAttribute('aria-describedby')?.split(' ') ?? [];
+  const said = ids.map((id) => document.getElementById(id)?.textContent ?? '');
+  return said.join(' ').trim().replace(/\s+/g, ' ');
+}
+
+/**
  * The button that has the focus has nothing to do now. It keeps the focus, as one that waits, and says why once: a screen
  * reader reads the reason after the name. Test helper only.
  */
 export function expectFocusNotNowOn(name: string, reason: string): void {
   expectFocusWaitsOn(name);
-  const ids = document.activeElement!.getAttribute('aria-describedby')?.split(' ') ?? [];
-  const said = ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+  const said = whyNot(document.activeElement!);
   if (said !== reason) throw new Error(`"${name}" should say "${reason}", but says "${said}"`);
 }
 

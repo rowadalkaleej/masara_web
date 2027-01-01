@@ -119,7 +119,7 @@ function startErrorKey(error: ApiError): ErrorKey {
             ></textarea>
           </mat-form-field>
         </app-form-field>
-        <app-attachment-picker [control]="form.controls.files" [disabled]="busy()" />
+        <app-attachment-picker [control]="form.controls.files" [waits]="busy()" />
         <div class="form-actions">
           <button matButton="outlined" type="button" [appWaits]="busy()" (click)="choice.leave()">
             {{ 'common.cancel' | transloco }}

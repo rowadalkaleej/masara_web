@@ -14,7 +14,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
+import { LocalNamePipe, focusAfterRemoval, TextLangDirective, WaitsDirective } from '@shared';
 
 export interface ScaleLevel {
   value: number;
@@ -62,7 +62,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
 @Component({
   selector: 'app-scale-levels-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatCheckbox],
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatCheckbox, WaitsDirective],
   template: `
     <div class="grid-frame">
       <table class="grid-table" [attr.aria-label]="'catalog.fields.levels' | transloco">
@@ -151,7 +151,8 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
       type="button"
       data-after-removal="add"
       (click)="add()"
-      [disabled]="levels().length >= 10"
+      [appWaits]="false"
+      [notNow]="levels().length >= 10 && 'catalog.scales.mostLevels'"
     >
       <mat-icon svgIcon="add" /> {{ 'catalog.scales.addLevel' | transloco }}
     </button>

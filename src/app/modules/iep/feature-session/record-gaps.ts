@@ -77,7 +77,7 @@ export class LooseNotes {
             </li>
           }
         </ul>
-        <p>{{ hintKey() | transloco }}</p>
+        <p id="missing-hint">{{ hintKey() | transloco }}</p>
       } @else {
         <p>{{ 'iep.record.finish.nothingMissing' | transloco }}</p>
       }

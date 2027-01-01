@@ -41,7 +41,9 @@
     "pages": "Conversation pages",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {{page}} of {{pages}}"
+    "pageOf": "Page {{page}} of {{pages}}",
+    "isFirst": "This is the first page",
+    "isLast": "This is the last page"
   },
   "added": {
     "title": "Conversations I was added to",

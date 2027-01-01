@@ -1,3 +1,4 @@
+import { addAriaReferencedId, removeAriaReferencedId } from '@angular/cdk/a11y';
 import {
   DestroyRef,
   Directive,
@@ -5,6 +6,7 @@ import {
   OnChanges,
   Renderer2,
   booleanAttribute,
+  computed,
   effect,
   inject,
   input,
@@ -22,6 +24,8 @@ import { of, switchMap } from 'rxjs';
  *
  * With `[notNow]` the same holds for one that has nothing to do until something changes, as "Save" has after a success. It is
  * the key of the text that says why: `[notNow]="form.pristine && 'common.nothingToSave'"`
+ * Where the reason stands beside the button, it is the id of that text, with "#": `[notNow]="!file() && '#load-status'"`. A
+ * screen reader then reads that text with the button, and it is shown only there.
  *
  * Beside them `[disabled]` keeps its meaning, as for somebody who may not change the row.
  */
@@ -46,9 +50,20 @@ export class WaitsDirective implements OnChanges {
     const textOf = (key: string | false) =>
       key ? transloco.selectTranslate<string>(key) : of(undefined);
     const loading = toSignal(textOf('common.loading'));
-    const reason = toSignal(toObservable(this.notNow).pipe(switchMap(textOf)));
+    const beside = computed(() => {
+      const reason = this.notNow();
+      return reason && reason.startsWith('#') ? reason.slice(1) : null;
+    });
+    const key = computed(() => (beside() ? false : this.notNow()));
+    const reason = toSignal(toObservable(key).pipe(switchMap(textOf)));
     effect(() => {
       tooltip.message = (this.appWaits() ? loading() : reason()) ?? '';
+    });
+    effect((onCleanup) => {
+      const id = this.appWaits() ? null : beside();
+      if (!id) return;
+      addAriaReferencedId(this.host, 'aria-describedby', id);
+      onCleanup(() => removeAriaReferencedId(this.host, 'aria-describedby', id));
     });
 
     // Material passes on the click of such a button. This listener comes before those of the template, also for a click on the icon.

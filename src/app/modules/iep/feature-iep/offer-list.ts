@@ -117,15 +117,17 @@ export interface PickedOffer {
             <button
               matButton="outlined"
               type="button"
-              [disabled]="!isReady(o)"
               [appWaits]="busy()"
+              [notNow]="!isReady(o) && '#choose-points-' + o.id"
               (click)="pick(o)"
             >
               {{ 'iep.offer.pick' | transloco }}
               <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
             </button>
             @if (!isReady(o)) {
-              <span class="muted">{{ 'iep.offer.choosePoints' | transloco }}</span>
+              <span class="muted" [id]="'choose-points-' + o.id">{{
+                'iep.offer.choosePoints' | transloco
+              }}</span>
             }
           }
         </li>

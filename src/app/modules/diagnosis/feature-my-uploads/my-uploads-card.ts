@@ -76,7 +76,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
                 [control]="form.controls.file"
                 [fileName]="form.controls.file.value?.name"
                 [accept]="accept"
-                [disabled]="sending()"
+                [waits]="sending()"
               />
             </app-form-field>
             <div class="form-actions">

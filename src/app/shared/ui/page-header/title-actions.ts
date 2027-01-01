@@ -48,8 +48,8 @@ function onPhone(): Signal<boolean> {
           type="button"
           [class]="a.key"
           [attr.data-action]="a.key"
-          [disabled]="a.isDisabled"
           [appWaits]="!!a.waits"
+          [notNow]="a.notNow ?? false"
           (click)="a.run()"
         >
           @if (a.icon; as icon) {

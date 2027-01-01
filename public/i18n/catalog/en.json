@@ -511,7 +511,8 @@
     "value": "Value",
     "meetsMastery": "Meets mastery",
     "notAssessed": "Not assessed",
-    "fixedRow": "Always available; it never counts toward mastery."
+    "fixedRow": "Always available; it never counts toward mastery.",
+    "mostLevels": "A scale has at most 10 levels"
   },
   "measurementMethods": {
     "title": "Measurement methods",

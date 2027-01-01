@@ -5,7 +5,15 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiFieldError } from '@core';
-import { ErrorKey, FILE_FORMATS, FILE_MAX_BYTES, MB, TextLangDirective, Sentence } from '@shared';
+import {
+  ErrorKey,
+  FILE_FORMATS,
+  FILE_MAX_BYTES,
+  MB,
+  TextLangDirective,
+  Sentence,
+  WaitsDirective,
+} from '@shared';
 import { filter, switchMap } from 'rxjs';
 import { AttachmentKind, MAX_FILES_PER_MESSAGE } from '../data-access/models';
 import { ownErrorKey } from './error-key';
@@ -41,6 +49,7 @@ function kindOf(file: File): AttachmentKind | null {
     FileSize,
     TextLangDirective,
     Sentence,
+    WaitsDirective,
   ],
   template: `
     @if (files().length) {
@@ -52,7 +61,7 @@ function kindOf(file: File): AttachmentKind | null {
             <button
               matIconButton
               type="button"
-              [disabled]="disabled()"
+              [appWaits]="waits()"
               [attr.aria-label]="'conversations.files.remove' | transloco: { name: file.name }"
               (click)="remove(file)"
             >
@@ -82,7 +91,7 @@ function kindOf(file: File): AttachmentKind | null {
       class="attach"
       type="button"
       [attr.aria-describedby]="limitsId()"
-      [disabled]="disabled()"
+      [appWaits]="waits()"
       (click)="picker.click()"
     >
       <mat-icon [svgIcon]="photo() ? 'add_a_photo' : 'attach_file'" />
@@ -128,7 +137,7 @@ function kindOf(file: File): AttachmentKind | null {
 export class AttachmentPicker {
   readonly control = input.required<FormControl<File[]>>();
   /** While the message is being sent. */
-  readonly disabled = input(false);
+  readonly waits = input(false);
   /** Takes one image and nothing else. */
   readonly photo = input(false);
   /** Of the text with the limits, for a page with more than one picker. */

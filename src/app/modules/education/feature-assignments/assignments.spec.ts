@@ -18,6 +18,7 @@ import {
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { of } from 'rxjs';
 import { AssignmentDialog, TeachingAssignmentsPage } from './assignments';
+import { whyNot } from '@shared/testing';
 
 const named = (id: string, name: string) => ({ id, code: id, nameAr: name, nameEn: name });
 const lead = {
@@ -171,6 +172,17 @@ describe('TeachingAssignmentsPage', () => {
     expect(assign(rows()[0])).not.toBeNull();
   });
 
+  it('asks for the target year before it copies, and says so at the button', async () => {
+    const { button } = await openAs(() => true, ANSWERS);
+    button('education.assignments.copy')!.click();
+    const copy = () =>
+      [...document.querySelectorAll<HTMLElement>('mat-dialog-actions button')].at(-1)!;
+    await vi.waitFor(() => expect(whyNot(copy())).toBe('education.groups.chooseTargetYear'));
+    copy().click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.querySelector('mat-dialog-actions')).not.toBeNull();
+  });
+
   it('names a group beyond the first hundred of the branch', async () => {
     const { rows, notices } = await openAs(() => true, { ...ANSWERS, groups: manyGroups });
     expect(rows()[0].textContent).toContain('g1 · Group one');
@@ -180,7 +192,7 @@ describe('TeachingAssignmentsPage', () => {
   it('keeps the rows without the assignments, but changes none and says so in the filter', async () => {
     const { rows, notices, retry, assign, teachers, button } = await open('assignments');
     expect(rows()[0].textContent).toContain('Noura');
-    expect(button('Noura')!.disabled).toBe(true);
+    expect(whyNot(button('Noura')!)).toBe('common.loadFailed');
     expect(assign(rows()[0])).not.toBeNull();
     expect(notices()).toEqual(['education.assignments.partFailed']);
     const filter = teachers().closest('app-list-select')!;
@@ -189,7 +201,7 @@ describe('TeachingAssignmentsPage', () => {
 
     expect(await retry()).toEqual(['assignments']);
     expect(notices()).toEqual([]);
-    expect(button('Noura')!.disabled).toBe(false);
+    expect(whyNot(button('Noura')!)).toBeNull();
     expect(filter.querySelector('[role=status]')!.textContent).toBe('');
   });
 
