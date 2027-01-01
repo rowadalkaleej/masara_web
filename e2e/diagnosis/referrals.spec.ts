@@ -4,6 +4,7 @@ import {
   MOHAMED,
   applicant,
   expect,
+  holdRequests,
   openMore,
   run,
   signIn,
@@ -35,21 +36,14 @@ test('a referral is sent from the student file and followed in "My referrals"', 
 
   // The API does not answer at first. The focus stays on the button, so that the next press sends again.
   const send = dialog.getByRole('button', { name: 'Send referral' });
-  const sending = '**/api/v1/diagnosis/referrals';
-  let refuse!: () => void;
-  const isRefused = new Promise<void>((resolve) => (refuse = resolve));
-  await page.route(sending, async (route) => {
-    await isRefused;
-    await route.fulfill({ status: 503 });
-  });
+  const requests = await holdRequests(page, /\/api\/v1\/diagnosis\/referrals$/, 'POST');
   await send.focus();
   await page.keyboard.press('Enter');
   await expect(send).toHaveAttribute('aria-disabled', 'true');
   await expect(send).toBeFocused();
-  refuse();
+  requests.refuse();
   await expect(send).not.toHaveAttribute('aria-disabled', 'true');
   await expect(send).toBeFocused();
-  await page.unroute(sending);
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/diagnosis\/referrals\/[^/]+$/);

@@ -5,6 +5,7 @@ import {
   choose,
   chooseSetting,
   expect,
+  holdRequests,
   newSession,
   settingRow,
   signIn,
@@ -65,8 +66,7 @@ test('Escape and a click outside do not close the dialog while it saves, and the
 }) => {
   const ahmedApi = await ApiAs.signIn(request, AHMED);
   const before = await globalValue(ahmedApi, KEY);
-  let letGo!: () => void;
-  const held = new Promise<void>((resolve) => (letGo = resolve));
+  const requests = await holdRequests(page, /\/configuration\/settings\//, 'PUT');
 
   try {
     await ahmedApi.setSetting(`${KEY}/global`, 'sunday');
@@ -77,10 +77,6 @@ test('Escape and a click outside do not close the dialog while it saves, and the
     await row.getByRole('button', { name: 'Edit' }).click();
     const dialog = page.getByRole('dialog');
     await choose(dialog.locator('#setting-value'), 'Monday', { exact: true });
-    await page.route(/\/configuration\/settings\//, async (route) => {
-      if (route.request().method() === 'PUT') await held;
-      await route.fallback();
-    });
     const save = dialog.getByRole('button', { name: 'Save' });
     await save.click();
     await expect(save).toHaveAttribute('aria-disabled', 'true');
@@ -90,11 +86,11 @@ test('Escape and a click outside do not close the dialog while it saves, and the
     await page.waitForTimeout(500);
     await expect(dialog).toBeVisible();
 
-    letGo();
+    requests.release();
     await expect(dialog).toHaveCount(0);
     await expect(row).toContainText('Monday');
   } finally {
-    letGo();
+    requests.release();
     await ahmedApi.setSetting(`${KEY}/global`, before);
   }
 });
