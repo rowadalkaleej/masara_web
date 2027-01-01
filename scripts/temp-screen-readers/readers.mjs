@@ -44,7 +44,7 @@ export class Nvda extends Reader {
     const { nvda } = require('@guidepup/guidepup');
     const { navigateNVDAtoWebContent } = require('@guidepup/playwright/lib/navigateNVDAtoWebContent.js');
     this.nvda = nvda;
-    await nvda.start({ capture: false });
+    await nvda.start({ capture: 'initial' });
     await this.listen();
     await navigateNVDAtoWebContent({ nvda, page, applicationName, capture: 'initial' });
     this.version = nvda.version;

@@ -278,6 +278,8 @@ try {
 } catch (error) {
   failure = error;
   console.log('!! the run stopped:', error, error.cause ?? '');
+  console.log('heard so far:', JSON.stringify(sr.timeline));
+  await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `${OUT}/stopped.png` }).catch(() => {});
 } finally {
   writeFileSync(`${OUT}/${kind}.json`, JSON.stringify(all, null, 1));
   console.log('calls without an answer:', [...api.unknown]);
