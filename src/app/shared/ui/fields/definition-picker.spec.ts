@@ -84,6 +84,8 @@ describe('DefinitionPicker', () => {
     fixture.componentRef.setInput('multiple', true);
     fixture.detectChanges();
     const chip = el.querySelector('mat-chip-row')!.textContent!;
+    const remove = el.querySelector('mat-chip-row button')!;
+    expect(remove.getAttribute('aria-label')).toBe('common.remove · يحكي قصة');
     expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
   });
 

@@ -30,11 +30,11 @@ describe('the scale of a subject', () => {
     );
     expect(names).toEqual(
       ['1', '2'].map((number) => [
-        `education.scale.term ${number}`,
-        `education.scale.nameAr ${number}`,
-        `education.scale.nameEn ${number}`,
-        `education.scale.componentMax ${number}`,
-        `education.scale.removeComponent ${number}`,
+        `education.scale.term · ${number}`,
+        `education.scale.nameAr · ${number}`,
+        `education.scale.nameEn · ${number}`,
+        `education.scale.componentMax · ${number}`,
+        `education.scale.removeComponent · ${number}`,
       ]),
     );
     await press();

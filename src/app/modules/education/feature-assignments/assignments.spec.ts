@@ -17,7 +17,7 @@ import {
 } from '@core';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { of } from 'rxjs';
-import { TeachingAssignmentsPage } from './assignments';
+import { AssignmentDialog, TeachingAssignmentsPage } from './assignments';
 
 const named = (id: string, name: string) => ({ id, code: id, nameAr: name, nameEn: name });
 const lead = {
@@ -237,6 +237,10 @@ describe('TeachingAssignmentsPage', () => {
     name.focus();
     name.click();
     await stable();
+    expect(dialog.open).toHaveBeenCalledWith(
+      AssignmentDialog,
+      expect.objectContaining({ data: expect.objectContaining({ teacher: 'Noura' }) as unknown }),
+    );
     expect(await waits()).toBe(true);
     const asked = (end: RegExp) => http.expectOne((r) => end.test(r.url));
     asked(/coverage$/).flush(ANSWERS.coverage);

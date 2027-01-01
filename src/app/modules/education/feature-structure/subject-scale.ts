@@ -199,7 +199,7 @@ type ComponentForm = FormGroup<{
                         max="6"
                         formControlName="termSequence"
                         dir="ltr"
-                        [attr.aria-label]="('education.scale.term' | transloco) + ' ' + (i + 1)"
+                        [attr.aria-label]="('education.scale.term' | transloco) + ' · ' + (i + 1)"
                       />
                     </mat-form-field>
                   </td>
@@ -208,7 +208,7 @@ type ComponentForm = FormGroup<{
                       <input
                         matInput
                         formControlName="nameAr"
-                        [attr.aria-label]="('education.scale.nameAr' | transloco) + ' ' + (i + 1)"
+                        [attr.aria-label]="('education.scale.nameAr' | transloco) + ' · ' + (i + 1)"
                       />
                     </mat-form-field>
                   </td>
@@ -218,7 +218,7 @@ type ComponentForm = FormGroup<{
                         matInput
                         formControlName="nameEn"
                         dir="ltr"
-                        [attr.aria-label]="('education.scale.nameEn' | transloco) + ' ' + (i + 1)"
+                        [attr.aria-label]="('education.scale.nameEn' | transloco) + ' · ' + (i + 1)"
                       />
                     </mat-form-field>
                   </td>
@@ -231,7 +231,7 @@ type ComponentForm = FormGroup<{
                         formControlName="maxMark"
                         dir="ltr"
                         [attr.aria-label]="
-                          ('education.scale.componentMax' | transloco) + ' ' + (i + 1)
+                          ('education.scale.componentMax' | transloco) + ' · ' + (i + 1)
                         "
                       />
                     </mat-form-field>
@@ -244,7 +244,7 @@ type ComponentForm = FormGroup<{
                         data-removes
                         (click)="removeComponent(i)"
                         [attr.aria-label]="
-                          ('education.scale.removeComponent' | transloco) + ' ' + (i + 1)
+                          ('education.scale.removeComponent' | transloco) + ' · ' + (i + 1)
                         "
                       >
                         <mat-icon svgIcon="delete" />
