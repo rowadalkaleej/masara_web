@@ -478,6 +478,9 @@ export interface PreviousSchoolDialogData {
       {{
         (data.item ? 'students.previousSchools.edit' : 'students.previousSchools.add') | transloco
       }}
+      @if (data.item; as school) {
+        · <bdi>{{ school.schoolName }}</bdi>
+      }
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>

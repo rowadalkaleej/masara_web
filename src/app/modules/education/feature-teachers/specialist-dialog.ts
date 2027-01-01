@@ -44,15 +44,14 @@ export type SpecialistDialogResult = 'saved' | 'gone';
     WaitsDirective,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'education.specialists.edit' | transloco }}</h2>
+    <h2 mat-dialog-title>
+      {{ 'education.specialists.edit' | transloco }} · <bdi>{{ data.name }}</bdi>
+    </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
-        <p>
-          <bdi>{{ data.name }}</bdi>
-        </p>
         <app-form-field
           [label]="'education.fields.specializations' | transloco"
           for="specialist-specializations"

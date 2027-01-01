@@ -230,7 +230,10 @@ describe('the specializations of a specialist', () => {
 
   it('are replaced in one save, and the list is read again', async () => {
     const page = await edit();
-    expect(page.dialog()!.textContent).toContain('منى سعد');
+    const title = page.dialog()!.querySelector('[mat-dialog-title]')!;
+    expect(title.textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'education.specialists.edit · منى سعد',
+    );
     expect(page.chips()[0]).toContain('أخصائي نطق');
     expect(page.chips()[1]).toContain('توحد');
 

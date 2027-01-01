@@ -48,6 +48,22 @@ describe('the previous schools of a student', () => {
     },
   );
 
+  it.each([
+    ['students.previousSchools.edit', 'students.previousSchools.edit · مدرسة النور'],
+    ['students.previousSchools.add', 'students.previousSchools.add'],
+  ])('has a dialog for %s with the title "%s"', async (name, title) => {
+    const { el, settle } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
+      student: student(80),
+      loading: false,
+    }));
+    [...el.querySelectorAll('button')]
+      .find((b) => (b.getAttribute('aria-label') ?? b.textContent).includes(name))!
+      .click();
+    await settle();
+    const shown = document.querySelector('app-previous-school-dialog [mat-dialog-title]')!;
+    expect(shown.textContent.replace(/\s+/g, ' ').trim()).toBe(title);
+  });
+
   it('keeps the dialog of one open while it is saved, and lets it go when that failed', async () => {
     const { el, http, settle } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
       student: student(80),

@@ -160,6 +160,9 @@ function linkForm() {
   template: `
     <h2 mat-dialog-title>
       {{ (data.guardian ? 'students.guardians.edit' : 'students.guardians.add') | transloco }}
+      @if (data.guardian; as g) {
+        · <bdi>{{ g.parent.fullName }}</bdi>
+      }
     </h2>
     <form (submit)="$event.preventDefault(); submit()" novalidate>
       <mat-dialog-content>
