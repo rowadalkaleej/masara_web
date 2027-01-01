@@ -1,0 +1,51 @@
+name: Temporary - screen readers
+
+# Writes down what NVDA and VoiceOver say on the main pages, over invented data. Removed before the merge.
+on:
+  push:
+    branches: ['claude/compassionate-dirac-r3h3cx']
+
+concurrency:
+  group: temp-screen-readers
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  listen:
+    strategy:
+      fail-fast: false
+      matrix:
+        reader: [nvda, voiceover]
+        language: [ar, en]
+    runs-on: ${{ matrix.reader == 'nvda' && 'windows-2025' || 'macos-15' }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock @guidepup/guidepup@0.40.0 @guidepup/playwright@0.21.0 @guidepup/setup@0.29.3
+      - run: npx ng build
+      - if: matrix.reader == 'voiceover'
+        run: npx playwright install webkit
+      - run: npx guidepup setup --ci
+      - run: npx guidepup install
+      - name: Listen
+        timeout-minutes: 30
+        run: node scripts/temp-screen-readers/run.mjs ${{ matrix.reader }} ${{ matrix.language }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: words-${{ matrix.reader }}-${{ matrix.language }}
+          path: screen-reader-words/
+          if-no-files-found: ignore
+          retention-days: 14
