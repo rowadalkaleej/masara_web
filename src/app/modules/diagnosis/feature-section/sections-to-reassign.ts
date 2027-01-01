@@ -14,6 +14,7 @@ import {
   LocalNamePipe,
   PageHeader,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, startWith, switchMap } from 'rxjs';
 import { SectionToReassign } from '../data-access/section-models';
@@ -36,6 +37,7 @@ import { openReassign } from './reassign-section-dialog';
     DxNamePipe,
     MatIconButton,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -61,15 +63,16 @@ import { openReassign } from './reassign-section-dialog';
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('discipline') {
-              <a [routerLink]="['/diagnosis/sections', row.sectionId]">{{
-                row.discipline | localName
-              }}</a>
+              <a [routerLink]="['/diagnosis/sections', row.sectionId]"
+                ><bdi>{{ row.discipline | localName }}</bdi></a
+              >
             }
             @case ('student') {
-              {{ row.student | dxName }} · <bdi dir="ltr">{{ row.student.studentNumber }}</bdi>
+              <bdi>{{ row.student | dxName }}</bdi> ·
+              <bdi dir="ltr">{{ row.student.studentNumber }}</bdi>
             }
             @case ('formerAssignee') {
-              {{ row.formerAssignee | dxName }}
+              <bdi>{{ row.formerAssignee | dxName }}</bdi>
             }
             @case ('actions') {
               <button matIconButton type="button" (click)="reassign(row)">

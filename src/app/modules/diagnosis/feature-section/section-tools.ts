@@ -23,6 +23,7 @@ import {
   LoadFailed,
   LocalNamePipe,
   focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { of, switchMap } from 'rxjs';
 import { CatalogName } from '../data-access/models';
@@ -48,6 +49,7 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
     MatOption,
     MatButton,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -72,7 +74,9 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
                     [aria-labelledby]="'tool-' + t + '-label'"
                   >
                     @for (o of options(); track o.id) {
-                      <mat-option [value]="o.id">{{ o | localName }}</mat-option>
+                      <mat-option [value]="o.id"
+                        ><bdi>{{ o | localName }}</bdi></mat-option
+                      >
                     }
                   </mat-select>
                 </mat-form-field>
@@ -158,11 +162,16 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
       } @else {
         @for (tool of section().tools; track $index) {
           <div class="tool">
-            <strong>{{ tool.tool | localName }}</strong> ·
+            <strong
+              ><bdi>{{ tool.tool | localName }}</bdi></strong
+            >
+            ·
             <bdi>{{ tool.appliedOn | appDate }}</bdi>
             <dl>
               @for (score of tool.scores; track $index) {
-                <dt dir="auto">{{ score.name }}</dt>
+                <dt dir="auto">
+                  <bdi>{{ score.name }}</bdi>
+                </dt>
                 <dd>
                   <bdi>{{ score.value }}</bdi>
                 </dd>

@@ -31,6 +31,7 @@ import {
   todayIn,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -84,6 +85,7 @@ const ITEMS_CHANGED = [
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -100,7 +102,7 @@ const ITEMS_CHANGED = [
           <dd>
             <!-- A new tab: what was chosen here stays. -->
             <a [routerLink]="['/diagnosis/students', r.student.id]" target="_blank"
-              >{{ r.student | dxName }} {{ 'diagnosis.approval.newTab' | transloco }}</a
+              ><bdi>{{ r.student | dxName }}</bdi> {{ 'diagnosis.approval.newTab' | transloco }}</a
             >
           </dd>
           <dt>{{ 'diagnosis.weakPointLine.title' | transloco }}</dt>
@@ -137,7 +139,9 @@ const ITEMS_CHANGED = [
               <p class="hint medical-categories">
                 @if (medicalCategories(); as names) {
                   {{ 'diagnosis.approval.medicalCategories' | transloco }}:
-                  <strong>{{ names }}</strong>.
+                  <strong
+                    ><bdi>{{ names }}</bdi></strong
+                  >.
                 } @else {
                   {{ 'diagnosis.approval.noMedicalCategories' | transloco }}
                 }

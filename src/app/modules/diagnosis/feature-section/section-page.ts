@@ -30,6 +30,7 @@ import {
   todayIn,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -91,6 +92,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -125,7 +127,9 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           {{ 'diagnosis.sections.notKept' | transloco }}
           <ul>
             @for (i of gone(); track i.id) {
-              <li>{{ i | localName }}</li>
+              <li>
+                <bdi>{{ i | localName }}</bdi>
+              </li>
             }
           </ul>
         </div>
@@ -154,8 +158,11 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
       @if (s.state === 'Returned') {
         <div class="alert alert-warning returned">
           <div>
-            <strong>{{ 'diagnosis.sections.return.by' | transloco }}</strong>
-            {{ s.returnedBy | dxName }} · <bdi>{{ s.returnedAt | appDate: 'datetime' }}</bdi>
+            <strong>{{ 'diagnosis.sections.return.by' | transloco }}</strong>&ngsp;<bdi>{{
+              s.returnedBy | dxName
+            }}</bdi>
+            ·
+            <bdi>{{ s.returnedAt | appDate: 'datetime' }}</bdi>
             <p class="text" dir="auto">{{ s.returnReason }}</p>
           </div>
         </div>
@@ -164,7 +171,9 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
         <dl class="fields">
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
-            <a [routerLink]="['/diagnosis/students', s.student.id]">{{ s.student | dxName }}</a>
+            <a [routerLink]="['/diagnosis/students', s.student.id]"
+              ><bdi>{{ s.student | dxName }}</bdi></a
+            >
           </dd>
           <dt>{{ 'diagnosis.educational.title' | transloco }}</dt>
           <dd>
@@ -182,7 +191,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           <dt>{{ 'diagnosis.sections.filledBy' | transloco }}</dt>
           <dd>
             @if (s.assignee) {
-              {{ s.assignee | dxName }}
+              <bdi>{{ s.assignee | dxName }}</bdi>&ngsp;
               @if (s.needsReassign) {
                 <app-tag tone="waiting">{{
                   'diagnosis.sections.needsReassign' | transloco
@@ -195,7 +204,8 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           @if (s.signedAt) {
             <dt>{{ 'diagnosis.sections.signedBy' | transloco }}</dt>
             <dd>
-              {{ s.signedBy | dxName }} · <bdi>{{ s.signedAt | appDate: 'datetime' }}</bdi>
+              <bdi>{{ s.signedBy | dxName }}</bdi> ·
+              <bdi>{{ s.signedAt | appDate: 'datetime' }}</bdi>
             </dd>
           }
         </dl>

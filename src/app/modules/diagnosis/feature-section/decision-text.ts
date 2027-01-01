@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { PersonRef } from '../data-access/models';
 import { ProposalInput } from '../data-access/section-models';
 import { DxNamePipe } from '../ui/diagnosis-ui';
@@ -10,7 +10,7 @@ import { NoteText } from '../ui/note-fields';
 @Component({
   selector: 'app-decision-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, NoteText],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, NoteText, TextLangDirective],
   template: `
     @let d = decision();
     <p>
@@ -24,7 +24,8 @@ import { NoteText } from '../ui/note-fields';
       <app-note-text [note]="d.note" [isInternal]="d.isNoteInternal" />
     }
     <p class="muted">
-      {{ byKey() | transloco }} {{ by() | dxName }} · <bdi>{{ at() | appDate: 'datetime' }}</bdi>
+      {{ byKey() | transloco }} <bdi>{{ by() | dxName }}</bdi> ·
+      <bdi>{{ at() | appDate: 'datetime' }}</bdi>
     </p>
   `,
   styles: `

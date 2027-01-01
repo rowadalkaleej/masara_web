@@ -19,7 +19,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, clearApiErrors, WaitsDirective } from '@shared';
+import { LocalNamePipe, clearApiErrors, WaitsDirective, TextLangDirective } from '@shared';
 import { PROPOSED_DECISIONS, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -64,6 +64,7 @@ export interface SignSectionData {
     MatButton,
     MatCheckbox,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.sign.title' | transloco }}</h2>
@@ -89,9 +90,11 @@ export interface SignSectionData {
         @let isMissing = wasTried() && f.controls.decision.invalid;
         <!-- A group each: Angular takes radio buttons with no parent for one question. -->
         <div class="row weak-point" [formGroup]="f">
-          <div class="name" [id]="'review-' + i.id">{{ i | localName }}</div>
+          <div class="name" [id]="'review-' + i.id">
+            <bdi>{{ i | localName }}</bdi>
+          </div>
           <p class="muted">
-            {{ i.skillArea | localName }} ·
+            <bdi>{{ i.skillArea | localName }}</bdi> ·
             <app-item-answer [item]="i" [meanings]="section.ratingMeanings" />
             @if (i.type === 'Quantity') {
               · <app-item-target [item]="i" />
@@ -139,9 +142,11 @@ export interface SignSectionData {
           @let f = proposals.controls.strengths.controls[i.id]!;
           @let isProposed = f.controls.decision.value !== null;
           <div class="row strength">
-            <div class="name" [id]="'review-' + i.id">{{ i | localName }}</div>
+            <div class="name" [id]="'review-' + i.id">
+              <bdi>{{ i | localName }}</bdi>
+            </div>
             <p class="muted">
-              {{ i.skillArea | localName }} ·
+              <bdi>{{ i.skillArea | localName }}</bdi> ·
               <app-item-answer [item]="i" [meanings]="section.ratingMeanings" />
             </p>
             @if (isMeasuredDifferently(i)) {
@@ -151,7 +156,9 @@ export interface SignSectionData {
             }
             <mat-checkbox [checked]="isProposed" (change)="propose(f, $event.checked)">
               {{ 'diagnosis.sections.proposals.decisions.AddToIep' | transloco }}
-              <span class="cdk-visually-hidden">{{ i | localName }}</span>
+              <span class="cdk-visually-hidden"
+                ><bdi>{{ i | localName }}</bdi></span
+              >
             </mat-checkbox>
             @if (isProposed) {
               <app-proposal-fields [item]="i" [form]="f" />

@@ -11,7 +11,13 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  LoadFailed,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { SectionDetails } from '../data-access/section-models';
@@ -53,12 +59,13 @@ export function openReassign(
     MatDialogClose,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
       {{ 'diagnosis.sections.give.reassign' | transloco }}
       @if (section(); as s) {
-        · {{ s.discipline | localName }}
+        · <bdi>{{ s.discipline | localName }}</bdi>
       }
     </h2>
     <mat-dialog-content>

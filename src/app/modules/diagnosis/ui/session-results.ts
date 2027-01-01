@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, localText } from '@shared';
+import { AppDatePipe, localText, TextLangDirective } from '@shared';
 import { LinkedSessionResults } from '../data-access/section-models';
 import { HIGHEST_RATING } from './earlier-result';
 import { wholePercent } from './section-ui';
@@ -10,7 +10,7 @@ import { wholePercent } from './section-ui';
 @Component({
   selector: 'app-session-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, TranslocoPipe],
+  imports: [AppDatePipe, TranslocoPipe, TextLangDirective],
   template: `
     @let l = linked();
     {{ 'diagnosis.sections.items.sessionResults' | transloco }}: <bdi>{{ performance() }}</bdi>
@@ -26,7 +26,7 @@ import { wholePercent } from './section-ui';
               <bdi dir="ltr">{{ whole(r.value) }}</bdi>
             }
             @default {
-              <bdi dir="ltr">{{ r.value }}</bdi> {{ unit() }}
+              <bdi dir="ltr">{{ r.value }}</bdi>&ngsp;<bdi>{{ unit() }}</bdi>
             }
           }
         </li>

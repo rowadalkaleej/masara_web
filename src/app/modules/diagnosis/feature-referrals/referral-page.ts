@@ -12,6 +12,7 @@ import {
   Skeleton,
   WaitsDirective,
   focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -50,6 +51,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -90,19 +92,23 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
           <dd><app-referral-state [state]="r.state" /></dd>
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
-            {{ r.student | dxName }} · <bdi dir="ltr">{{ r.student.studentNumber }}</bdi>
+            <bdi>{{ r.student | dxName }}</bdi> · <bdi dir="ltr">{{ r.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.student.status' | transloco }}</dt>
           <dd><app-dx-student-status [status]="r.student.status" /></dd>
           <dt>{{ 'diagnosis.referrals.fields.sentBy' | transloco }}</dt>
-          <dd>{{ r.sentBy | dxName }}</dd>
+          <dd>
+            <bdi>{{ r.sentBy | dxName }}</bdi>
+          </dd>
           <dt>{{ 'diagnosis.referrals.fields.sentAt' | transloco }}</dt>
           <dd>
             <bdi>{{ r.sentAt | appDate: 'datetime' }}</bdi>
           </dd>
           @if (r.decidedAt) {
             <dt>{{ 'diagnosis.referrals.fields.decidedBy' | transloco }}</dt>
-            <dd>{{ r.decidedBy | dxName }}</dd>
+            <dd>
+              <bdi>{{ r.decidedBy | dxName }}</bdi>
+            </dd>
             <dt>{{ 'diagnosis.referrals.fields.decidedAt' | transloco }}</dt>
             <dd>
               <bdi>{{ r.decidedAt | appDate: 'datetime' }}</bdi>

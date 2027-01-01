@@ -24,6 +24,7 @@ import {
   localName,
   localText,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import {
@@ -102,6 +103,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
     MatIcon,
     SectionItemRow,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -133,7 +135,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
         <ul class="scale" [attr.aria-label]="'diagnosis.sections.items.scale' | transloco">
           @for (m of section().ratingMeanings; track m.from) {
             <li>
-              <bdi dir="ltr" class="range">{{ range(m) }}</bdi> {{ m | localName }}
+              <bdi dir="ltr" class="range">{{ range(m) }}</bdi>&ngsp;<bdi>{{ m | localName }}</bdi>
             </li>
           }
         </ul>
@@ -155,7 +157,9 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
         <dl class="skill-areas">
           @for (a of section().skillAreas; track a.skillArea.id) {
             <div>
-              <dt>{{ a.skillArea | localName }}</dt>
+              <dt>
+                <bdi>{{ a.skillArea | localName }}</bdi>
+              </dt>
               <dd>
                 <ng-container *ngTemplateOutlet="percent; context: { $implicit: a.percentage }" />
               </dd>
@@ -173,8 +177,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
         <div class="block" [class.checklist]="b.checklist">
           @if (b.checklist; as c) {
             <h3 class="checklist-name">
-              {{ text(c.name) }}
-              <span class="muted">
+              <bdi>{{ text(c.name) }}</bdi>&ngsp;<span class="muted">
                 {{ 'diagnosis.sections.checklists.version' | transloco: { n: c.versionNumber } }}
               </span>
             </h3>
@@ -182,10 +185,14 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           @for (a of b.areas; track a.key) {
             <div class="area">
               @if (a.percentage === undefined) {
-                <h3>{{ text(a.name) }}</h3>
+                <h3>
+                  <bdi>{{ text(a.name) }}</bdi>
+                </h3>
               } @else {
                 <div class="area-title">
-                  <h4 class="area-name">{{ text(a.name) }}</h4>
+                  <h4 class="area-name">
+                    <bdi>{{ text(a.name) }}</bdi>
+                  </h4>
                   <span>
                     <span class="percentage">
                       <ng-container

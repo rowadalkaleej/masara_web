@@ -5,7 +5,15 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, Tag, WaitsDirective, typedIn } from '@shared';
+import {
+  FormField,
+  LoadFailed,
+  Loaded,
+  Tag,
+  WaitsDirective,
+  typedIn,
+  TextLangDirective,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { CANDIDATES_MAX, CareTeamCandidate } from '../data-access/models';
 import { DxNamePipe } from '../ui/diagnosis-ui';
@@ -33,6 +41,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-form-field
@@ -95,7 +104,9 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
         @for (c of staff; track c.user.id) {
           <li>
             <div class="who">
-              <span class="name">{{ c.user | dxName }}</span>
+              <span class="name"
+                ><bdi>{{ c.user | dxName }}</bdi></span
+              >
               <app-specialization-names [specializations]="c.specializations" />
               @if (c.isMember) {
                 <app-tag tone="information">{{

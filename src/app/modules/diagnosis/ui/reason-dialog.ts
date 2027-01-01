@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective, Sentence } from '@shared';
 import { Observable } from 'rxjs';
 import { REASON_MAX } from '../data-access/section-models';
 import {
@@ -61,12 +61,13 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
     MatInput,
     MatButton,
     WaitsDirective,
+    Sentence,
   ],
   template: `
-    <h2 mat-dialog-title>{{ data.titleKey | transloco: data.params }}</h2>
+    <h2 mat-dialog-title><app-sentence [key]="data.titleKey" [params]="data.params" /></h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
-        <p class="muted">{{ data.introKey | transloco: data.params }}</p>
+        <p class="muted"><app-sentence [key]="data.introKey" [params]="data.params" /></p>
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }

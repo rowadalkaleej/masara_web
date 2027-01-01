@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, WaitsDirective } from '@shared';
+import { AppDatePipe, LocalNamePipe, WaitsDirective, TextLangDirective } from '@shared';
 import { switchMap } from 'rxjs';
 import {
   CatalogName,
@@ -35,6 +35,7 @@ import { SectionStateTag } from '../ui/section-ui';
     MatButton,
     MatCheckbox,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let l = linked();
@@ -45,7 +46,9 @@ import { SectionStateTag } from '../ui/section-ui';
       <ul>
         @for (m of l.medicalDiagnoses; track m.id) {
           <li>
-            <strong>{{ m.diagnosis | localName }}</strong>
+            <strong
+              ><bdi>{{ m.diagnosis | localName }}</bdi></strong
+            >
             <span class="muted">
               · {{ 'diagnosis.newlyLinked.addedOn' | transloco }}
               <bdi>{{ m.enteredAt | appDate }}</bdi>
@@ -62,7 +65,9 @@ import { SectionStateTag } from '../ui/section-ui';
           <h3>{{ 'diagnosis.newlyLinked.disciplines' | transloco }}</h3>
           @for (d of l.disciplines; track d.id) {
             <div class="discipline">
-              <span class="name">{{ d | localName }}</span>
+              <span class="name"
+                ><bdi>{{ d | localName }}</bdi></span
+              >
               <button matButton="outlined" type="button" [appWaits]="busy()" (click)="pick(d)">
                 {{ 'diagnosis.newlyLinked.addSection' | transloco }}
                 <span class="cdk-visually-hidden">{{ d | localName }}</span>
@@ -75,9 +80,9 @@ import { SectionStateTag } from '../ui/section-ui';
         <div class="group">
           <h3 [id]="'linked-' + s.sectionId">
             {{ 'diagnosis.newlyLinked.itemsFor' | transloco }}
-            <a [routerLink]="['/diagnosis/sections', s.sectionId]">{{
-              s.discipline | localName
-            }}</a>
+            <a [routerLink]="['/diagnosis/sections', s.sectionId]"
+              ><bdi>{{ s.discipline | localName }}</bdi></a
+            >
             <app-section-state [state]="s.state" />
           </h3>
           @if (s.state === 'Signed') {
@@ -85,7 +90,9 @@ import { SectionStateTag } from '../ui/section-ui';
             <ul>
               @for (i of s.items; track i.skillItemId) {
                 <li>
-                  {{ i | localName }} <span class="muted">· {{ i.skillArea | localName }}</span>
+                  <bdi>{{ i | localName }}</bdi>&ngsp;<span class="muted"
+                    >· <bdi>{{ i.skillArea | localName }}</bdi></span
+                  >
                 </li>
               }
             </ul>
@@ -98,7 +105,9 @@ import { SectionStateTag } from '../ui/section-ui';
                     [disabled]="busy()"
                     (change)="choose(s, i.skillItemId, $event.checked)"
                   >
-                    {{ i | localName }} <span class="muted">· {{ i.skillArea | localName }}</span>
+                    <bdi>{{ i | localName }}</bdi>&ngsp;<span class="muted"
+                      >· <bdi>{{ i.skillArea | localName }}</bdi></span
+                    >
                   </mat-checkbox>
                 </div>
               }

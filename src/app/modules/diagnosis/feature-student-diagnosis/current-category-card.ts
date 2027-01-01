@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, TextLangDirective } from '@shared';
 import { CurrentCategory } from '../data-access/models';
 import { DX_STYLES } from '../ui/diagnosis-ui';
 
@@ -9,14 +9,16 @@ import { DX_STYLES } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-current-category-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, AppDatePipe, LocalNamePipe],
+  imports: [RouterLink, TranslocoPipe, AppDatePipe, LocalNamePipe, TextLangDirective],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'diagnosis.current.title' | transloco }}</h2>
       @if (current(); as c) {
         <dl class="fields">
           <dt>{{ 'diagnosis.approval.category' | transloco }}</dt>
-          <dd>{{ c.category | localName }}</dd>
+          <dd>
+            <bdi>{{ c.category | localName }}</bdi>
+          </dd>
           <dt>{{ 'diagnosis.approval.degree' | transloco }}</dt>
           <dd class="degree">
             {{ c.degree ? ('diagnosis.approval.degrees.' + c.degree | transloco) : '—' }}

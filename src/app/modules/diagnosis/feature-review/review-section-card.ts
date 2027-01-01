@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, FormField, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { ReviewSection } from '../data-access/review-models';
 import { ItemAnswer, ItemTarget } from '../ui/item-answer';
 import { ProposalFields } from '../ui/proposal-fields';
@@ -27,23 +27,28 @@ import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './revi
     ItemTarget,
     ProposalFields,
     Tag,
+    TextLangDirective,
   ],
   template: `
     @let s = section();
     <section class="card">
       <div class="head">
-        <h2 class="card-title">{{ s.discipline | localName }}</h2>
+        <h2 class="card-title">
+          <bdi>{{ s.discipline | localName }}</bdi>
+        </h2>
         @if (s.isFromOutsideReport) {
           <app-tag>{{ 'diagnosis.sections.outside.mark' | transloco }}</app-tag>
         }
       </div>
       <p class="muted">
-        {{ 'diagnosis.sections.signedBy' | transloco }} {{ s.signedBy | dxName }} ·
+        {{ 'diagnosis.sections.signedBy' | transloco }} <bdi>{{ s.signedBy | dxName }}</bdi> ·
         <bdi>{{ s.signedAt | appDate: 'datetime' }}</bdi> ·
         <!-- A new tab: what was chosen here stays. -->
         <a [routerLink]="['/diagnosis/sections', s.sectionId]" target="_blank"
           >{{ 'diagnosis.approval.readSection' | transloco }}
-          <span class="cdk-visually-hidden">{{ s.discipline | localName }}</span></a
+          <span class="cdk-visually-hidden"
+            ><bdi>{{ s.discipline | localName }}</bdi></span
+          ></a
         >
       </p>
       @if (s.strengths || s.needs) {
@@ -58,7 +63,9 @@ import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './revi
         @let f = decisions().controls[i.itemId]!;
         <div class="row" [formGroup]="f" [attr.data-item]="i.itemId">
           <div class="head">
-            <h3 [id]="'review-' + i.itemId">{{ i | localName }}</h3>
+            <h3 [id]="'review-' + i.itemId">
+              <bdi>{{ i | localName }}</bdi>
+            </h3>
             @if (i.isWeakPoint) {
               <app-tag tone="information">{{
                 'diagnosis.sections.weakPoints.one' | transloco
@@ -73,14 +80,15 @@ import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './revi
             }
           </div>
           <p class="muted">
-            {{ i.skillArea | localName }} · <app-item-answer [item]="i" />
+            <bdi>{{ i.skillArea | localName }}</bdi> · <app-item-answer [item]="i" />
             @if (i.type === 'Quantity') {
               · <app-item-target [item]="i" />
             }
           </p>
           @if (i.proposal; as p) {
             <p class="muted">
-              {{ 'diagnosis.sections.proposals.by' | transloco }} {{ p.proposedBy | dxName }} ·
+              {{ 'diagnosis.sections.proposals.by' | transloco }}
+              <bdi>{{ p.proposedBy | dxName }}</bdi> ·
               <bdi>{{ p.proposedAt | appDate: 'datetime' }}</bdi> ·
               <strong>{{
                 'diagnosis.sections.proposals.decisions.' + p.decision | transloco

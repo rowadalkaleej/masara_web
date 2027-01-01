@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, Tag } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, UnitName } from '../data-access/section-models';
 import { DxNamePipe } from './diagnosis-ui';
@@ -10,7 +10,7 @@ import { ItemAnswer } from './item-answer';
 @Component({
   selector: 'app-parent-answer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, ItemAnswer, Tag],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, ItemAnswer, Tag, TextLangDirective],
   template: `
     @let a = answer();
     <p class="line">
@@ -22,7 +22,7 @@ import { ItemAnswer } from './item-answer';
       <p class="note" dir="auto">{{ a.note }}</p>
     }
     <p class="muted">
-      {{ a.answeredBy | dxName }} · <bdi>{{ a.answeredAt | appDate: 'datetime' }}</bdi>
+      <bdi>{{ a.answeredBy | dxName }}</bdi> · <bdi>{{ a.answeredAt | appDate: 'datetime' }}</bdi>
     </p>
   `,
   styles: `

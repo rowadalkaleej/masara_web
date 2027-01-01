@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, localText } from '@shared';
+import { AppDatePipe, LocalNamePipe, localText, TextLangDirective } from '@shared';
 import { GuardianSection, GuardianSectionItem } from '../data-access/guardian-models';
 import { BilingualText, RatingRange } from '../data-access/section-models';
 import { ItemAnswer, ItemTarget, meaningOf } from '../ui/item-answer';
@@ -22,11 +22,21 @@ const UNFOLDED = 10;
 @Component({
   selector: 'app-my-section-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, AppDatePipe, ItemAnswer, ItemTarget, LocalNamePipe],
+  imports: [
+    NgTemplateOutlet,
+    TranslocoPipe,
+    AppDatePipe,
+    ItemAnswer,
+    ItemTarget,
+    LocalNamePipe,
+    TextLangDirective,
+  ],
   template: `
     @let s = section();
     <section class="card">
-      <h2 class="card-title">{{ s.discipline | localName }}</h2>
+      <h2 class="card-title">
+        <bdi>{{ s.discipline | localName }}</bdi>
+      </h2>
       @for (t of texts; track t) {
         @if (s[t]; as text) {
           <h3>{{ 'diagnosis.sections.' + t | transloco }}</h3>
@@ -59,7 +69,9 @@ const UNFOLDED = 10;
         <dl class="percentages">
           @for (a of s.skillAreas; track a.skillArea.id) {
             <div>
-              <dt>{{ a.skillArea | localName }}</dt>
+              <dt>
+                <bdi>{{ a.skillArea | localName }}</bdi>
+              </dt>
               <dd>
                 <ng-container *ngTemplateOutlet="percent; context: { $implicit: a.percentage }" />
               </dd>
@@ -68,11 +80,15 @@ const UNFOLDED = 10;
         </dl>
       }
       @for (c of s.checklists; track $index) {
-        <h3>{{ text(c.name) }}</h3>
+        <h3>
+          <bdi>{{ text(c.name) }}</bdi>
+        </h3>
         <dl class="percentages">
           @for (part of c.sections; track $index) {
             <div>
-              <dt>{{ text(part.name) }}</dt>
+              <dt>
+                <bdi>{{ text(part.name) }}</bdi>
+              </dt>
               <dd>
                 <ng-container
                   *ngTemplateOutlet="percent; context: { $implicit: part.percentage }"
@@ -87,7 +103,9 @@ const UNFOLDED = 10;
         <ul>
           @for (t of s.tools; track $index) {
             <li>
-              <span class="name">{{ t.tool | localName }}</span>
+              <span class="name"
+                ><bdi>{{ t.tool | localName }}</bdi></span
+              >
               · <bdi>{{ t.appliedOn | appDate }}</bdi>
               @for (score of t.scores; track $index) {
                 <div>
@@ -103,12 +121,14 @@ const UNFOLDED = 10;
     <ng-template #rows let-items>
       @for (i of $any(items); track i.id) {
         <li>
-          <span class="name">{{ i | localName }}</span>
+          <span class="name"
+            ><bdi>{{ i | localName }}</bdi></span
+          >
           <div class="score">
             @if (i.rating !== null) {
               {{ 'diagnosis.myDiagnosis.outOfTen' | transloco: { rating: i.rating } }}
               @if (meaning(i.rating); as m) {
-                · {{ m | localName }}
+                · <bdi>{{ m | localName }}</bdi>
               }
             } @else {
               <app-item-answer [item]="i" />

@@ -13,7 +13,7 @@ import {
 import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
 import { AnswerFields } from '../ui/answer-fields';
@@ -52,11 +52,14 @@ const ANSWER_KEYS = [
     SessionResultsText,
     Tag,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     @let i = item();
     <div class="head">
-      <span class="name" [id]="'item-' + i.id">{{ i | localName }}</span>
+      <span class="name" [id]="'item-' + i.id"
+        ><bdi>{{ i | localName }}</bdi></span
+      >
       @if (i.isAboveAge) {
         <app-tag>{{ 'diagnosis.sections.items.aboveAge' | transloco }}</app-tag>
       }
@@ -96,8 +99,12 @@ const ANSWER_KEYS = [
             @if (rating === null) {
               <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
             } @else {
-              <bdi dir="ltr">{{ rating }}</bdi> · {{ meaning(rating) | localName }}
-              <button matButton type="button" (click)="clear(f.controls.rating)">
+              <bdi dir="ltr">{{ rating }}</bdi> ·
+              <bdi>{{ meaning(rating) | localName }}</bdi>&ngsp;<button
+                matButton
+                type="button"
+                (click)="clear(f.controls.rating)"
+              >
                 {{ 'diagnosis.sections.items.clear' | transloco }}
                 <span class="cdk-visually-hidden">{{ i | localName }}</span>
               </button>

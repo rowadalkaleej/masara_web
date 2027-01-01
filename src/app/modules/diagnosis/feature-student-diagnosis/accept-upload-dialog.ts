@@ -22,6 +22,7 @@ import {
   applyDefinitionErrors,
   todayIn,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import {
@@ -76,6 +77,7 @@ const NEW = 'new';
     MatRadioButton,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.uploads.accept.title' | transloco }}</h2>
@@ -85,7 +87,7 @@ const NEW = 'new';
           <strong
             ><bdi>{{ upload.fileName }}</bdi></strong
           >
-          · {{ 'diagnosis.uploads.sentBy' | transloco }} {{ upload.uploadedBy | dxName }}
+          · {{ 'diagnosis.uploads.sentBy' | transloco }} <bdi>{{ upload.uploadedBy | dxName }}</bdi>
         </p>
         <p class="muted">{{ 'diagnosis.uploads.accept.intro' | transloco }}</p>
         @if (error(); as e) {
@@ -120,8 +122,7 @@ const NEW = 'new';
             >
               @for (r of records; track r.id) {
                 <mat-radio-button [value]="r.id">
-                  {{ r.diagnosis | localName }}
-                  <span class="muted">
+                  <bdi>{{ r.diagnosis | localName }}</bdi>&ngsp;<span class="muted">
                     · {{ 'diagnosis.medical.states.' + r.state | transloco }}
                     @if (r.report === 'Missing') {
                       · {{ 'diagnosis.report.states.Missing' | transloco }}
