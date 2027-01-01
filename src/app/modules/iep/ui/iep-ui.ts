@@ -9,13 +9,18 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tag, TagTone, ageInWords, localName, localText, listNames, joinNames } from '@shared';
+import {
+  Tag,
+  TagTone,
+  ageInWords,
+  localName,
+  localText,
+  listNames,
+  joinNames,
+  personName,
+} from '@shared';
 import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
 import { IepReviewGoal } from '../data-access/review-models';
-
-/** The English name in English when there is one. */
-export const personName = (who: Pick<IepPerson, 'fullName' | 'fullNameEn'>, lang: string): string =>
-  (lang === 'en' && who.fullNameEn) || who.fullName;
 
 /** A value in a sentence that is put together in code: the words around it do not move it, as with `<bdi>`. */
 export const isolated = (value: string | number): string => `\u2068${value}\u2069`;
@@ -39,7 +44,7 @@ export function leadTo(place: HTMLElement | null | undefined): void {
 export class IepPersonPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(who: Pick<IepPerson, 'fullName' | 'fullNameEn'> | null | undefined): string {
-    return who ? personName(who, this.language.code()) : '—';
+    return who ? personName(this.language.code(), who.fullName, who.fullNameEn) : '—';
   }
 }
 
@@ -57,7 +62,7 @@ export class IepAgePipe implements PipeTransform {
 export const studentName = (
   { fullNameAr, fullNameEn }: Pick<IepStudent, 'fullNameAr' | 'fullNameEn'>,
   lang: string,
-): string => (lang === 'en' && fullNameEn) || fullNameAr;
+): string => personName(lang, fullNameAr, fullNameEn);
 
 /** `{{ student | iepStudentName }}` */
 @Pipe({ name: 'iepStudentName', pure: false })

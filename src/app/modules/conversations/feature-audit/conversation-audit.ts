@@ -4,7 +4,6 @@ import { MatButton } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { ApiError, FORBIDDEN_PATH, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { personName } from '@modules/students';
 import {
   AppDatePipe,
   DataTable,
@@ -16,6 +15,7 @@ import {
   GuardianNamePipe,
   TextLangDirective,
   Sentence,
+  personName,
 } from '@shared';
 import { EMPTY, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';

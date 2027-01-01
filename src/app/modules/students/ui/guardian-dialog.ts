@@ -26,6 +26,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   TextLangDirective,
+  LocalPairPipe,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
@@ -45,7 +46,6 @@ import { nationalityList } from './student-form';
 import {
   AddressFields,
   NameFields,
-  LocalPairPipe,
   StudentNamePipe,
   addressForm,
   addressValue,

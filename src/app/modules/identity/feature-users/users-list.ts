@@ -23,6 +23,7 @@ import {
   TextLangDirective,
   joinNames,
   Sentence,
+  PersonNamePipe,
 } from '@shared';
 import { map } from 'rxjs';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
@@ -39,6 +40,7 @@ type StatusFilter = 'active' | 'inactive' | null;
   selector: 'app-users-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     RouterLink,
     AppDatePipe,
@@ -139,7 +141,7 @@ type StatusFilter = 'active' | 'inactive' | null;
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            @let name = lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
+            @let name = row | personName;
             <!-- The name goes along for the access-only page, which cannot ask the API for it. -->
             <a [routerLink]="row.id" [state]="{ name }"
               ><bdi>{{ name }}</bdi></a

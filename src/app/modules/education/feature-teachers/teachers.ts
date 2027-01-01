@@ -37,16 +37,12 @@ import {
   translationChanges,
   WaitsDirective,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import {
-  TeacherDetails,
-  TeacherItem,
-  TeacherRef,
-  TeacherSpecializationInput,
-} from '../data-access/models';
+import { TeacherDetails, TeacherRef, TeacherSpecializationInput } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { injectNameOf, readDefinitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
@@ -186,6 +182,7 @@ export class TeacherSpecializationFields {
   selector: 'app-teachers-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     RouterLink,
     TranslocoPipe,
@@ -270,7 +267,7 @@ export class TeacherSpecializationFields {
         @switch (column.field) {
           @case ('name') {
             <a [routerLink]="row.userId"
-              ><bdi>{{ personName(row) }}</bdi></a
+              ><bdi>{{ row | personName }}</bdi></a
             >
           }
           @case ('employeeCode') {
@@ -356,10 +353,6 @@ export class TeachersList {
         })
       : null;
   });
-
-  protected personName(row: TeacherItem): string {
-    return this.lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
-  }
 }
 
 /**
@@ -573,6 +566,7 @@ export class TeacherForm {
   selector: 'app-teacher-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     RouterLink,
     ReactiveFormsModule,
     TranslocoPipe,
@@ -590,7 +584,7 @@ export class TeacherForm {
   ],
   template: `
     @if (teacher(); as t) {
-      <app-page-header [title]="personName(t)" [subtitle]="t.email" [above]="above">
+      <app-page-header [title]="t | personName" [subtitle]="t.email" [above]="above">
         <div actions class="actions">
           @if (canEditUser()) {
             <a matButton="outlined" [routerLink]="['/identity/users', t.userId]">
@@ -806,10 +800,6 @@ export class TeacherDetailsPage {
 
   protected tryAgain(): void {
     this.reload.update((n) => n + 1);
-  }
-
-  protected personName(t: TeacherDetails): string {
-    return this.lang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;
   }
 
   /** The teacher can teach in a branch that this person does not work in: then its name is not known here. */

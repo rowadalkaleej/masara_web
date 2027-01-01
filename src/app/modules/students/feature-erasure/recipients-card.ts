@@ -12,10 +12,10 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { TextLangDirective, Sentence } from '@shared';
+import { TextLangDirective, Sentence, personName } from '@shared';
 import { Recipient } from '../data-access/erasure.models';
 import { dayText, partsKey } from '../ui/erasure-ui';
-import { StudentNamePipe, personName } from '../ui/student-ui';
+import { StudentNamePipe } from '../ui/student-ui';
 import { Erased } from './erasure.store';
 
 /**

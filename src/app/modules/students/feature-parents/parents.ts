@@ -22,11 +22,13 @@ import {
   Tag,
   translationChanges,
   TextLangDirective,
+  LocalPairPipe,
+  personName,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import { ParentDetails, ParentListItem } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
-import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/student-ui';
+import { StudentNamePipe, addressLine } from '../ui/student-ui';
 
 /** Parents of the branch's students: find by name, ID or phone (frontend.md). */
 @Component({

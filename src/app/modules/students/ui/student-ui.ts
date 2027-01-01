@@ -11,16 +11,8 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  FormField,
-  inlineApiErrorKey,
-  personName,
-  TextLangDirective,
-  LocalPairPipe,
-} from '@shared';
+import { FormField, inlineApiErrorKey, personName, TextLangDirective } from '@shared';
 import { Address, FourPartName } from '../data-access/models';
-
-export { LocalPairPipe, personName };
 
 /** `{{ row | studentName }}` for anything with `fullNameAr` / `fullNameEn`, or `nameAr` / `nameEn` where the English one can be missing. */
 @Pipe({ name: 'studentName', pure: false })

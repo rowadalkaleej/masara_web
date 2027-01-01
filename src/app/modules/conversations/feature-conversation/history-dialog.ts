@@ -14,7 +14,6 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
 import {
   ErrorKey,
   FormField,
@@ -23,6 +22,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   Sentence,
+  personName,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, REASON_MAX_LENGTH } from '../data-access/models';

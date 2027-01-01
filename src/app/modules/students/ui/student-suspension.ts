@@ -8,6 +8,7 @@ import {
   MenuAction,
   TextLangDirective,
   PersonNamePipe,
+  personName,
 } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { StudentDetails, StudentInBranch, SuspensionItem } from '../data-access/models';
@@ -15,7 +16,7 @@ import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { isolate } from './erasure-ui';
 import { StudentPermissions } from './student-permissions';
-import { personName, studentsErrorKey } from './student-ui';
+import { studentsErrorKey } from './student-ui';
 import { SuspendDialog } from './suspend-dialog';
 
 /** What the actions for a suspension are about. */

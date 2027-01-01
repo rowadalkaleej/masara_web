@@ -20,6 +20,7 @@ import {
   PageHeader,
   Skeleton,
   TextLangDirective,
+  LocalPairPipe,
 } from '@shared';
 import { answered } from '../data-access/answer';
 import { FamilyDetails, MyChildDetails } from '../data-access/models';
@@ -29,7 +30,7 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPhoto } from '../ui/student-photo';
-import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
+import { StudentNamePipe, addressLine } from '../ui/student-ui';
 
 /** The Parent's home: a card per child (photo, name, grade, group, branch). Only their own children (S7). */
 @Component({

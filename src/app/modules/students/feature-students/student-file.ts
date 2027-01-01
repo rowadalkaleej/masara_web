@@ -47,6 +47,7 @@ import {
   namesByIds,
   Skeleton,
   TextLangDirective,
+  LocalPairPipe,
 } from '@shared';
 import {
   Observable,
@@ -76,7 +77,7 @@ import { erasureOnFile } from '../ui/student-erasure';
 import { Suspensions, suspensionActions } from '../ui/student-suspension';
 import { StudentPermissions } from '../ui/student-permissions';
 import { StudentPhoto } from '../ui/student-photo';
-import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
+import { StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
   FileEnrolment,
   FileFamily,

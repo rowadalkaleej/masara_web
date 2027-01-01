@@ -13,7 +13,6 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
 import {
   AppDatePipe,
   ConfirmService,
@@ -21,6 +20,7 @@ import {
   WaitsDirective,
   TextLangDirective,
   Sentence,
+  personName,
 } from '@shared';
 import { Observable, map } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';

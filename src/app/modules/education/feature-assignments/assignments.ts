@@ -44,6 +44,8 @@ import {
   staysOpenWhile,
   TextLangDirective,
   named,
+  PersonNamePipe,
+  personName,
 } from '@shared';
 import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -274,8 +276,7 @@ export class AssignmentDialog {
   }
 
   protected teacherName(t: TeacherOption): string {
-    const name =
-      this.transloco.getActiveLang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;
+    const name = personName(this.transloco.getActiveLang(), t.fullName, t.fullNameEn);
     return t.employeeCode ? `${name} (${t.employeeCode})` : name;
   }
 
@@ -405,6 +406,7 @@ export class CopyAssignmentsDialog {
   selector: 'app-teaching-assignments',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     TranslocoPipe,
     LocalNamePipe,
@@ -525,7 +527,7 @@ export class CopyAssignmentsDialog {
                     [notNow]="assignments.failed() && 'common.loadFailed'"
                     (click)="edit(l)"
                   >
-                    <bdi>{{ personName(l) }}</bdi>
+                    <bdi>{{ l | personName }}</bdi>
                   </button>
                   @if (!l.stillTeacher) {
                     <app-tag tone="waiting">{{
@@ -547,7 +549,7 @@ export class CopyAssignmentsDialog {
                     [notNow]="assignments.failed() && 'common.loadFailed'"
                     (click)="edit(t)"
                   >
-                    <bdi>{{ personName(t) }}</bdi>
+                    <bdi>{{ t | personName }}</bdi>
                   </button>
                 } @empty {
                   —
@@ -686,10 +688,7 @@ export class TeachingAssignmentsPage {
 
   protected readonly teachers = this.assignments.map((assignments) => {
     const seen = new Map(
-      assignments.map((a) => [
-        a.userId,
-        this.personName({ fullName: a.teacherName, fullNameEn: a.teacherNameEn }),
-      ]),
+      assignments.map((a) => [a.userId, personName(this.lang(), a.teacherName, a.teacherNameEn)]),
     );
     return [...seen].map(([id, name]) => ({ id, name }));
   });
@@ -754,10 +753,6 @@ export class TeachingAssignmentsPage {
       : this.transloco.translate('education.assignments.wholeGrade');
   }
 
-  protected personName(t: { fullName: string; fullNameEn: string | null }): string {
-    return this.lang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;
-  }
-
   protected async assign(r: CoverageRow): Promise<void> {
     const branchId = this.context.activeBranchId();
     const yearId = this.yearId();
@@ -798,7 +793,7 @@ export class TeachingAssignmentsPage {
           academicYearId: yearId,
           terms: this.yearTerms.value() ?? [],
           title: this.transloco.translate('education.assignments.edit'),
-          teacher: this.personName(t),
+          teacher: personName(this.lang(), t.fullName, t.fullNameEn),
           assignment,
         },
         maxWidth: 'calc(100vw - 32px)',
