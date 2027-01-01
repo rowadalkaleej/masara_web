@@ -15,7 +15,7 @@ jobs:
       matrix:
         reader: [voiceover]
         language: [ar, en]
-        app: [after]
+        app: [now, regions]
     runs-on: ${{ matrix.reader == 'nvda' && 'windows-2025' || 'macos-15' }}
     timeout-minutes: 40
     defaults:
@@ -32,8 +32,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install --no-save --no-package-lock @guidepup/guidepup@0.40.0 @guidepup/playwright@0.21.0 @guidepup/setup@0.29.3
-      - if: matrix.app == 'before'
-        run: git checkout e616549 -- src public
+      - if: matrix.app == 'regions'
+        run: git apply scripts/temp-screen-readers/regions.patch
       - run: npx ng build
       - if: matrix.reader == 'voiceover'
         run: |
@@ -44,7 +44,7 @@ jobs:
       - run: npx guidepup install
       - name: Listen
         timeout-minutes: 30
-        run: node scripts/temp-screen-readers/run.mjs ${{ matrix.reader }} ${{ matrix.language }} alert
+        run: node scripts/temp-screen-readers/run.mjs ${{ matrix.reader }} ${{ matrix.language }} app
       - uses: actions/upload-artifact@v4
         if: always()
         with:

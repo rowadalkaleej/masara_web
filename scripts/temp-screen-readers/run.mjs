@@ -110,32 +110,23 @@ const SCENARIOS = {
     await step('an alert after 300 ms, of a button that waits', () => sr.press('Enter'), { quiet: 3000, max: 9000 });
   },
   'alerts of the app': async ({ page, step, t }) => {
-    for (const delay of [150, 400, 1500]) {
+    for (const delay of [150, 150, 400, 400, 800, 800, 1500, 1500]) {
       api.signedIn = false;
       api.delay = 150;
       await page.goto('/auth/sign-in');
       await page.locator('#password').waitFor();
+      await page.locator('button[type=submit]').focus();
+      await sr.settle();
+      if (delay <= 400) await step('nothing is filled in', () => sr.press('Enter'), { quiet: 3000, max: 9000 });
       api.delay = delay;
       await page.locator('#email').fill('sara@example.test');
       await page.locator('#password').fill('wrong');
       await page.locator('button[type=submit]').focus();
       await sr.settle();
       await step(`a wrong password, answered after ${delay} ms`, () => sr.press('Enter'), { quiet: 3500, max: 12000 });
+      await step('and once more', () => sr.press('Enter'), { quiet: 3500, max: 12000 });
     }
     api.signedIn = true;
-    api.delay = 150;
-    await page.goto('/students/st1');
-    const more = page.locator('app-page-header button').last();
-    await more.waitFor();
-    api.delay = 2000;
-    await more.focus();
-    await sr.press('Enter');
-    await sr.settle();
-    await sr.press('Enter');
-    await sr.settle();
-    await sr.press('ArrowDown');
-    await sr.settle();
-    await step('a status that is refused after 2000 ms', () => sr.press('Enter'), { quiet: 4500, max: 14000 });
     api.delay = 150;
   },
   'sign in': async ({ page, step, read }) => {
