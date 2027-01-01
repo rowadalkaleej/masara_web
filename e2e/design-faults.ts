@@ -56,10 +56,11 @@ export function faults(page: Page): Promise<string[]> {
       }
     }
     // A screen reader reads a text in the voice of its nearest `lang`. What stands alone in the script of the other language, such as
-    // the name of a person, says its own. Codes, and what people wrote in a field for more than a name, have no mark.
+    // the name of a person, says its own. Codes, single letters, and what people wrote in a
+    // field for more than a name have no mark.
     const scripts = { ar: /\p{Script=Arabic}/u, en: /\p{Script=Latin}/u };
     const other = root.lang === 'ar' ? 'en' : 'ar';
-    const isCode = /^(?=.*\d)\S+$|^[A-Z_.-]+$|^\S+@\S+$|^\{\w+\}$/;
+    const isCode = /^(?=.*\d)\S+$|^[A-Z_.\-]+$|^\S+@\S+$|^\{\w+\}\.?$|^\p{L}$/u;
     const inOther = (text: string) =>
       text
         .replace(/[\u2066-\u2069]/g, '')
@@ -79,7 +80,7 @@ export function faults(page: Page): Promise<string[]> {
       const unspoken = 'script, style, code, .mono, .cdk-visually-hidden, [aria-hidden=true]';
       const foreign = inOther(names.currentNode.textContent!);
       const isProse = !el.closest('bdi') && el.closest('[dir=auto]');
-      if (foreign && !isMarked(el) && !isProse && !el.closest(unspoken)) {
+      if (foreign && !isMarked(el) && !isProse && !el.closest(unspoken) && el.checkVisibility()) {
         found.push(`no language for «${foreign}» in ${name(el)}`);
       }
     }
