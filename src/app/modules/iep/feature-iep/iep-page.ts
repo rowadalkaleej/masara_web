@@ -59,7 +59,7 @@ import { IepPlan } from './iep-plan';
       >
         <app-title-actions
           actions
-          [inBar]="(plan() ?? setUpScreen())?.actions() ?? []"
+          [inBar]="barActions()"
           [inMenu]="canEnd() ? end.actions() : []"
           [inMenuLabelKey]="end.menuKey()"
           [room]="3"
@@ -93,6 +93,10 @@ export class IepPage implements HasUnsavedChanges {
   readonly template = input<string>();
   protected readonly plan = viewChild(IepPlan);
   protected readonly setUpScreen = viewChild(IepSetUp);
+  /** Of the screen that is shown. */
+  protected readonly barActions = computed(
+    () => (this.plan() ?? this.setUpScreen())?.actions() ?? [],
+  );
 
   /** Nobody has pressed start yet. */
   private readonly isNew = computed(() => {
