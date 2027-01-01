@@ -23,6 +23,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -59,6 +60,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     MatButton,
     MatIcon,
     MatSlideToggle,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -85,7 +87,9 @@ export const YEAR_TONE: Record<string, TagTone> = {
       <div class="card list">
         @for (y of known; track y.id) {
           <a class="row" [routerLink]="y.id">
-            <strong>{{ y | localName }}</strong>
+            <strong
+              ><bdi>{{ y | localName }}</bdi></strong
+            >
             <span class="muted">{{ y.startDate | dayRange: y.endDate }}</span>
             <app-tag [tone]="tone[y.status]">{{
               'education.status.' + y.status | transloco
@@ -170,6 +174,7 @@ export class AcademicYears {
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (year.value(); as y) {
@@ -252,7 +257,7 @@ export class AcademicYears {
                 {{ t.sequence }}
               }
               @case ('name') {
-                {{ t | localName }}
+                <bdi>{{ t | localName }}</bdi>
               }
               @case ('kind') {
                 {{ 'education.terms.kinds.' + t.kind | transloco }}

@@ -32,6 +32,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   typedIn,
+  TextLangDirective,
 } from '@shared';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -85,6 +86,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.scheduling.addTimeOff' | transloco }}</h2>

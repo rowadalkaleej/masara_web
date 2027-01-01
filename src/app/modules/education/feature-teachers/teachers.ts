@@ -36,6 +36,7 @@ import {
   personProfileValue,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
@@ -93,6 +94,7 @@ function specializationValue(form: SpecializationForm): TeacherSpecializationInp
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <div class="form-grid" [formGroup]="group()">
@@ -123,7 +125,9 @@ function specializationValue(form: SpecializationForm): TeacherSpecializationInp
           >
             <mat-option [value]="null">—</mat-option>
             @for (s of subjectOptions(); track s.id) {
-              <mat-option [value]="s.id">{{ s.name }}</mat-option>
+              <mat-option [value]="s.id"
+                ><bdi>{{ s.name }}</bdi></mat-option
+              >
             }
           </mat-select>
         </mat-form-field>
@@ -196,6 +200,7 @@ export class TeacherSpecializationFields {
     MatFormField,
     MatPrefix,
     MatInput,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -264,7 +269,9 @@ export class TeacherSpecializationFields {
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.userId">{{ personName(row) }}</a>
+            <a [routerLink]="row.userId"
+              ><bdi>{{ personName(row) }}</bdi></a
+            >
           }
           @case ('employeeCode') {
             <span dir="ltr" class="mono">{{ row.employeeCode ?? '—' }}</span>
@@ -272,9 +279,9 @@ export class TeacherSpecializationFields {
           @case ('subjects') {
             <span class="chips">
               @for (s of row.subjects; track s.id) {
-                <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
-                  s | localName
-                }}</app-tag>
+                <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'"
+                  ><bdi>{{ s | localName }}</bdi></app-tag
+                >
               } @empty {
                 —
               }
@@ -283,14 +290,16 @@ export class TeacherSpecializationFields {
           @case ('grades') {
             <span class="chips">
               @for (g of row.grades; track g.id) {
-                <app-tag tone="neutral">{{ g | localName }}</app-tag>
+                <app-tag tone="neutral"
+                  ><bdi>{{ g | localName }}</bdi></app-tag
+                >
               } @empty {
                 —
               }
             </span>
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
@@ -376,6 +385,7 @@ export class TeachersList {
     MatCheckbox,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header [title]="'education.teachers.new' | transloco" [above]="above" />
@@ -451,7 +461,9 @@ export class TeachersList {
                 multiple
               >
                 @for (b of otherBranches(); track b.id) {
-                  <mat-option [value]="b.id">{{ b | localName }}</mat-option>
+                  <mat-option [value]="b.id"
+                    ><bdi>{{ b | localName }}</bdi></mat-option
+                  >
                 }
               </mat-select>
             </mat-form-field>
@@ -574,6 +586,7 @@ export class TeacherForm {
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (teacher(); as t) {
@@ -604,7 +617,9 @@ export class TeacherForm {
         <dt>{{ 'education.teachers.branches' | transloco }}</dt>
         <dd>
           @for (b of t.branchIds; track b) {
-            <app-tag tone="neutral">{{ branchName(b) }}</app-tag>
+            <app-tag tone="neutral"
+              ><bdi>{{ branchName(b) }}</bdi></app-tag
+            >
           }
         </dd>
         @if (!editing()) {
@@ -612,7 +627,8 @@ export class TeacherForm {
           <dd>
             @for (s of t.subjects; track s.id) {
               <app-tag [tone]="refTone(s, s.id === t.primarySubjectId)"
-                >{{ s | localName }}
+                ><bdi>{{ s | localName }}</bdi
+                >&ngsp;
                 @if (s.id === t.primarySubjectId) {
                   · {{ 'education.teachers.primary' | transloco }}
                 }
@@ -627,7 +643,9 @@ export class TeacherForm {
           <dt>{{ 'education.fields.grades' | transloco }}</dt>
           <dd>
             @for (g of t.grades; track g.id) {
-              <app-tag [tone]="refTone(g, false)">{{ g | localName }}</app-tag>
+              <app-tag [tone]="refTone(g, false)"
+                ><bdi>{{ g | localName }}</bdi></app-tag
+              >
             } @empty {
               —
             }
@@ -635,7 +653,9 @@ export class TeacherForm {
           <dt>{{ 'education.fields.specializations' | transloco }}</dt>
           <dd>
             @for (s of t.specializations; track s.id) {
-              <app-tag [tone]="refTone(s, false)">{{ s | localName }}</app-tag>
+              <app-tag [tone]="refTone(s, false)"
+                ><bdi>{{ s | localName }}</bdi></app-tag
+              >
             } @empty {
               —
             }

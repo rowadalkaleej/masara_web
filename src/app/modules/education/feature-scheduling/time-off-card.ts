@@ -13,6 +13,7 @@ import {
   focusAfterRemoval,
   localName,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { Observable, map } from 'rxjs';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -46,6 +47,7 @@ const isolateDate = (text: string) => `\u2066${text}\u2069`;
     EmptyState,
     MatIconButton,
     MatIcon,
+    TextLangDirective,
   ],
   providers: [DayPipe],
   template: `

@@ -22,6 +22,8 @@ import {
   inlineApiErrorKey,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -56,6 +58,7 @@ export interface YearDialogData {
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -236,6 +239,8 @@ export interface TermDialogData {
     MatOption,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -247,7 +252,9 @@ export interface TermDialogData {
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e" [params]="errorArgs()" />
+          </div>
         }
         <div class="form-grid">
           <app-form-field

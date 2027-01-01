@@ -24,6 +24,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { catchError, of, switchMap } from 'rxjs';
 import { RESULT_LAYOUTS } from '../configs/education-configs';
@@ -61,6 +62,7 @@ type ComponentForm = FormGroup<{
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

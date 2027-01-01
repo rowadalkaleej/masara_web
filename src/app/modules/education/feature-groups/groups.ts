@@ -57,6 +57,7 @@ import {
   inlineApiErrorKey,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
@@ -107,6 +108,7 @@ interface CopyDialogResult {
     MatOption,
     MatCheckbox,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.groups.copy' | transloco }}</h2>
@@ -120,7 +122,9 @@ interface CopyDialogResult {
           [aria-label]="'education.groups.targetYear' | transloco"
         >
           @for (y of targets; track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            <mat-option [value]="y.id"
+              ><bdi>{{ y | localName }}</bdi></mat-option
+            >
           }
         </mat-select>
       </mat-form-field>
@@ -135,7 +139,7 @@ interface CopyDialogResult {
         @for (g of data.groups; track g.id) {
           <li>
             <mat-checkbox [checked]="selected().has(g.id)" (change)="toggle(g.id, $event.checked)">
-              <span dir="ltr" class="mono">{{ g.code }}</span> · {{ g | localName }}
+              <span dir="ltr" class="mono">{{ g.code }}</span> · <bdi>{{ g | localName }}</bdi>
             </mat-checkbox>
           </li>
         }
@@ -218,6 +222,7 @@ export class CopyGroupsDialog {
     MatOption,
     ListSelect,
     LoadFailed,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -305,16 +310,16 @@ export class CopyGroupsDialog {
             <a [routerLink]="row.id" dir="ltr" class="mono">{{ row.code }}</a>
           }
           @case ('name') {
-            {{ row | localName }}
+            <bdi>{{ row | localName }}</bdi>
           }
           @case ('program') {
-            {{ nameOf(programs, row.programId) }}
+            <bdi>{{ nameOf(programs, row.programId) }}</bdi>
           }
           @case ('grade') {
-            {{ row.gradeId ? nameOf(grades, row.gradeId) : nameOf(stages, row.stageId) }}
+            <bdi>{{ row.gradeId ? nameOf(grades, row.gradeId) : nameOf(stages, row.stageId) }}</bdi>
           }
           @case ('year') {
-            {{ nameOf(yearNames, row.academicYearId) }}
+            <bdi>{{ nameOf(yearNames, row.academicYearId) }}</bdi>
           }
           @case ('status') {
             <app-tag [tone]="$any(tone)[row.status]">{{
@@ -322,7 +327,7 @@ export class CopyGroupsDialog {
             }}</app-tag>
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
@@ -812,6 +817,7 @@ export class GroupForm implements OnInit {
     EmptyState,
     MatButton,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     @if (group(); as g) {
@@ -864,17 +870,27 @@ export class GroupForm implements OnInit {
           }}</app-tag>
         </dd>
         <dt>{{ 'education.fields.academicYear' | transloco }}</dt>
-        <dd>{{ nameOf(years, g.academicYearId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(years, g.academicYearId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.program' | transloco }}</dt>
-        <dd>{{ nameOf(programs, g.programId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(programs, g.programId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.stage' | transloco }}</dt>
-        <dd>{{ nameOf(stages, g.stageId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(stages, g.stageId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.grade' | transloco }}</dt>
-        <dd>{{ nameOf(grades, g.gradeId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(grades, g.gradeId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="information">{{ nameOf(domains, d) }}</app-tag>
+            <app-tag tone="information"
+              ><bdi>{{ nameOf(domains, d) }}</bdi></app-tag
+            >
           } @empty {
             —
           }
@@ -894,7 +910,9 @@ export class GroupForm implements OnInit {
         <dd>{{ g.capacity }}</dd>
         @if (g.descriptionAr || g.descriptionEn) {
           <dt>{{ 'definitions.fields.description' | transloco }}</dt>
-          <dd>{{ lang() === 'ar' ? g.descriptionAr : g.descriptionEn }}</dd>
+          <dd>
+            <bdi>{{ lang() === 'ar' ? g.descriptionAr : g.descriptionEn }}</bdi>
+          </dd>
         }
       </dl>
       @if (canViewHistory()) {
