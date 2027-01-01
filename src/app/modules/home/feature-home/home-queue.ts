@@ -66,13 +66,15 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
           <app-load-failed class="failed" textKey="home.failed.tasks" (retry)="retry.emit()" />
         }
         @for (g of groups(); track g.key) {
-          <div class="qhd" [class.late]="g.key === 'late'">
+          <h3 class="qhd" [class.late]="g.key === 'late'">
             <mat-icon [svgIcon]="icon(g.key)" aria-hidden="true" />
             {{ 'home.groups.' + g.key | transloco }}
+          </h3>
+          <div role="list">
+            @for (t of g.tasks; track $index) {
+              <app-task-row [task]="t" [primary]="t === first()" />
+            }
           </div>
-          @for (t of g.tasks; track $index) {
-            <app-task-row [task]="t" [primary]="t === first()" />
-          }
         } @empty {
           @if (!failed()) {
             <app-empty-state [title]="'home.empty.tasks' | transloco" />

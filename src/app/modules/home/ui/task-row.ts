@@ -35,24 +35,28 @@ const ICONS: Record<TaskKind, string> = {
 /**
  * One task: icon, "what · about", the detail line, the due date (queue only) and one button that opens the right
  * screen. In the summary list (`compact`) the count replaces the due date and the whole row is the link.
+ *
+ * It is an item of a list (`role="list"` around it), and each of its parts a paragraph: a screen reader reads the texts of
+ * `span`s beside each other as one word.
  */
 @Component({
   selector: 'app-task-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButton, MatIcon, TranslocoPipe, AppDatePipe],
+  host: { role: 'listitem' },
   template: `
     @let t = task();
     <span class="dot" [class]="t.tone" aria-hidden="true"><mat-icon [svgIcon]="icon()" /></span>
-    <span class="text">
-      <span class="title">
+    <div class="text">
+      <p class="title">
         {{ titleKey() | transloco }}
         @if (about()) {
           <span class="about"
             >· <bdi>{{ about() }}</bdi></span
           >
         }
-      </span>
-      <span class="detail">
+      </p>
+      <p class="detail">
         {{ detail() }}
         @if (t.note) {
           @if (detail()) {
@@ -72,17 +76,17 @@ const ICONS: Record<TaskKind, string> = {
         @if (!compact() && t.due) {
           <span class="due-inline"> · {{ t.due | appDate }}</span>
         }
-      </span>
+      </p>
       @if (t.reason) {
-        <span class="reason"
-          ><bdi>{{ t.reason }}</bdi></span
-        >
+        <p class="reason">
+          <bdi>{{ t.reason }}</bdi>
+        </p>
       } @else if (t.reasonKey) {
-        <span class="reason">{{ t.reasonKey | transloco }}</span>
+        <p class="reason">{{ t.reasonKey | transloco }}</p>
       }
-    </span>
+    </div>
     @if (compact()) {
-      <span class="count" [class.plain]="t.tone === 'plain'">{{ t.count }}</span>
+      <p class="count" [class.plain]="t.tone === 'plain'">{{ t.count }}</p>
       <a
         class="go"
         [routerLink]="t.link"
@@ -93,7 +97,7 @@ const ICONS: Record<TaskKind, string> = {
         <mat-icon svgIcon="chevron_left" class="flip" />
       </a>
     } @else {
-      <span class="due">{{ t.due ? (t.due | appDate) : ('home.groups.now' | transloco) }}</span>
+      <p class="due">{{ t.due ? (t.due | appDate) : ('home.groups.now' | transloco) }}</p>
       <a
         [matButton]="primary() ? 'filled' : 'outlined'"
         [class.gold]="primary()"
@@ -115,6 +119,9 @@ const ICONS: Record<TaskKind, string> = {
     }
     :host(:first-child) {
       border-block-start: 0;
+    }
+    p {
+      margin: 0;
     }
     .dot {
       display: grid;

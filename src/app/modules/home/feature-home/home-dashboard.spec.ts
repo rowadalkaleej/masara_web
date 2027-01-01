@@ -90,6 +90,13 @@ describe("the Branch Manager's dashboard", () => {
     expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
   });
 
+  it('has a list of what needs action, whose rows have their parts apart for a screen reader', async () => {
+    const { el } = await open({ ...empty, uncoveredCareTeams: [uncovered('1'), uncovered('2')] });
+    const rows = [...el.querySelectorAll('[role=list] > app-task-row[role=listitem]')];
+    expect(rows).toHaveLength(2);
+    expect([...rows[0].querySelectorAll('p')].at(-1)!.textContent).toBe('1');
+  });
+
   it('names the year in the link to the year results of a branch, so that two years can be told apart', async () => {
     const waiting = (year: string) => ({
       ...{ academicYearId: year, yearNameAr: year, yearNameEn: year, branchId: 'b1' },
