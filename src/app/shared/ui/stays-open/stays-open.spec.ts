@@ -142,3 +142,9 @@ describe.each(ways)('with %s', (_, tryToClose) => {
     expect(isClosed).toBe(true);
   });
 });
+
+it('a dialog refuses a `disableClose` that is set by hand, which would undo its reasons', async () => {
+  TestBed.inject(MatDialog).open(TestDialog);
+  const [ref] = TestBed.inject(MatDialog).openDialogs;
+  expect(() => (ref.disableClose = true)).toThrow(TypeError);
+});

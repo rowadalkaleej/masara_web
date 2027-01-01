@@ -1,4 +1,4 @@
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from './testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from './testing';
 
 describe('expectFocusOn', () => {
   function show(html: string) {
@@ -88,5 +88,11 @@ describe('canBePressed', () => {
     const page = document.createElement('div');
     page.innerHTML = html;
     expect(canBePressed(page.firstElementChild!)).toBe(expected);
+  });
+});
+
+describe('tryToClose', () => {
+  it('fails when there is no button to press, and does not pass as a dialog that stays open', () => {
+    expect(() => tryToClose()).toThrow('No dialog with a button to close is open');
   });
 });

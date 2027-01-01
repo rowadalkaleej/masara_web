@@ -1,5 +1,5 @@
 import { SP } from '../data-access/permissions';
-import { UNAVAILABLE, openPart, tryToClose } from '../testing';
+import { UNAVAILABLE, openPart, tryToCloseAndSettle } from '../testing';
 import { FilePreviousSchools } from './file-tabs';
 
 const student = (average: number) => ({
@@ -48,12 +48,12 @@ describe('the previous schools of a student', () => {
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { cancelable: true }));
     await settle();
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).not.toBeNull();
 
     http.expectOne((r) => r.method !== 'GET').flush(null, UNAVAILABLE);
     await settle();
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).toBeNull();
   });
 

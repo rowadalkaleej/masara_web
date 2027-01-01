@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Loaded } from '@shared';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
-import { UNAVAILABLE, openPart, tryToClose, typeIn } from '../testing';
+import { UNAVAILABLE, openPart, tryToCloseAndSettle, typeIn } from '../testing';
 import { FileGrades } from './file-tabs';
 
 /** A year whose result was saved so many times, with the conduct mark that was saved last. */
@@ -182,11 +182,11 @@ describe('the grades of a student', () => {
       const { submit, sent, settle } = await openDialog(year(1, 80));
       const open = () => document.querySelector('app-year-result-dialog') !== null;
       await submit();
-      await tryToClose();
+      await tryToCloseAndSettle();
       expect(open()).toBe(true);
       sent().request.flush(year(2, 80).result);
       await settle();
-      await tryToClose();
+      await tryToCloseAndSettle();
       await vi.waitFor(() => expect(open()).toBe(false));
     });
   });

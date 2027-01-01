@@ -5,7 +5,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
 import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
-import { tryToClose as tryEachWay } from '@shared/testing';
+import { tryToClose } from '@shared/testing';
 import { StudentPermissions } from './ui/student-permissions';
 
 export const PERMISSIONS = '/api/v1/identity/me/permissions';
@@ -80,8 +80,8 @@ export async function typeIn(id: string, text: string): Promise<void> {
 }
 
 /** Tries to leave the open dialog in each way there is, and lets the page settle. */
-export async function tryToClose(): Promise<void> {
-  tryEachWay();
+export async function tryToCloseAndSettle(): Promise<void> {
+  tryToClose();
   await TestBed.inject(ApplicationRef).whenStable();
 }
 

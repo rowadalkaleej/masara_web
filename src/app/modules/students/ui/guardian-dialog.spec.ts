@@ -7,7 +7,7 @@ import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { Observable, Subject, of } from 'rxjs';
 import { GuardianItem } from '../data-access/models';
-import { UNAVAILABLE, overMockedApi, tryToClose } from '../testing';
+import { UNAVAILABLE, overMockedApi, tryToCloseAndSettle } from '../testing';
 import { GuardianDialog, GuardianDialogData, GuardianDraft } from './guardian-dialog';
 import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
@@ -196,12 +196,12 @@ describe('the dialog of a guardian', () => {
     const dialog = () => document.querySelector('app-guardian-dialog');
     await submit();
     expect(saved).toHaveLength(1);
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).not.toBeNull();
 
     answer.error({ status: 409, code: 'common.concurrency_conflict' });
     await settle();
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).toBeNull();
   });
 

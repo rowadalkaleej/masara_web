@@ -47,7 +47,10 @@ export function pressEscape(): void {
  * before you look whether it is still there. Test helper only.
  */
 export function tryToClose(): void {
-  document.querySelector<HTMLButtonElement>('mat-dialog-container [mat-dialog-close]')?.click();
+  const close = document.querySelector<HTMLElement>('mat-dialog-container [mat-dialog-close]');
+  const outside = document.querySelector<HTMLElement>('.cdk-overlay-dark-backdrop');
+  if (!close || !outside) throw new Error('No dialog with a button to close is open');
+  close.click();
   pressEscape();
-  document.querySelector<HTMLElement>('.cdk-overlay-dark-backdrop')?.click();
+  outside.click();
 }
