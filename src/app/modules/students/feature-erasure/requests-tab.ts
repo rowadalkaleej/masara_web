@@ -17,6 +17,7 @@ import {
   LocalPhonePipe,
   Tag,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
@@ -64,6 +65,7 @@ function queryOf(params: ParamMap) {
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <div class="toolbar">

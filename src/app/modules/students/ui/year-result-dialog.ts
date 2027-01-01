@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, NavBadgesService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, WaitsDirective, staysOpenWhile } from '@shared';
+import { DateField, FormField, WaitsDirective, staysOpenWhile, TextLangDirective } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import { OUTCOMES, YearOutcome, YearResultItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -61,6 +61,7 @@ const valuesOf = (r: YearResultItem | null) => ({
     MatOption,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>

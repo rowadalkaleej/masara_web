@@ -21,6 +21,7 @@ import {
   Skeleton,
   Tag,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import { ParentDetails, ParentListItem } from '../data-access/models';
@@ -45,6 +46,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/s
     MatPrefix,
     MatInput,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -79,7 +81,9 @@ import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/s
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.userId">{{ name(row) }}</a>
+            <a [routerLink]="row.userId"
+              ><bdi>{{ name(row) }}</bdi></a
+            >
           }
           @case ('phone') {
             <span dir="ltr">{{ (row.phone | localPhone) || '—' }}</span>
@@ -95,7 +99,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/s
             }
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
@@ -160,6 +164,7 @@ export class ParentsList {
     LoadFailed,
     Skeleton,
     EmptyState,
+    TextLangDirective,
   ],
   template: `
     @if (details(); as d) {
@@ -195,7 +200,9 @@ export class ParentsList {
           <dt>{{ 'students.guardians.employer' | transloco }}</dt>
           <dd>{{ d.parent.person.employer ?? '—' }}</dd>
           <dt>{{ 'students.sections.address' | transloco }}</dt>
-          <dd>{{ line(d) }}</dd>
+          <dd>
+            <bdi>{{ line(d) }}</bdi>
+          </dd>
           <dt>{{ 'students.parents.signIn' | transloco }}</dt>
           <dd>
             @if (d.parent.hasParentRole && d.parent.isActive) {
@@ -215,9 +222,13 @@ export class ParentsList {
           @for (c of d.children; track c.studentId) {
             <li class="row">
               @if (c.isLimited) {
-                <span>{{ c | studentName }}</span>
+                <span
+                  ><bdi>{{ c | studentName }}</bdi></span
+                >
               } @else {
-                <a [routerLink]="['/students', c.studentId]">{{ c | studentName }}</a>
+                <a [routerLink]="['/students', c.studentId]"
+                  ><bdi>{{ c | studentName }}</bdi></a
+                >
               }
               <app-tag tone="neutral">{{ 'students.relations.' + c.relation | transloco }}</app-tag>
               @if (c.isPrimary) {
@@ -225,7 +236,10 @@ export class ParentsList {
                   'students.guardians.isPrimary' | transloco
                 }}</app-tag>
               }
-              <span>{{ c | localPair: 'branch' }} · {{ c | localPair: 'grade' }}</span>
+              <span
+                ><bdi>{{ c | localPair: 'branch' }}</bdi> ·
+                <bdi>{{ c | localPair: 'grade' }}</bdi></span
+              >
             </li>
           }
         </ul>

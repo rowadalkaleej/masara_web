@@ -18,6 +18,7 @@ import {
   WaitsDirective,
   localName,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { map } from 'rxjs';
 import { GroupOption, YearOption, YearResults } from '../data-access/models';
@@ -58,6 +59,7 @@ interface Row {
     DataTable,
     EmptyState,
     LoadFailed,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -112,9 +114,11 @@ interface Row {
           @switch (column.field) {
             @case ('name') {
               @if (r.canOpenFile) {
-                <a [routerLink]="['/students', r.id]">{{ r | studentName }}</a>
+                <a [routerLink]="['/students', r.id]"
+                  ><bdi>{{ r | studentName }}</bdi></a
+                >
               } @else {
-                {{ r | studentName }}
+                <bdi>{{ r | studentName }}</bdi>
               }
             }
             @case ('average') {
@@ -122,7 +126,7 @@ interface Row {
             }
             @case ('generalGrade') {
               @if (r.year.result?.generalGrade ?? r.year.calculated.generalGrade; as g) {
-                {{ g | localName }}
+                <bdi>{{ g | localName }}</bdi>
               } @else {
                 —
               }

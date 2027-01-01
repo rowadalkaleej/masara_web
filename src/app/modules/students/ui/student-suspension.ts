@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } f
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, MenuAction } from '@shared';
+import { AppDatePipe, ConfirmService, MenuAction, TextLangDirective } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { StudentDetails, StudentInBranch, SuspensionItem } from '../data-access/models';
 import { SP } from '../data-access/permissions';
@@ -94,7 +94,7 @@ export function suspensionActions({
 @Component({
   selector: 'app-suspensions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe],
+  imports: [TranslocoPipe, AppDatePipe, TextLangDirective],
   template: `
     @if (suspensions().length) {
       <section class="card" [attr.aria-labelledby]="titleId()">

@@ -10,6 +10,7 @@ import {
   SectionTitle,
   listText,
   localPhone,
+  TextLangDirective,
 } from '@shared';
 import { StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -64,7 +65,15 @@ const own = (name: string, textKey: string | null): Fact => ({
   selector: 'app-student-personal-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'has-gap' },
-  imports: [TranslocoPipe, AppDatePipe, HijriPipe, LoadFailed, LocalNamePipe, SectionTitle],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    HijriPipe,
+    LoadFailed,
+    LocalNamePipe,
+    SectionTitle,
+    TextLangDirective,
+  ],
   template: `
     @if (countries.failed()) {
       <app-load-failed (retry)="countries.reload()" />
@@ -97,7 +106,9 @@ const own = (name: string, textKey: string | null): Fact => ({
                       @if (countries.failed()) {
                         {{ 'audit.nameUnavailable' | transloco }}
                       } @else if (countries.value()) {
-                        {{ (country(fact.countryId) | localName) || ('audit.gone' | transloco) }}
+                        <bdi>{{
+                          (country(fact.countryId) | localName) || ('audit.gone' | transloco)
+                        }}</bdi>
                       }
                     } @else if (fact.date) {
                       <bdi>{{ fact.date | appDate }}</bdi>

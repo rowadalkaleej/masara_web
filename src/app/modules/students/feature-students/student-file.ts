@@ -46,6 +46,7 @@ import {
   namesOfBranches,
   namesByIds,
   Skeleton,
+  TextLangDirective,
 } from '@shared';
 import {
   Observable,
@@ -123,6 +124,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     MatTabContent,
     Skeleton,
     TitleActions,
+    TextLangDirective,
   ],
   providers: [
     ErasureDialogs,
@@ -183,8 +185,8 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           }
           @if (current(); as e) {
             <span
-              >{{ e | localPair: 'branch' }} · {{ e | localPair: 'grade' }} ·
-              {{ e | localPair: 'group' }}</span
+              ><bdi>{{ e | localPair: 'branch' }}</bdi> · <bdi>{{ e | localPair: 'grade' }}</bdi> ·
+              <bdi>{{ e | localPair: 'group' }}</bdi></span
             >
           }
         </div>
@@ -237,7 +239,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                     } @else if (nationality.failed()) {
                       {{ 'audit.nameUnavailable' | transloco }}
                     } @else if (nationality.value(); as found) {
-                      {{ (found[0] | localName) || ('audit.gone' | transloco) }}
+                      <bdi>{{ (found[0] | localName) || ('audit.gone' | transloco) }}</bdi>
                     }
                   </dd>
                   <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
@@ -245,7 +247,9 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                     <bdi dir="ltr">{{ s.idNumber }}</bdi>
                   </dd>
                   <dt>{{ 'students.sections.address' | transloco }}</dt>
-                  <dd>{{ line(s) }}</dd>
+                  <dd>
+                    <bdi>{{ line(s) }}</bdi>
+                  </dd>
                 </dl>
               </section>
             </div>

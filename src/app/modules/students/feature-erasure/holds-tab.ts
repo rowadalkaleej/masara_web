@@ -10,6 +10,7 @@ import {
   LoadFailed,
   Loaded,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureHoldItem } from '../data-access/erasure.models';
@@ -32,6 +33,7 @@ import { StudentNamePipe } from '../ui/student-ui';
     LoadFailed,
     StatusTag,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     @if (holds.failed()) {

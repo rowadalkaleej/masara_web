@@ -25,6 +25,7 @@ import {
   translationChanges,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import {
@@ -69,6 +70,7 @@ const MAX_PERIODS = 4;
     LoadFailed,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -162,7 +164,7 @@ const MAX_PERIODS = 4;
         <header class="head">
           <div>
             <h2 class="card-title" id="score-sheet">
-              {{ s.scale.subjectNameAr }} · {{ s.scale.subjectNameEn }}
+              <bdi>{{ s.scale.subjectNameAr }}</bdi> · <bdi>{{ s.scale.subjectNameEn }}</bdi>
             </h2>
             <p class="muted">
               {{ 'students.layouts.' + s.scale.layout | transloco }} ·
@@ -196,7 +198,9 @@ const MAX_PERIODS = 4;
                 } @else {
                   @for (c of s.components; track c.id) {
                     <th scope="col">
-                      {{ c | localName }} <span class="muted">/{{ c.maxMark }}</span>
+                      <bdi>{{ c | localName }}</bdi>&ngsp;<span class="muted"
+                        >/{{ c.maxMark }}</span
+                      >
                     </th>
                   }
                 }
@@ -208,7 +212,9 @@ const MAX_PERIODS = 4;
                   <td class="mono">
                     <bdi dir="ltr">{{ r.studentNumber }}</bdi>
                   </td>
-                  <th scope="row">{{ r | studentName }}</th>
+                  <th scope="row">
+                    <bdi>{{ r | studentName }}</bdi>
+                  </th>
                   @if (isLevels()) {
                     <td>
                       <mat-form-field class="level">
@@ -222,7 +228,9 @@ const MAX_PERIODS = 4;
                         >
                           <mat-option [value]="null">—</mat-option>
                           @for (l of levels(); track l.id) {
-                            <mat-option [value]="l.id">{{ l | localName }}</mat-option>
+                            <mat-option [value]="l.id"
+                              ><bdi>{{ l | localName }}</bdi></mat-option
+                            >
                           }
                         </mat-select>
                       </mat-form-field>

@@ -5,7 +5,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, TextLangDirective } from '@shared';
 import { FamilyDetails, FamilyInput, GuardianItem } from '../data-access/models';
 import { AddressFields, addressForm, addressValue, resetAddress } from './student-ui';
 
@@ -99,6 +99,7 @@ export function resetFamily(form: FamilyForm, f: FamilyDetails): void {
     MatSelect,
     MatOption,
     MatCheckbox,
+    TextLangDirective,
   ],
   template: `
     <div class="grid" [formGroup]="form()">
@@ -128,7 +129,9 @@ export function resetFamily(form: FamilyForm, f: FamilyDetails): void {
               >
                 <mat-option value="">—</mat-option>
                 @for (g of guardians(); track g.userId) {
-                  <mat-option [value]="g.userId">{{ g.parent.fullName }}</mat-option>
+                  <mat-option [value]="g.userId"
+                    ><bdi>{{ g.parent.fullName }}</bdi></mat-option
+                  >
                 }
               </mat-select>
             </mat-form-field>

@@ -21,6 +21,7 @@ import {
   Loaded,
   LocalNamePipe,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
@@ -54,6 +55,7 @@ import { ErasureStore } from './erasure.store';
     MatButton,
     MatCheckbox,
     MatProgressBar,
+    TextLangDirective,
   ],
   template: `
     @if (store.run(); as run) {
@@ -164,7 +166,7 @@ import { ErasureStore } from './erasure.store';
               </div>
             }
             @case ('branch') {
-              {{ branchOf(s.branchId) | localName }}
+              <bdi>{{ branchOf(s.branchId) | localName }}</bdi>
             }
             @case ('status') {
               <app-status-tag [status]="s.status" />
