@@ -1,6 +1,6 @@
 import { APIRequestContext, Page } from '@playwright/test';
 import { crc32 } from 'node:zlib';
-import { asHeadSupervisor, code, expect, run, test } from '../support';
+import { asHeadSupervisor, code, expect, run, test, searchIn } from '../support';
 
 const HEADERS = [
   'القسم (عربي) / Section (Arabic)',
@@ -105,7 +105,7 @@ test('a checklist is loaded from a file, and again as a new version', async ({ p
   await page.locator('#nameEn').fill(`N ${entry}`);
   await page.locator('#attr-masteryRule-percent').fill('80');
   await page.locator('#attr-masteryRule').fill('3');
-  await page.locator('#attr-discipline').fill(discipline);
+  await searchIn(page.locator('#attr-discipline'), discipline);
   await page.getByRole('option', { name: discipline }).click();
 
   // A row with an unknown skill area stops the load, and its error leads to it.

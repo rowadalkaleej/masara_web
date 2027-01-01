@@ -29,12 +29,12 @@ const noTestingImports = {
   selector: '[source.value=/(^|\\/)testing(\\/|$)/]',
   message: 'What helps a test must not get into the app. Only specs and testing helpers import it.',
 };
-// Typing into an autocomplete right before the click is fine: its list opens when the options arrive.
+// Typing into an autocomplete with searchIn right before the click is fine: its list opens when the options arrive.
 const noOptionClicks = {
   selector:
-    "ExpressionStatement[expression.argument.callee.property.name='click']:has(CallExpression[callee.property.name='getByRole'][arguments.0.value='option']):not(ExpressionStatement[expression.argument.callee.property.name='fill'] + ExpressionStatement)",
+    "ExpressionStatement[expression.argument.callee.property.name='click']:has(CallExpression[callee.property.name='getByRole'][arguments.0.value='option']):not(ExpressionStatement[expression.argument.callee.name='searchIn'] + ExpressionStatement)",
   message:
-    'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts.',
+    'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts, or searchIn() for a field to type into.',
 };
 
 // Names of what passes: a request that is sent, or something that is read. A new name has to be added here. `disabledInteractive` keeps the focus too, and an

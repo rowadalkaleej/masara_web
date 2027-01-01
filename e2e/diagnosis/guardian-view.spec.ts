@@ -12,6 +12,7 @@ import {
   signIn,
   switchBranch,
   test,
+  searchIn,
 } from '../support';
 import { GUARDIAN_PASSWORD, guardianOf, overflow, signInAsGuardian } from './guardian-support';
 import { discipline, item, startDiagnosis } from './sections-support';
@@ -124,7 +125,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await expect(specialist.getByText('Signed by')).toBeVisible();
 
   await page.goto(`${diagnosisPath}/review`);
-  await page.locator('#approval-category').fill(category.nameEn);
+  await searchIn(page.locator('#approval-category'), category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await page.getByRole('radio', { name: 'Eligible', exact: true }).check();
   await page.getByRole('button', { name: 'Approve the educational diagnosis' }).click();

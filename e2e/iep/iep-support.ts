@@ -16,6 +16,7 @@ import {
   signIn,
   switchBranch,
   uniqueEmail,
+  searchIn,
 } from '../support';
 
 /** What the specs of the IEP start from: catalog entries, an approved diagnosis and the Draft that comes of it. */
@@ -106,7 +107,7 @@ export async function approveEligible(
   await expect(specialist.getByText('Signed by')).toBeVisible();
 
   await supervisor.goto(`${diagnosisPath}/review`);
-  await supervisor.locator('#approval-category').fill(names.category);
+  await searchIn(supervisor.locator('#approval-category'), names.category);
   await supervisor.getByRole('option', { name: names.category }).click();
   await supervisor.getByRole('radio', { name: 'Eligible', exact: true }).check();
   await supervisor.getByRole('button', { name: 'Approve the educational diagnosis' }).click();

@@ -14,6 +14,7 @@ import {
   switchBranch,
   test,
   uniqueEmail,
+  searchIn,
 } from '../support';
 import { approveEligible, draftOf, make, makeLinked } from './iep-support';
 
@@ -164,7 +165,7 @@ test('a Supervisor adds services from the ticklist, changes a provider and names
   await suggesting.getByRole('button', { name: 'Fill them in' }).click();
   await suggesting.locator('#goal-new').fill('Joins in play');
   await suggesting.locator('#activities-new').fill('A meeting every week');
-  await suggesting.locator('#staff-new').fill(teacherName);
+  await searchIn(suggesting.locator('#staff-new'), teacherName);
   await theirs.getByRole('option', { name: teacherName }).click();
   await expectNoViolations(theirs, 'form of a suggested support service');
   await suggesting.getByRole('button', { name: 'Send to the Supervisors' }).click();

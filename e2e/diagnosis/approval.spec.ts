@@ -13,6 +13,7 @@ import {
   signIn,
   switchBranch,
   test,
+  searchIn,
 } from '../support';
 import { discipline, inStandardSet, item, startDiagnosis } from './sections-support';
 
@@ -111,7 +112,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
 
   await rows.nth(0).getByRole('radio', { name: 'Add to IEP' }).check();
   await rows.nth(2).getByRole('radio', { name: 'No action' }).check();
-  await page.locator('#approval-category').fill(category.nameEn);
+  await searchIn(page.locator('#approval-category'), category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await choose(page.locator('#approval-degree'), 'Moderate');
   await page.locator('#approval-recommendations').fill('Small groups');

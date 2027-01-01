@@ -14,6 +14,7 @@ import {
   signIn,
   switchBranch,
   test,
+  searchIn,
 } from '../support';
 import { approveEligible, draftOf, make } from './iep-support';
 
@@ -87,7 +88,7 @@ test('a Supervisor adds a behaviour plan linked to a Quantity objective, a trans
   await behaviours.locator('#behaviour-new').fill('Leaves his seat');
   await choose(behaviours.locator('#likely-reason-new'), 'To avoid or stop something');
   await choose(behaviours.locator('#behaviour-responsible-new'), /Mohamed/);
-  await behaviours.locator('#strategies-new').fill(strategy.nameEn);
+  await searchIn(behaviours.locator('#strategies-new'), strategy.nameEn);
   await page.getByRole('option', { name: strategy.nameEn }).click();
   await behaviours.locator('#replacement-new').fill('Asks for a break');
   await behaviours.locator('#what-to-do-new').fill('Offer the break card');
@@ -122,7 +123,7 @@ test('a Supervisor adds a behaviour plan linked to a Quantity objective, a trans
   await expect(transition).toContainText('Next stage');
   await transition.getByRole('button', { name: 'Add an action' }).click();
   await transition.locator('#action-new').fill('Visit the new school');
-  await transition.locator('#action-staff-new').fill('Mohamed');
+  await searchIn(transition.locator('#action-staff-new'), 'Mohamed');
   await page
     .getByRole('option', { name: /Mohamed/ })
     .first()

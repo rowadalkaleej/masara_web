@@ -245,6 +245,15 @@ export async function chooseMore(page: Page, name: string): Promise<void> {
 }
 
 /**
+ * Types into a field that opens a list. In WebKit `fill` alone leaves the field where it is, at the end of the window or behind the
+ * buttons there, and the list would open below the window. When a person types, WebKit scrolls.
+ */
+export async function searchIn(field: Locator, text: string): Promise<void> {
+  await field.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await field.fill(text);
+}
+
+/**
  * Types a day like `2026-03-01` into a date field. The field reads that form whatever date format the school has, which another spec
  * may have changed, and then shows the day in that format.
  */
