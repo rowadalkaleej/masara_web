@@ -5,6 +5,8 @@ import { LanguageCode, LanguageService } from '@core';
 const NUMBER = /(?<![\p{L}\d])[A-Z\d_-]*\d[A-Z\d_-]*(?!\p{L})/gu;
 /** A code such as `IEP`, `A_LONG_CODE` or the letter of a class. Beside a name it says nothing about its language. */
 const CODE = /(?<!\p{L})[A-Z][A-Z_-]*(?!\p{L})/gu;
+/** A code with digits in any letters, such as `x2wa`. It counts as one only beside Arabic, because `Class1` alone is a name. */
+const ANY_NUMBER = /(?<![\p{L}\d])[\p{Script=Latin}\d_-]*\d[\p{Script=Latin}\d_-]*(?!\p{L})/gu;
 
 const scripts = (text: string) =>
   [/\p{Script=Arabic}/u, /\p{Script=Latin}/u].map((s) => s.test(text));
@@ -13,7 +15,8 @@ const scripts = (text: string) =>
 function languageOf(text: string): LanguageCode | null {
   const words = text.replace(NUMBER, '');
   let [isArabic, isLatin] = scripts(words);
-  if (isArabic && isLatin) [isArabic, isLatin] = scripts(words.replace(CODE, ''));
+  if (isArabic && isLatin)
+    [isArabic, isLatin] = scripts(words.replace(CODE, '').replace(ANY_NUMBER, ''));
   if (isArabic === isLatin) return null;
   return isArabic ? 'ar' : 'en';
 }

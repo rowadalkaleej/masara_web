@@ -76,6 +76,10 @@ describe('the language of a text', () => {
     ['en', 'فصل AB', 'ar'],
     ['en', 'فصل1', 'ar'],
     ['en', 'فصل A1', 'ar'],
+    // Also in small letters, where the name has the other ones.
+    ['en', 'خالد myddx2wa', 'ar'],
+    ['en', 'خالد x2 Sara', null],
+    ['ar', 'Sara x2', 'en'],
     ['ar', 'Class1', 'en'],
     ['ar', 'A1', null],
   ])('on a page in %s, "%s" is marked as %s', async (page, name, lang) => {
