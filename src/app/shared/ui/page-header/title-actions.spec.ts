@@ -227,6 +227,19 @@ describe('the actions of a title bar', () => {
     expect(document.activeElement).toBe(page.el.querySelector('.close'));
   });
 
+  it('leave the focus on the button of a menu that is closed before it is drawn', async () => {
+    const page = await open({ inBar: [print, edit], inMenu: [close] }, { isPhone: true });
+    const button = page.more()!;
+    button.focus();
+    button.click();
+    page.width.next({ matches: false });
+    await page.closeMenu();
+    await vi.waitFor(() => expect(document.querySelector('[mat-menu-item]')).toBeNull());
+    await page.fixture.whenStable();
+    expect(page.more()).toBe(button);
+    expect(document.activeElement).toBe(button);
+  });
+
   it.each([
     ['its own button', { isPhone: true, after: '.close' }],
     ['"More"', { isPhone: false, after: '[aria-haspopup=menu]' }],
