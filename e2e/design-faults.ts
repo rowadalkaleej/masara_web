@@ -55,6 +55,26 @@ export function faults(page: Page): Promise<string[]> {
         found.push(`no text for ${text}`);
       }
     }
+    // `app-sentence` takes out the signs around the names of a text. Anywhere else they would be read or drawn as a strange letter.
+    const signs = /[\uE000\uE001]/;
+    const plain = (text: string) => text.replace(/[\uE000\uE001]/g, '').trim();
+    const signed = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (signed.nextNode()) {
+      const text = signed.currentNode.textContent!;
+      if (signs.test(text)) found.push(`signs of app-sentence in the text «${plain(text)}»`);
+    }
+    for (const field of document.querySelectorAll<HTMLInputElement>('input, textarea')) {
+      if (signs.test(field.value)) found.push(`signs of app-sentence in ${field.id}`);
+    }
+    for (const attribute of ['aria-label', 'title', 'aria-description', 'alt']) {
+      for (const el of document.querySelectorAll(`[${attribute}]`)) {
+        const text = el.getAttribute(attribute)!;
+        if (signs.test(text)) {
+          found.push(`signs of app-sentence in the ${attribute} «${plain(text)}»`);
+        }
+      }
+    }
+    if (signs.test(document.title)) found.push('signs of app-sentence in the title of the page');
     // A screen reader reads a text in the voice of its nearest `lang`. What stands alone in the script of the other language, such as
     // the name of a person, says its own. Codes, single letters, and what people wrote in a
     // field for more than a name have no mark.
