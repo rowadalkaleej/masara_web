@@ -8,20 +8,19 @@ import { AuthService, BranchContextService, LanguageService } from '@core';
 import { Header } from './header';
 
 describe('Header', () => {
-  it('names the button of the user menu by the name it shows, not by the initials', () => {
+  function open(language: 'ar' | 'en' = 'en'): HTMLElement {
     TestBed.configureTestingModule({
       imports: [
         Header,
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { ar: {}, en: {} },
+          translocoConfig: { availableLangs: ['ar', 'en'], defaultLang: 'en' },
         }),
       ],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: LanguageService, useValue: { code: signal('en') } },
         {
           provide: BranchContextService,
           useValue: {
@@ -40,9 +39,21 @@ describe('Header', () => {
         },
       ],
     });
+    void TestBed.inject(LanguageService).use(language);
     const fixture = TestBed.createComponent(Header);
     fixture.detectChanges();
-    const button = (fixture.nativeElement as HTMLElement).querySelector('button.user')!;
+    return fixture.nativeElement;
+  }
+
+  it.each([
+    ['ar', 'en'],
+    ['en', 'ar'],
+  ] as const)('on a page in %s, the button to the other language is read in %s', (page, other) => {
+    expect(open(page).querySelector('button.lang')!.getAttribute('lang')).toBe(other);
+  });
+
+  it('names the button of the user menu by the name it shows, not by the initials', () => {
+    const button = open().querySelector('button.user')!;
     expect(button.hasAttribute('aria-label')).toBe(false);
     button.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
     expect(button.textContent!.trim()).toBe('Sara Ali');

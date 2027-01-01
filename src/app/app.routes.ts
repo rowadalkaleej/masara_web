@@ -40,14 +40,17 @@ export const routes: Routes = [
       },
       {
         path: 'no-branch',
+        title: 'noBranch.title',
         loadComponent: () => import('./pages/no-branch/no-branch').then((c) => c.NoBranch),
       },
       {
         path: 'unavailable',
+        title: 'unavailable.title',
         loadComponent: () => import('./pages/unavailable/unavailable').then((c) => c.Unavailable),
       },
       {
         path: 'forbidden',
+        title: 'forbidden.title',
         loadComponent: () => import('./pages/forbidden/forbidden').then((c) => c.Forbidden),
       },
       {
@@ -140,6 +143,7 @@ export const routes: Routes = [
       },
       {
         path: '**',
+        title: 'notFound.title',
         loadComponent: () => import('./pages/not-found/not-found').then((c) => c.NotFound),
       },
     ],

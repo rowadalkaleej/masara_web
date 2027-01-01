@@ -83,6 +83,21 @@ describe('the family of a student', () => {
     expect(shown.querySelector('app-load-failed')).toBeNull();
   });
 
+  it('names the guardian in the buttons for that one, so that two can be told apart', async () => {
+    const { card, guardians, settle } = await open();
+    guardians().flush([khalid, { ...khalid, userId: 'g2', parent: { fullName: 'هدى' } }]);
+    await settle();
+    const names = [...card('students.tabs.guardians').querySelectorAll('li button')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
+    expect(names).toEqual([
+      'students.guardians.edit · خالد',
+      'common.remove · خالد',
+      'students.guardians.edit · هدى',
+      'common.remove · هدى',
+    ]);
+  });
+
   it('sends the issue and the expiry date of the ID of a guardian who is added', async () => {
     const { card, guardians, http, settle } = await open();
     guardians().flush([khalid]);
@@ -105,7 +120,7 @@ describe('the family of a student', () => {
       page.guardians().flush([editable(1)]);
       await page.settle();
       const button = (name: string) =>
-        page.el.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+        page.el.querySelector<HTMLButtonElement>(`button[aria-label^="${name}"]`)!;
       const dialog = () => document.querySelector('app-guardian-dialog');
       const submit = async () => {
         dialog()!
@@ -166,7 +181,7 @@ describe('the family of a student', () => {
     guardians().flush([editable(1)]);
     await settle();
     const edit = el.querySelector<HTMLButtonElement>(
-      'button[aria-label="students.guardians.edit"]',
+      'button[aria-label^="students.guardians.edit"]',
     )!;
     const dialog = () => document.querySelector('app-guardian-dialog');
     const submit = async () => {
@@ -201,7 +216,7 @@ describe('the family of a student', () => {
   });
 
   describe('after a guardian was removed', () => {
-    const REMOVE = 'button[aria-label="common.remove"]';
+    const REMOVE = 'button[aria-label^="common.remove"]';
     const guardian = (userId: string) => ({ ...khalid, userId });
 
     /** The guardians g1, g2 and g3, of whom this one was removed with the keyboard. The list is not read again yet. */

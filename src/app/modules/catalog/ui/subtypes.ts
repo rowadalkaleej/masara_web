@@ -163,10 +163,11 @@ export function errorRow(path: string | undefined): number | null {
     input {
       inline-size: 100%;
       box-sizing: border-box;
-      padding: 8px;
+      padding: 4px 8px;
       border: 1px solid var(--color-border-strong);
       border-radius: 4px;
       font: inherit;
+      line-height: calc(1.5em + 8px);
     }
     .invalid input {
       border-color: var(--color-danger);

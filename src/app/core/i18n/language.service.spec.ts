@@ -31,4 +31,12 @@ describe('LanguageService', () => {
     expect(document.documentElement.dir).toBe('ltr');
     expect(localStorage.getItem('masara.lang')).toBe('en');
   });
+
+  it('knows the language that it changes to', async () => {
+    await service.use('en');
+    expect(service.other()).toBe('ar');
+    await service.toggle();
+    expect(service.code()).toBe('ar');
+    expect(service.other()).toBe('en');
+  });
 });

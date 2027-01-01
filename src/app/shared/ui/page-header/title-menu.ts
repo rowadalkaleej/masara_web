@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   inject,
   input,
@@ -70,7 +72,7 @@ export type MenuAction = BarAction | SubmenuAction;
       type="button"
       [matMenuTriggerFor]="menu"
       (menuOpened)="open.set(true)"
-      (menuClosed)="open.set(false)"
+      (menuClosed)="closed()"
     >
       {{ labelKey() | transloco }}
       <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
@@ -138,9 +140,11 @@ export class TitleMenu {
   readonly isOpen = this.open.asReadonly();
   private readonly trigger = viewChild.required(MatMenuTrigger);
   private readonly menu = viewChild.required(MatMenu);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   constructor() {
-    const document = inject(DOCUMENT);
+    const { document } = this;
     // The one that had the focus in the open menu can go away.
     afterRenderEffect(() => {
       this.actions();
@@ -152,6 +156,21 @@ export class TitleMenu {
   /** Its button gets the focus. */
   focus(): void {
     this.trigger().focus();
+  }
+
+  /**
+   * A menu that is closed before it was drawn still gives the focus to its first entry, which then goes away with it. The button
+   * gets it back.
+   */
+  protected closed(): void {
+    this.open.set(false);
+    afterNextRender(
+      () => {
+        const panel = this.document.getElementById(this.menu().panelId);
+        if (panel?.contains(this.document.activeElement)) this.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The menu closes first and gives the focus back to its button, where it returns to after a dialog. */

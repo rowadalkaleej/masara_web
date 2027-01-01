@@ -9,7 +9,9 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
@@ -155,7 +157,7 @@ test('a Supervisor adds services from the ticklist, changes a provider and names
   await expect(note(/^Medications/, theirs)).toContainText(MEDICATION);
   await expect(theirs.getByRole('button', { name: 'Add services' })).toHaveCount(0);
   await theirs.getByRole('button', { name: 'Suggest a support service' }).click();
-  const suggesting = theirs.getByRole('dialog');
+  const suggesting = await openedDialog(theirs);
   await suggesting
     .locator('.offered')
     .filter({ hasText: social.nameEn })
@@ -164,7 +166,7 @@ test('a Supervisor adds services from the ticklist, changes a provider and names
   await suggesting.getByRole('button', { name: 'Fill them in' }).click();
   await suggesting.locator('#goal-new').fill('Joins in play');
   await suggesting.locator('#activities-new').fill('A meeting every week');
-  await suggesting.locator('#staff-new').fill(teacherName);
+  await searchIn(suggesting.locator('#staff-new'), teacherName);
   await theirs.getByRole('option', { name: teacherName }).click();
   await expectNoViolations(theirs, 'form of a suggested support service');
   await suggesting.getByRole('button', { name: 'Send to the Supervisors' }).click();

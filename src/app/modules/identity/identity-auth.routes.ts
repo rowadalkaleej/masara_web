@@ -12,26 +12,26 @@ export const identityAuthRoutes: Routes = [
       {
         path: 'sign-in',
         canActivate: [guestGuard],
-        title: 'Masara',
+        title: 'identity.signIn.title',
         loadComponent: () => import('./feature-auth/sign-in/sign-in').then((c) => c.SignIn),
       },
       {
         path: 'forgot-password',
         canActivate: [guestGuard],
-        title: 'Masara',
+        title: 'identity.forgot.title',
         loadComponent: () => import('./feature-auth/forgot-password').then((c) => c.ForgotPassword),
       },
       {
         // Signed in or not: staff who are guardians come here too.
         path: 'guardian-portal-closed',
-        title: 'Masara',
+        title: 'identity.guardianPortalClosed.title',
         loadComponent: () =>
           import('./feature-auth/guardian-portal-closed').then((c) => c.GuardianPortalClosed),
       },
       {
         // The emailed link (invitation or reset); open whether or not someone is signed in here.
         path: 'reset-password',
-        title: 'Masara',
+        title: 'identity.reset.title',
         loadComponent: () => import('./feature-auth/reset-password').then((c) => c.ResetPassword),
       },
     ],

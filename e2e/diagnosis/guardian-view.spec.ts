@@ -9,6 +9,8 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
+  searchIn,
   signIn,
   switchBranch,
   test,
@@ -56,7 +58,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   const theirPath = `${childPath}/diagnosis/${diagnosisPath.split('/').at(-1)}`;
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
@@ -116,7 +118,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await item(specialist, rating.nameEn).getByRole('radio', { name: '4', exact: true }).check();
   await item(specialist, quantity.nameEn).getByRole('spinbutton').fill('20');
   await specialist.getByRole('button', { name: 'Sign', exact: true }).click();
-  dialog = specialist.getByRole('dialog');
+  dialog = await openedDialog(specialist);
   await expect(dialog.locator('.weak-point')).toHaveCount(1);
   await dialog.getByRole('radio', { name: 'Add to IEP' }).check();
   await dialog.getByLabel('Priority').fill('1');
@@ -124,7 +126,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await expect(specialist.getByText('Signed by')).toBeVisible();
 
   await page.goto(`${diagnosisPath}/review`);
-  await page.locator('#approval-category').fill(category.nameEn);
+  await searchIn(page.locator('#approval-category'), category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await page.getByRole('radio', { name: 'Eligible', exact: true }).check();
   await page.getByRole('button', { name: 'Approve the educational diagnosis' }).click();

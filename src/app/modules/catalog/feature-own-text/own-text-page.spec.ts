@@ -118,6 +118,18 @@ describe('OwnTextPage', () => {
     ]);
   });
 
+  it.each(['addAsIs', 'editAndAdd'] as const)(
+    'names the skill item in the title of the dialog: %s',
+    async (decision) => {
+      const page = await open();
+      await page.decide(decision);
+      const title = page.dialog().querySelector('[mat-dialog-title]')!;
+      expect(title.textContent.replace(/\s+/g, ' ').trim()).toBe(
+        `catalog.ownText.${decision} · رواية القصص`,
+      );
+    },
+  );
+
   it('adds a text as it is under the goal that was picked, and takes it off the list', async () => {
     const page = await open();
     await page.decide('addAsIs');

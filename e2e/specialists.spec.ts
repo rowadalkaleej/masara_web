@@ -3,7 +3,9 @@ import {
   ApiAs,
   expect,
   expectNoViolations,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
@@ -32,10 +34,10 @@ test('a specialist without a specialization is given one, and it can be taken aw
   await expectNoViolations(page, 'specialists list');
 
   await row.getByRole('button', { name: `Edit the specializations of ${name}` }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await expect(dialog).toContainText(name);
   await expectNoViolations(page, 'specializations form', 'app-specialist-dialog');
-  await dialog.locator('#specialist-specializations').fill(held.nameEn);
+  await searchIn(dialog.locator('#specialist-specializations'), held.nameEn);
   await page.getByRole('option').filter({ hasText: held.nameEn }).first().click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Specializations saved.')).toBeVisible();

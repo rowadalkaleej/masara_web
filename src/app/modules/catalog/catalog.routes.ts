@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { moduleTexts, permissionGuard } from '@core';
+import { moduleTexts, permissionGuard, titleOf } from '@core';
 import {
   AuditReferences,
   definitionRoutes,
@@ -83,11 +83,15 @@ export const catalogRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'catalog.title',
         loadComponent: () => import('./feature-start/catalog-start').then((c) => c.CatalogStart),
       },
       // Before the screens of the checklists, where "load" would be read as an id.
-      ...['checklists/load', 'checklists/:id/load'].map((path) => ({
-        path,
+      ...[
+        { path: 'checklists/load', title: 'catalog.checklists.load.title' },
+        { path: 'checklists/:id/load', title: 'catalog.checklists.load.titleVersion' },
+      ].map((page) => ({
+        ...page,
         canMatch: [permissionGuard(P.specialEducationManage)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
@@ -99,12 +103,14 @@ export const catalogRoutes: Routes = [
       })),
       {
         path: 'checklists/:id/versions/:number',
+        title: titleOf('catalog.checklists.versionLabel', 'catalog.checklists.singular'),
         loadComponent: () =>
           import('./feature-checklists/checklist-version-page').then((c) => c.ChecklistVersionPage),
       },
       {
         path: 'rating-meanings',
         canDeactivate: [unsavedChangesGuard],
+        title: 'catalog.ratingMeanings.title',
         loadComponent: () =>
           import('./feature-rating-meanings/rating-meanings-page').then(
             (c) => c.RatingMeaningsPage,
@@ -114,11 +120,13 @@ export const catalogRoutes: Routes = [
       { path: 'rating-meanings/:id', redirectTo: 'rating-meanings' },
       {
         path: 'standard-set',
+        title: 'catalog.standardSet.title',
         loadComponent: () =>
           import('./feature-standard-set/standard-set-page').then((c) => c.StandardSetPage),
       },
       {
         path: 'gaps',
+        title: 'catalog.gaps.title',
         loadComponent: () =>
           import('./feature-catalog-gaps/catalog-gaps-page').then((c) => c.CatalogGapsPage),
       },
@@ -126,12 +134,14 @@ export const catalogRoutes: Routes = [
         path: 'own-text',
         canMatch: [permissionGuard(P.specialEducationManage)],
         canDeactivate: [unsavedChangesGuard],
+        title: 'catalog.ownText.title',
         loadComponent: () => import('./feature-own-text/own-text-page').then((c) => c.OwnTextPage),
       },
       {
         path: 'branch-services',
         canMatch: [permissionGuard(P.branchServicesView)],
         canDeactivate: [unsavedChangesGuard],
+        title: 'catalog.branchServices.title',
         loadComponent: () =>
           import('./feature-branch-services/branch-services-page').then(
             (c) => c.BranchServicesPage,
@@ -140,6 +150,7 @@ export const catalogRoutes: Routes = [
       {
         path: 'history',
         canMatch: [permissionGuard(P.auditView)],
+        title: 'definitions.history.title',
         loadComponent: loadModuleHistory,
         data: {
           module: 'catalog',

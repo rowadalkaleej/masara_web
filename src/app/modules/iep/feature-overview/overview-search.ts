@@ -71,14 +71,14 @@ import { OverviewRowItem } from './overview-row';
     input {
       flex: 1;
       min-inline-size: 0;
-      block-size: 40px;
-      padding-inline: 12px;
+      padding: 0 12px;
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-sm);
       background: var(--color-surface);
       color: var(--color-text);
       font: inherit;
       font-size: 16px;
+      line-height: 38px;
     }
     p {
       margin: 12px 0 0;

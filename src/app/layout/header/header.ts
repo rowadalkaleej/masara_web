@@ -56,6 +56,7 @@ import { PortalSwitcher } from './portal-switcher';
           matButton
           type="button"
           class="lang"
+          [attr.lang]="language.other()"
           [attr.aria-label]="'layout.switchLanguage' | transloco"
           (click)="language.toggle()"
         >
@@ -103,6 +104,8 @@ import { PortalSwitcher } from './portal-switcher';
   `,
   styles: `
     .top {
+      /* What of a button can be touched goes past the edge of a phone: see .skip. */
+      overflow-x: clip;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -231,9 +234,10 @@ import { PortalSwitcher } from './portal-switcher';
         margin-inline: 0;
       }
     }
+    /* Above the page, not beside it: there it makes the page wider in Firefox on a phone. */
     .skip {
       position: absolute;
-      inset-inline-start: -9999px;
+      inset-block-start: -9999px;
     }
     .skip:focus {
       position: static;

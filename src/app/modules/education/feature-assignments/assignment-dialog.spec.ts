@@ -76,4 +76,12 @@ describe('the dialog of an assignment', () => {
     await settle();
     expect(dialog()).toBeNull();
   });
+
+  it('says in its title whose assignment it is', async () => {
+    TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: { ...data, teacher: 'Noura' } });
+    const fixture = TestBed.createComponent(AssignmentDialog);
+    await fixture.whenStable();
+    const title = (fixture.nativeElement as HTMLElement).querySelector('[mat-dialog-title]')!;
+    expect(title.textContent.replace(/\s+/g, ' ').trim()).toBe('Reading · Noura');
+  });
 });

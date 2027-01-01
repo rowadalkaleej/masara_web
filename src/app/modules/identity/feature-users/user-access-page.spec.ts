@@ -210,6 +210,10 @@ describe('UserAccessPage', () => {
 
   it('gives the focus of a removed role to the next one, and after the last one to the title of "Add"', async () => {
     const { http, el, settle, press, withdraw } = await open(undefined, [waiting]);
+    const names = [...el.querySelectorAll('.assignments button')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
+    expect(names).toEqual(['identity.access.remove · supervisor']);
     const remove = el.querySelector<HTMLButtonElement>('.assignments button')!;
     remove.focus();
     remove.click();

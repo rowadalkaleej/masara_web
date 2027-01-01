@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { guardianOf, overflow, signInAsGuardian } from '../diagnosis/guardian-support';
-import { dayFromNow, expect, expectNoViolations, run, test } from '../support';
+import { dayFromNow, expect, expectNoViolations, openedDialog, run, test } from '../support';
 import {
   activate,
   sessionPaths,
@@ -18,11 +18,13 @@ const NOTE = `He was tired ${run}`;
 const UPDATED = `Even better than we thought ${run}`;
 const REASON = `Results of another student ${run}`;
 
-/** How many sheets the page takes on paper. Only headless Chromium makes a PDF. */
-async function pagesOf(page: Page): Promise<number> {
+/** Expects so many sheets on paper. Only headless Chromium makes a PDF to count them in, so another browser skips this. */
+async function expectSheets(page: Page, count: number): Promise<void> {
+  if (page.context().browser()?.browserType().name() !== 'chromium') return;
   await page.evaluate(() => document.fonts.ready);
   const pdf = await page.pdf({ preferCSSPageSize: true });
-  return pdf.toString('latin1').match(/\/Type\s*\/Page(?![a-z])/g)?.length ?? 0;
+  const sheets = pdf.toString('latin1').match(/\/Type\s*\/Page(?![a-z])/g)?.length ?? 0;
+  expect(sheets).toBe(count);
 }
 
 const button = (page: Page, name: string | RegExp) =>
@@ -235,7 +237,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
     await expect(sheet.getByRole('button')).toHaveCount(0);
     expect(await overflow(guardian)).toBe(0);
     await expectNoViolations(guardian, 'report laid out for paper');
-    expect(await pagesOf(guardian)).toBe(1);
+    await expectSheets(guardian, 1);
 
     const answer = '**/api/v1/iep/my-children/*/reports/*';
     const withMore = (skills: number, message: string) =>
@@ -250,14 +252,14 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
     await withMore(25, 'يتقدّم في المهارات خطوة بعد خطوة. '.repeat(40));
     await guardian.reload();
     await expect(sheet.locator('tbody tr')).toHaveCount(25);
-    expect(await pagesOf(guardian)).toBe(1);
+    await expectSheets(guardian, 1);
 
     // What cannot fit goes on to a second page.
     await guardian.unroute(answer);
     await withMore(45, 'يتقدّم في المهارات خطوة بعد خطوة. '.repeat(55));
     await guardian.reload();
     await expect(sheet.locator('tbody tr')).toHaveCount(45);
-    expect(await pagesOf(guardian)).toBe(2);
+    await expectSheets(guardian, 2);
     await guardian.unroute(answer);
   });
 
@@ -303,7 +305,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
   await test.step('a Supervisor withdraws it, and for the guardian it is gone', async () => {
     await page.reload();
     await button(page, 'Withdraw').click();
-    const dialog = page.getByRole('dialog');
+    const dialog = await openedDialog(page);
     await expect(dialog).toContainText('The guardians can no longer read this report');
     const send = dialog.getByRole('button', { name: 'Withdraw the report' });
     await send.click();

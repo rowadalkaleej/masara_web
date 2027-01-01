@@ -5,6 +5,7 @@ import {
   expectNoViolations,
   fillDate,
   openYear,
+  openedDialog,
   run,
   test,
 } from '../support';
@@ -95,6 +96,7 @@ test('a Supervisor prepares the next IEP from the Active one, chooses which obje
 
   // Without the confirmation there is no activation.
   await plan.locator('app-activation-card').getByRole('button', { name: 'Activate' }).click();
+  await openedDialog(page);
   const dialog = page.locator('app-activate-dialog');
   const confirm = dialog.getByRole('button', { name: 'Activate the IEP' });
   await expect(dialog).toContainText('The active IEP is completed at the same moment');
@@ -143,6 +145,7 @@ test('a Supervisor reopens an IEP that was completed by mistake, with a reason a
 
   await page.goto(`/iep/ieps/${iepId}`);
   await page.getByRole('button', { name: 'Reopen this IEP' }).click();
+  await openedDialog(page);
   const dialog = page.locator('app-reopen-dialog');
   await expect(dialog).toContainText('stays rejected');
   const send = dialog.getByRole('button', { name: 'Reopen', exact: true });
@@ -180,6 +183,7 @@ test('a Supervisor deletes a Draft with a reason, and has a new one made from th
 
   await page.goto(`/iep/ieps/${iepId}`);
   await fromMenu(page, 'End or delete this draft', 'Delete this draft');
+  await openedDialog(page);
   const dialog = page.locator('app-delete-dialog');
   await expect(dialog).toContainText('made by mistake');
   await expect(dialog).toContainText("nothing about the student's health");

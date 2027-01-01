@@ -82,6 +82,8 @@ export interface AssignmentDialogData {
     startTermId: string | null;
   };
   assignment?: TeachingAssignmentItem;
+  /** Edit: whose assignment it is. */
+  teacher?: string;
   title: string;
 }
 
@@ -107,7 +109,12 @@ export interface AssignmentDialogData {
     WaitsDirective,
   ],
   template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
+    <h2 mat-dialog-title>
+      {{ data.title }}
+      @if (data.teacher) {
+        · <bdi>{{ data.teacher }}</bdi>
+      }
+    </h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-dialog-content>
         @if (error(); as e) {
@@ -129,10 +136,6 @@ export interface AssignmentDialogData {
               emptyKey="education.assignments.noTeachers"
             />
           </app-form-field>
-        } @else {
-          <p>
-            <strong>{{ data.assignment.teacherName }}</strong>
-          </p>
         }
         <app-form-field
           [label]="'education.assignments.role' | transloco"
@@ -771,6 +774,7 @@ export class TeachingAssignmentsPage {
           academicYearId: yearId,
           terms: this.yearTerms.value() ?? [],
           title: this.transloco.translate('education.assignments.edit'),
+          teacher: this.personName(t),
           assignment,
         },
         maxWidth: 'calc(100vw - 32px)',

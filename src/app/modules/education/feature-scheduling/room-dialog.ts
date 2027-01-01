@@ -51,6 +51,9 @@ export type RoomDialogResult = RoomItem | 'activated';
         (data.room ? 'education.scheduling.rooms.rename' : 'education.scheduling.rooms.add')
           | transloco
       }}
+      @if (data.room; as room) {
+        · <bdi>{{ room.name }}</bdi>
+      }
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>

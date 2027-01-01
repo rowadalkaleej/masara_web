@@ -9,7 +9,9 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   test,
@@ -48,7 +50,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await expect(reviewLink).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = page.getByRole('dialog');
+  let dialog = await openedDialog(page);
   await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
@@ -111,7 +113,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
 
   await rows.nth(0).getByRole('radio', { name: 'Add to IEP' }).check();
   await rows.nth(2).getByRole('radio', { name: 'No action' }).check();
-  await page.locator('#approval-category').fill(category.nameEn);
+  await searchIn(page.locator('#approval-category'), category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await choose(page.locator('#approval-degree'), 'Moderate');
   await page.locator('#approval-recommendations').fill('Small groups');

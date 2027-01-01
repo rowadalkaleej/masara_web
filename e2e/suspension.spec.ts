@@ -8,6 +8,7 @@ import {
   expect,
   expectNoViolations,
   openMore,
+  openedDialog,
   signIn,
   switchBranch,
   test,
@@ -27,7 +28,7 @@ test('a student is suspended, the guardian is told only that the access is pause
 
   await page.goto(`/students/${id}`);
   await chooseMore(page, 'Suspend');
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.locator('#suspension-reason').fill('Waiting for the family');
   await expectNoViolations(page, 'suspend a student');
   await dialog.getByRole('button', { name: 'Suspend', exact: true }).click();
@@ -69,7 +70,7 @@ test('a Branch Manager suspends a student of that branch while working in anothe
   await page.goto(`/students/${id}`);
   await expect(page.getByRole('tab', { name: 'Relations' })).toBeVisible();
   await chooseMore(page, 'Suspend');
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   await dialog.locator('#suspension-reason').fill('Waiting for the family');
   await dialog.getByRole('button', { name: 'Suspend', exact: true }).click();
   await expect(dialog).toHaveCount(0);

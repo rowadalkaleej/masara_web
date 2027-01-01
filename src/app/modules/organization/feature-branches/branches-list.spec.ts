@@ -53,7 +53,7 @@ describe('BranchesList', () => {
     list.flush({ items: [riyadh], page: 1, pageSize: 20, totalCount: 1 });
     await fixture.whenStable();
     const menu = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-      'button[aria-label="common.actions"]',
+      'button[aria-label="common.actions · الرياض"]',
     )!;
     menu.focus();
     menu.click();
@@ -64,6 +64,6 @@ describe('BranchesList', () => {
       .find((b) => b.textContent.includes('common.cancel'))!
       .click();
     await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
-    expect(expectFocusOn('common.actions')).toBe(menu);
+    expect(expectFocusOn('common.actions · الرياض')).toBe(menu);
   });
 });

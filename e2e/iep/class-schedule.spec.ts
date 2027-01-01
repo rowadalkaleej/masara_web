@@ -8,7 +8,9 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   test,
 } from '../support';
@@ -292,8 +294,9 @@ test('a Supervisor plans a week, orders the day of a teacher and approves it, an
   const waiting = hessa.locator('app-rescheduling-card li').filter({ hasText: `${ABOUT} ${run}` });
   await expect(waiting).toHaveCount(0);
   await hessa.getByRole('button', { name: 'Absence or day off' }).click();
+  await openedDialog(hessa);
   await dialog.getByRole('radio', { name: 'A teacher or specialist (absence)' }).check();
-  await dialog.getByRole('combobox', { name: 'Teacher or specialist' }).fill(MOHAMED_NAME);
+  await searchIn(dialog.getByRole('combobox', { name: 'Teacher or specialist' }), MOHAMED_NAME);
   await hessa.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();
   await dialog.getByLabel('First day').fill(another);
   await expectNoViolations(hessa, 'an absence from the Class Schedule');

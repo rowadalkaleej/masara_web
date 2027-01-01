@@ -153,6 +153,43 @@ describe('HomeQueue', () => {
       expect(lines[1].textContent).toContain('Say how many');
     });
 
+    it('has a heading and a list for each group, whose rows have their parts apart for a screen reader', async () => {
+      const el = await open(data);
+      const text = (e: Element) => e.textContent.replace(/\s+/g, ' ').trim();
+      const groups = [...el.querySelectorAll('[role=list]')];
+      // A text beside another in the same block is read as one word with it.
+      expect(groups.map((g) => text(g.previousElementSibling!))).toEqual([
+        'home.groups.today',
+        'home.groups.later',
+      ]);
+      expect(groups.map((g) => g.previousElementSibling!.tagName)).toEqual(['H3', 'H3']);
+      const rows = groups.map((g) => [...g.querySelectorAll('app-task-row[role=listitem]')]);
+      expect(rows.map((r) => r.length)).toEqual([2, 1]);
+      expect([...rows[0][0].querySelectorAll('p')].map(text)).toEqual([
+        'home.tasks.returnedSection · النطق',
+        'طالب',
+        'Add the hearing level',
+        'home.groups.now',
+      ]);
+    });
+
+    it('has each number and each student with their parts apart for a screen reader', async () => {
+      const el = await open({
+        ...data,
+        students: { ...data.students!, myStudents: 12 },
+        myStudents: [
+          { ...student, gradeNameAr: 'الأول', gradeNameEn: 'First' },
+        ] as unknown as HomeData['myStudents'],
+      });
+      const parts = (selector: string) =>
+        [...el.querySelector(selector)!.querySelectorAll('p')].map((e) =>
+          e.textContent.replace(/\s+/g, ' ').trim(),
+        );
+      expect(parts('.mini')).toEqual(['home.numbers.myStudents', '12']);
+      expect(parts('.care-team a')).toEqual(['طالب', 'RA-1']);
+      expect(parts('.people:not(.care-team) a')).toEqual(['طالب', 'RA-1 · الأول']);
+    });
+
     it('has the students whose care team they are on, and a link to all of them', async () => {
       const el = await open(data);
       const links = [...el.querySelectorAll('.care-team a')];

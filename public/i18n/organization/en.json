@@ -46,6 +46,7 @@
   },
   "branches": {
     "title": "Branches",
+    "singular": "Branch",
     "subtitle": "The schools of the group, their details and status.",
     "create": "New branch",
     "createTitle": "New branch",

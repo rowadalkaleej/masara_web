@@ -1,6 +1,16 @@
 import { Page } from '@playwright/test';
 import { faults } from './design-faults';
-import { HESSA, MOHAMED_NAME, expect, fillDate, run, signIn, test } from './support';
+import {
+  HESSA,
+  MOHAMED_NAME,
+  expect,
+  fillDate,
+  openedDialog,
+  run,
+  searchIn,
+  signIn,
+  test,
+} from './support';
 
 // Branch scheduling settings (masara_docs#150), as the Supervisor of Riyadh. Mohamed is a specialist there.
 
@@ -121,6 +131,7 @@ for (const language of ['en', 'ar'] as const) {
       const dialog = page.getByRole('dialog');
       const add = async () => {
         await card.getByRole('button', { name: t.addRoom }).click();
+        await openedDialog(page);
         await dialog.getByRole('textbox', { name: t.roomName }).fill(room);
         await dialog.getByRole('button', { name: t.save, exact: true }).click();
       };
@@ -156,8 +167,9 @@ for (const language of ['en', 'ar'] as const) {
       const dialog = page.getByRole('dialog');
       const add = async () => {
         await page.getByRole('button', { name: t.addTimeOff }).click();
+        await openedDialog(page);
         await dialog.getByRole('radio', { name: t.onePerson }).check();
-        await dialog.getByRole('combobox', { name: t.person }).fill(MOHAMED_NAME);
+        await searchIn(dialog.getByRole('combobox', { name: t.person }), MOHAMED_NAME);
         await page.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();
         await fillDate(dialog.getByLabel(t.firstDay), day);
         await dialog.getByRole('button', { name: t.save, exact: true }).click();

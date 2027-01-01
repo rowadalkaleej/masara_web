@@ -9,6 +9,7 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -111,7 +112,7 @@ test('a care team member picks among several linked objectives, narrowed by age,
   // Nothing in the catalog fits, so he writes one for a domain.
   const words = `Greets a friend ${run}`;
   await theirs.getByRole('button', { name: 'Write a goal or an objective in own words' }).click();
-  dialog = theirs.getByRole('dialog');
+  dialog = await openedDialog(theirs);
   await choose(dialog.locator('#own-domain'), domain.nameEn, { exact: true });
   await dialog.locator('#performance-en-new').fill(words);
   await dialog.locator('#condition-en-new').fill('In the morning');

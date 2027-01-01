@@ -258,7 +258,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
             </div>
           </section>
           @if (s.canFill) {
-            <div class="bar">
+            <div class="bar in-reach">
               @for (e of formErrors(); track e) {
                 <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
               }

@@ -86,6 +86,7 @@ describe('the dialog of a guardian', () => {
     };
     return {
       ...{ http, settle, saved, answer },
+      title: () => words(document.querySelector('[mat-dialog-title]')!),
       retry: (id: string) =>
         field(id)
           .closest('app-form-field')!
@@ -115,6 +116,11 @@ describe('the dialog of a guardian', () => {
       },
     };
   }
+
+  it('says in its title whom it is about', async () => {
+    const { title } = await open({ nationalityId: null, educationLevelId: null });
+    expect(title()).toBe('students.guardians.edit · Khalid');
+  });
 
   it('keeps an inactive nationality and education level, and offers no other inactive one', async () => {
     const { http, settle, saved, shows, optionsOf, submit } = await open({

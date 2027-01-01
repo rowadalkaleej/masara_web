@@ -148,7 +148,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
                 type="button"
                 #rowMenu="matMenuTrigger"
                 [matMenuTriggerFor]="menu"
-                [attr.aria-label]="'common.actions' | transloco"
+                [attr.aria-label]="('common.actions' | transloco) + ' · ' + (row | localName)"
               >
                 <mat-icon svgIcon="more_vert" />
               </button>

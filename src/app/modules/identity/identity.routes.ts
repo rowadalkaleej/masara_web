@@ -31,6 +31,7 @@ export const identityRoutes: Routes = [
             inject(BranchContextService).holdsRole(['branch_manager']) ||
             inject(Router).parseUrl(FORBIDDEN_PATH),
         ],
+        title: 'identity.appointments.title',
         loadComponent: () =>
           import('./feature-appointments/waiting-appointments').then((c) => c.WaitingAppointments),
       },
@@ -40,22 +41,26 @@ export const identityRoutes: Routes = [
         children: [
           {
             path: '',
+            title: 'identity.users.title',
             loadComponent: () => import('./feature-users/users-list').then((c) => c.UsersList),
           },
           {
             path: 'new',
             canMatch: [permissionGuard(P.usersCreate)],
+            title: 'identity.users.createTitle',
             loadComponent: () => import('./feature-users/user-create').then((c) => c.UserCreate),
           },
           {
             // Without `identity.users.view` the API refuses the user's details: only their access is shown.
             path: ':userId',
             canMatch: [() => !inject(AuthService).hasPermission(P.usersView)],
+            title: 'identity.access.title',
             loadComponent: () =>
               import('./feature-users/user-access-page').then((c) => c.UserAccessPage),
           },
           {
             path: ':userId',
+            title: 'identity.users.singular',
             loadComponent: () =>
               import('./feature-users/user-details').then((c) => c.UserDetailsPage),
           },
@@ -67,21 +72,25 @@ export const identityRoutes: Routes = [
         children: [
           {
             path: '',
+            title: 'identity.roles.title',
             loadComponent: () => import('./feature-roles/roles-list').then((c) => c.RolesList),
           },
           {
             path: 'new',
             canMatch: [permissionGuard(P.rolesManage)],
+            title: 'identity.roles.createTitle',
             loadComponent: () => import('./feature-roles/role-form').then((c) => c.RoleForm),
           },
           {
             path: ':roleId/edit',
             canMatch: [permissionGuard(P.rolesManage)],
+            title: 'identity.roles.editTitle',
             loadComponent: () => import('./feature-roles/role-form').then((c) => c.RoleForm),
           },
           {
             path: ':roleId',
             canDeactivate: [unsavedChangesGuard],
+            title: 'identity.roles.singular',
             loadComponent: () =>
               import('./feature-roles/role-details').then((c) => c.RoleDetailsPage),
           },
@@ -90,6 +99,7 @@ export const identityRoutes: Routes = [
       {
         path: 'security-activity',
         canMatch: [permissionGuard(P.securityEventsView)],
+        title: 'identity.events.title',
         loadComponent: () =>
           import('./feature-security/security-activity').then((c) => c.SecurityActivity),
       },

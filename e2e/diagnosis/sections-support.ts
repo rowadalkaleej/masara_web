@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { ApiAs, code, expect, run } from '../support';
+import { ApiAs, code, expect, openedDialog, run } from '../support';
 
 /** What the specs of the diagnosis sections and of their approval start from. */
 
@@ -57,7 +57,7 @@ export async function inStandardSet(head: ApiAs, id: string): Promise<void> {
 export async function startDiagnosis(supervisor: Page, specialist: Page, studentId: string) {
   await specialist.goto(`/students/${studentId}`);
   await specialist.getByRole('button', { name: 'Refer', exact: true }).click();
-  const dialog = specialist.getByRole('dialog');
+  const dialog = await openedDialog(specialist);
   await dialog.locator('#referral-report').fill(`Observed in class ${run}`);
   await dialog.getByRole('button', { name: 'Send referral' }).click();
   await expect(specialist).toHaveURL(/\/diagnosis\/referrals\/[^/]+$/);

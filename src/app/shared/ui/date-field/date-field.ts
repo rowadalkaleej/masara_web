@@ -40,7 +40,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { of, switchMap } from 'rxjs';
+import { filter, fromEvent, mergeWith, of, switchMap, take, takeUntil } from 'rxjs';
 import { controlErrorKey } from '../../forms/control-error-key';
 import { HijriPipe } from '../../pipes/hijri';
 import { FormField } from '../form-field/form-field';
@@ -98,9 +98,15 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
         [aria-describedby]="describedBy()"
         (input)="type(text.value)"
         (dateChange)="pick($event.value)"
+        (focus)="isPressed = false"
         (blur)="leave($event)"
       />
-      <mat-datepicker-toggle matSuffix [for]="calendar" (focusout)="leave($event)">
+      <mat-datepicker-toggle
+        matSuffix
+        [for]="calendar"
+        (pointerdown)="press($event)"
+        (focusout)="leave($event)"
+      >
         <mat-icon matDatepickerToggleIcon svgIcon="calendar_month" />
       </mat-datepicker-toggle>
     </mat-form-field>
@@ -109,7 +115,7 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
       <div class="hijri" [id]="inputId() + '-hijri'">{{ day | hijri }}</div>
     }
     @if (ownError(); as e) {
-      <div class="error" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="error" role="alert" [id]="errorId()">{{ e.key | transloco: e.params }}</div>
     }
   `,
   styles: `
@@ -163,6 +169,8 @@ export class DateField
   private readonly picker = viewChild.required<MatDatepickerInput<string>>(MatDatepickerInput);
   private drawn = false;
   protected readonly header = CalendarHeader;
+  /** The button of the calendar. In Safari the text loses the focus to nothing then, because a button does not take it. */
+  protected isPressed = false;
 
   /** What the form last wrote here. What is typed does not come back through it, or it would be rewritten under the cursor. */
   protected readonly written = signal<string | null>(null);
@@ -191,11 +199,9 @@ export class DateField
   protected readonly ownError = computed(() =>
     this.field?.control() ? null : controlErrorKey(this.state().errors),
   );
+  protected readonly errorId = computed(() => `${this.inputId()}-error`);
   protected readonly describedBy = computed(() =>
-    [
-      this.hijriOf() && `${this.inputId()}-hijri`,
-      !this.state().errors && this.field?.hint() && `${this.inputId()}-hint`,
-    ]
+    [this.hijriOf() && `${this.inputId()}-hijri`, this.ownError() && this.errorId()]
       .filter(Boolean)
       .join(' '),
   );
@@ -292,8 +298,29 @@ export class DateField
     if (day && day !== this.control()?.value) this.changed(day);
   }
 
+  /** The press is over when it becomes a click, which opens the calendar. Dragged off the button or as a swipe it opens nothing. */
+  protected press({ currentTarget: toggle }: Event): void {
+    this.isPressed = true;
+    fromEvent<PointerEvent>(document, 'pointerup')
+      .pipe(
+        // A finger stays with the button that it came down on, so the event does not say where it ended.
+        filter(
+          (e) => !(toggle as Element).contains(document.elementFromPoint(e.clientX, e.clientY)),
+        ),
+        mergeWith(fromEvent(document, 'pointercancel')),
+        take(1),
+        takeUntil(fromEvent(document, 'click', { capture: true })),
+        takeUntilDestroyed(this.destroyed),
+      )
+      .subscribe(() => {
+        this.isPressed = false;
+        if (!this.host.nativeElement.contains(document.activeElement)) this.touched();
+      });
+  }
+
   /** Going from the text to its calendar is not leaving the field. */
   protected leave({ relatedTarget }: FocusEvent): void {
+    if (this.isPressed && !relatedTarget) return;
     if (relatedTarget instanceof Node && this.host.nativeElement.contains(relatedTarget)) return;
     this.touched();
   }

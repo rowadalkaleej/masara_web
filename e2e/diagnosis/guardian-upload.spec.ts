@@ -8,7 +8,9 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   test,
 } from '../support';
@@ -117,9 +119,9 @@ test("a guardian's report waits until it is accepted, on a record on file or on 
 
   // The second one goes to a new record.
   await waiting(page).getByRole('button', { name: 'Accept hospital.pdf' }).click();
-  dialog = page.getByRole('dialog');
+  dialog = await openedDialog(page);
   await dialog.getByRole('radio', { name: 'A new medical diagnosis' }).check();
-  await dialog.locator('#medical-diagnosis').fill(added.name);
+  await searchIn(dialog.locator('#medical-diagnosis'), added.name);
   await page.getByRole('option', { name: added.name }).click();
   await expectNoViolations(page, 'accept an upload', 'app-accept-upload-dialog');
   await dialog.getByRole('button', { name: 'Accept' }).click();

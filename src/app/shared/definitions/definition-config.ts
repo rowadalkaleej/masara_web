@@ -1,6 +1,6 @@
 import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
-import { permissionGuard } from '@core';
+import { permissionGuard, titleOf } from '@core';
 import type { Observable } from 'rxjs';
 import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import type { AuditChange } from '../ui/audit-table/audit-table';
@@ -280,14 +280,24 @@ export function definitionRoutes(config: DefinitionScreenConfig): Routes {
         {
           path: '',
           pathMatch: 'full',
+          title: `${config.i18n}.title`,
           ...guardOf(config.pages?.list),
           loadComponent: list,
           data: { config },
         },
-        { path: 'new', ...formRoute },
-        { path: ':id/edit', ...formRoute },
+        {
+          path: 'new',
+          title: titleOf('definitions.form.create', `${config.i18n}.singular`),
+          ...formRoute,
+        },
+        {
+          path: ':id/edit',
+          title: titleOf('definitions.form.edit', `${config.i18n}.singular`),
+          ...formRoute,
+        },
         {
           path: ':id',
+          title: `${config.i18n}.singular`,
           ...guardOf(config.pages?.details),
           loadComponent: details,
           data: { config },

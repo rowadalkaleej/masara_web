@@ -157,4 +157,13 @@ describe('RoomDialog', () => {
       expect(ref.close).not.toHaveBeenCalled();
     });
   });
+
+  it.each([
+    [undefined, 'education.scheduling.rooms.add'],
+    [speech, `education.scheduling.rooms.rename · ${speech.name}`],
+  ])('says in its title which room it renames (%#)', async (room, title) => {
+    const { el } = await open({}, room);
+    const shown = el.querySelector('[mat-dialog-title]')!;
+    expect(shown.textContent.replace(/\s+/g, ' ').trim()).toBe(title);
+  });
 });

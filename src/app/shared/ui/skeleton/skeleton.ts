@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 /**
  * Stands where a list, or the fields of a record or a form, comes when it is read for the first time. A screen reader hears that it
@@ -79,4 +87,21 @@ export class Skeleton {
   protected readonly lines = computed(() =>
     Array.from({ length: this.kind() === 'list' ? 5 : 6 }, (_, i) => i),
   );
+
+  constructor() {
+    const transloco = inject(TranslocoService);
+    const announcer = inject(LiveAnnouncer);
+    let isAnnouncing = false;
+    // A screen reader does not read a status that comes together with its words. An answer that is there at once needs none.
+    const timer = setTimeout(async () => {
+      isAnnouncing = true;
+      await announcer.announce(transloco.translate('common.loading'), 'polite', 3000);
+      isAnnouncing = false;
+    }, 500);
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(timer);
+      // The announcer waits a moment too, and would say it beside what has come meanwhile.
+      if (isAnnouncing) void announcer.announce('');
+    });
+  }
 }

@@ -66,13 +66,15 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
           <app-load-failed class="failed" textKey="home.failed.tasks" (retry)="retry.emit()" />
         }
         @for (g of groups(); track g.key) {
-          <div class="qhd" [class.late]="g.key === 'late'">
+          <h3 class="qhd" [class.late]="g.key === 'late'">
             <mat-icon [svgIcon]="icon(g.key)" aria-hidden="true" />
             {{ 'home.groups.' + g.key | transloco }}
+          </h3>
+          <div role="list">
+            @for (t of g.tasks; track $index) {
+              <app-task-row [task]="t" [primary]="t === first()" />
+            }
           </div>
-          @for (t of g.tasks; track $index) {
-            <app-task-row [task]="t" [primary]="t === first()" />
-          }
         } @empty {
           @if (!failed()) {
             <app-empty-state [title]="'home.empty.tasks' | transloco" />
@@ -114,15 +116,15 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
             @for (s of data().myStudents; track s.id) {
               <a [routerLink]="['/students', s.id]">
                 <mat-icon svgIcon="person" aria-hidden="true" />
-                <span>
-                  <span class="name">{{
-                    lang() === 'ar' ? s.fullNameAr : (s.fullNameEn ?? s.fullNameAr)
-                  }}</span>
-                  <span class="sub"
-                    ><bdi dir="ltr">{{ s.studentNumber }}</bdi> ·
-                    {{ lang() === 'ar' ? s.gradeNameAr : s.gradeNameEn }}</span
-                  >
-                </span>
+                <div>
+                  <p class="name">
+                    {{ lang() === 'ar' ? s.fullNameAr : (s.fullNameEn ?? s.fullNameAr) }}
+                  </p>
+                  <p class="sub">
+                    <bdi dir="ltr">{{ s.studentNumber }}</bdi> ·
+                    {{ lang() === 'ar' ? s.gradeNameAr : s.gradeNameEn }}
+                  </p>
+                </div>
               </a>
             }
           </section>
@@ -136,8 +138,8 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
               }
               @for (n of numbers(); track n.key) {
                 <div class="mini">
-                  <span>{{ n.key | transloco }}</span>
-                  <strong>{{ n.date ? (n.value | appDate) : n.value }}</strong>
+                  <p>{{ n.key | transloco }}</p>
+                  <p class="number">{{ n.date ? (n.value | appDate) : n.value }}</p>
                 </div>
               }
             </section>

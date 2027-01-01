@@ -8,6 +8,18 @@ const student = (average: number) => ({
 });
 
 describe('the previous schools of a student', () => {
+  it('are named in the buttons for them', async () => {
+    const { el } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
+      student: student(80),
+      loading: false,
+    }));
+    const names = [...el.querySelectorAll('td button')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'students.previousSchools.edit · مدرسة النور',
+      'common.remove · مدرسة النور',
+    ]);
+  });
+
   it.each([
     ['students.previousSchools.edit', 'app-previous-school-dialog'],
     ['common.remove', 'app-confirm-dialog'],
@@ -18,7 +30,7 @@ describe('the previous schools of a student', () => {
         student: student(80),
         loading: false,
       }));
-      const button = () => el.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+      const button = () => el.querySelector<HTMLButtonElement>(`button[aria-label^="${name}"]`)!;
       const pressed = button();
       pressed.focus();
       await show({ loading: true });
@@ -36,12 +48,28 @@ describe('the previous schools of a student', () => {
     },
   );
 
+  it.each([
+    ['students.previousSchools.edit', 'students.previousSchools.edit · مدرسة النور'],
+    ['students.previousSchools.add', 'students.previousSchools.add'],
+  ])('has a dialog for %s with the title "%s"', async (name, title) => {
+    const { el, settle } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
+      student: student(80),
+      loading: false,
+    }));
+    [...el.querySelectorAll('button')]
+      .find((b) => (b.getAttribute('aria-label') ?? b.textContent).includes(name))!
+      .click();
+    await settle();
+    const shown = document.querySelector('app-previous-school-dialog [mat-dialog-title]')!;
+    expect(shown.textContent.replace(/\s+/g, ' ').trim()).toBe(title);
+  });
+
   it('keeps the dialog of one open while it is saved, and lets it go when that failed', async () => {
     const { el, http, settle } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
       student: student(80),
       loading: false,
     }));
-    el.querySelector<HTMLElement>('button[aria-label="students.previousSchools.edit"]')!.click();
+    el.querySelector<HTMLElement>('button[aria-label^="students.previousSchools.edit"]')!.click();
     await settle();
     const dialog = () => document.querySelector('app-previous-school-dialog');
     dialog()!
@@ -68,7 +96,7 @@ describe('the previous schools of a student', () => {
       [SP.studentsManage],
       () => ({ student: { id: 's1', previousSchools: all }, loading: false }),
     );
-    const removed = el.querySelectorAll<HTMLButtonElement>('button[aria-label="common.remove"]')[
+    const removed = el.querySelectorAll<HTMLButtonElement>('button[aria-label^="common.remove"]')[
       index
     ];
     removed.focus();

@@ -103,7 +103,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
             />
           </div>
 
-          <div class="bar">
+          <div class="bar in-reach">
             @for (e of formErrors(); track e) {
               <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
             }

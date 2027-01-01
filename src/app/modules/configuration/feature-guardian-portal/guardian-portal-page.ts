@@ -92,7 +92,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
                 rows="3"
                 dir="rtl"
                 lang="ar"
-                aria-describedby="note-public noteAr-hint"
+                aria-describedby="note-public"
               ></textarea>
             </mat-form-field>
           </app-form-field>
@@ -110,7 +110,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
                 rows="3"
                 dir="ltr"
                 lang="en"
-                aria-describedby="note-public noteEn-hint"
+                aria-describedby="note-public"
               ></textarea>
             </mat-form-field>
           </app-form-field>

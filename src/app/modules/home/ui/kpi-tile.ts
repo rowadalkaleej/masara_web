@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 
 /** A number tile of the dashboard: icon, label, the number under it, a one-line hint. `action` marks the tile
- * of work waiting for the user (gold edge, design rules §6). */
+ * of work waiting for the user (gold edge, design rules §6). Its texts are paragraphs: a screen reader reads those of `span`s
+ * beside each other as one word. */
 @Component({
   selector: 'app-kpi-tile',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -11,13 +12,13 @@ import { MatIcon } from '@angular/material/icon';
     <span class="ic" [class.gold]="action()" aria-hidden="true"
       ><mat-icon [svgIcon]="icon()"
     /></span>
-    <span class="text">
-      <span class="label">{{ label() }}</span>
-      <strong class="value">{{ value() }}</strong>
+    <div class="text">
+      <p class="label">{{ label() }}</p>
+      <p class="value">{{ value() }}</p>
       @if (hint()) {
-        <span class="hint">{{ hint() }}</span>
+        <p class="hint">{{ hint() }}</p>
       }
-    </span>
+    </div>
   `,
   styles: `
     :host {
@@ -50,6 +51,9 @@ import { MatIcon } from '@angular/material/icon';
       display: flex;
       flex-direction: column;
       min-inline-size: 0;
+    }
+    p {
+      margin: 0;
     }
     .label {
       font-size: 13px;

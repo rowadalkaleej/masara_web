@@ -170,7 +170,9 @@ import { PersonNamePipe } from '../ui/person-name';
                   data-removes
                   [appWaits]="busy()"
                   (click)="remove(item)"
-                  [attr.aria-label]="'identity.access.remove' | transloco"
+                  [attr.aria-label]="
+                    ('identity.access.remove' | transloco) + ' · ' + roleName(item)
+                  "
                 >
                   <mat-icon svgIcon="close" />
                 </button>

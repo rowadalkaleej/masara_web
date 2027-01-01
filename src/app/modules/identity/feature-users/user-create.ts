@@ -182,7 +182,7 @@ type AssignmentRow = FormGroup<{
                 type="button"
                 data-removes
                 (click)="assignments.removeAt(i)"
-                [attr.aria-label]="'identity.users.removeRole' | transloco"
+                [attr.aria-label]="('identity.users.removeRole' | transloco) + ' ' + (i + 1)"
               >
                 <mat-icon svgIcon="delete" />
               </button>

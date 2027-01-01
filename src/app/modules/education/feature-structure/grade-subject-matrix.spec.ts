@@ -40,8 +40,13 @@ describe('the subjects of the grades', () => {
       await tick();
       return button;
     };
-    return { http, tick, cell, press };
+    return { el, http, tick, cell, press };
   }
+
+  it('keep what Tab reaches from behind the bar that stays at the bottom', async () => {
+    const { el } = await openMatrix();
+    expect(el.querySelector('.bar')!.classList).toContain('in-reach');
+  });
 
   it('give the focus to the first cell when the changes are discarded', async () => {
     const { cell, press } = await openMatrix();

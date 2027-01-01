@@ -12,7 +12,9 @@ import {
   expect,
   newSession,
   openYear,
+  openedDialog,
   run,
+  searchIn,
   signIn,
   switchBranch,
   uniqueEmail,
@@ -87,7 +89,7 @@ export async function approveEligible(
 ) {
   const diagnosisPath = new URL(supervisor.url()).pathname;
   await supervisor.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = supervisor.getByRole('dialog');
+  let dialog = await openedDialog(supervisor);
   await choose(dialog.locator('#section-discipline'), names.discipline);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
@@ -106,7 +108,7 @@ export async function approveEligible(
   await expect(specialist.getByText('Signed by')).toBeVisible();
 
   await supervisor.goto(`${diagnosisPath}/review`);
-  await supervisor.locator('#approval-category').fill(names.category);
+  await searchIn(supervisor.locator('#approval-category'), names.category);
   await supervisor.getByRole('option', { name: names.category }).click();
   await supervisor.getByRole('radio', { name: 'Eligible', exact: true }).check();
   await supervisor.getByRole('button', { name: 'Approve the educational diagnosis' }).click();

@@ -175,6 +175,7 @@
     "range": "{{first}} – {{last}} of {{total}}",
     "rangeEmpty": "0 of 0",
     "rowsPerPage": "Rows per page:",
+    "sort": "Sort",
     "sortBy": "Sort by:",
     "nextPage": "Next page",
     "previousPage": "Previous page",

@@ -79,7 +79,8 @@ const pair = (text: LocalizedText, max: number) => {
   ],
   template: `
     <h2 mat-dialog-title>
-      {{ (data.edit ? 'catalog.ownText.editAndAdd' : 'catalog.ownText.addAsIs') | transloco }}
+      {{ (data.edit ? 'catalog.ownText.editAndAdd' : 'catalog.ownText.addAsIs') | transloco }} ·
+      <bdi>{{ data.item.skillItem | localName }}</bdi>
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>

@@ -165,6 +165,21 @@ describe('DateField', () => {
     expect(host.control.valid).toBe(true);
   });
 
+  it('does not miss a date while its calendar is opened with a mouse, also in Safari, where the button takes no focus', async () => {
+    const open = root().querySelector<HTMLButtonElement>('button[aria-label="Open calendar"]')!;
+    open.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await leave();
+    expect(alerts()).toEqual([]);
+    open.click();
+    await fixture.whenStable();
+    expect(alerts()).toEqual([]);
+
+    // Going on without a date.
+    field().dispatchEvent(new FocusEvent('focus'));
+    await leave();
+    expect(alerts()).toEqual(['This field is required.']);
+  });
+
   it('forgets an unreadable text when the form is set again', async () => {
     await type('soon');
     host.control.reset('');
@@ -229,5 +244,50 @@ describe('DateField', () => {
     expect(field('from').value).toBe('01/03/20');
     await leave('from');
     expect(alerts()).toEqual(['Enter a valid date, like 31/12/2026.']);
+    const described = field('from').getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(described)?.textContent).toBe(
+      'Enter a valid date, like \u206631/12/2026\u2069.',
+    );
+  });
+
+  describe('a press on the button of the calendar', () => {
+    const press = () => {
+      field().focus();
+      root()
+        .querySelector('mat-datepicker-toggle button')!
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      // Safari gives the focus to nothing then.
+      field().blur();
+    };
+    const end = (type: string, at: Element | null) => {
+      document.elementFromPoint = () => at;
+      document.dispatchEvent(new PointerEvent(type));
+    };
+
+    it('is not leaving the field', () => {
+      press();
+      end('pointerup', root().querySelector('mat-datepicker-toggle button'));
+      expect(host.control.touched).toBe(false);
+    });
+
+    it.each([
+      ['ends elsewhere', 'pointerup'],
+      ['turns into a swipe', 'pointercancel'],
+    ])('that %s leaves it', (_, type) => {
+      press();
+      end(type, document.body);
+      expect(host.control.touched).toBe(true);
+    });
+
+    it('that ends elsewhere leaves the field only once the focus goes from it', () => {
+      press();
+      field().focus();
+      press();
+      field().focus();
+      end('pointercancel', null);
+      expect(host.control.touched).toBe(false);
+      field().blur();
+      expect(host.control.touched).toBe(true);
+    });
   });
 });

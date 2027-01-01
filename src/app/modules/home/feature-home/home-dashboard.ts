@@ -154,12 +154,14 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           @if (failed()) {
             <app-load-failed class="failed" textKey="home.failed.tasks" (retry)="retry.emit()" />
           }
-          @for (t of summary(); track $index) {
-            <app-task-row [task]="t" [compact]="true" />
-          } @empty {
-            @if (!failed()) {
-              <app-empty-state [title]="'home.empty.tasks' | transloco" />
-            }
+          @if (summary().length) {
+            <div role="list">
+              @for (t of summary(); track $index) {
+                <app-task-row [task]="t" [compact]="true" />
+              }
+            </div>
+          } @else if (!failed()) {
+            <app-empty-state [title]="'home.empty.tasks' | transloco" />
           }
         </section>
         @if (data().careTeamStudents.items.length || isMissing('careTeamStudents')) {

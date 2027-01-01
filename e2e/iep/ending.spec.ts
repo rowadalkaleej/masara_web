@@ -8,6 +8,7 @@ import {
   expectNoViolations,
   fillDate,
   openMore,
+  openedDialog,
   run,
   test,
 } from '../support';
@@ -144,6 +145,7 @@ test('a Supervisor cancels a Draft with a reason, and has a new one made from th
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/iep/ieps/${iepId}`);
   await chooseMore(page, 'End as cancelled');
+  await openedDialog(page);
   const dialog = page.locator('app-cancel-dialog');
   await expect(dialog.getByRole('button', { name: 'Keep the IEP as it is' })).toBeInViewport();
   await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
@@ -225,6 +227,7 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   await expect(page.getByRole('heading', { name: words })).toBeFocused();
 
   await chooseMore(page, 'Change the end date');
+  await openedDialog(page);
   const dialog = page.locator('app-extend-dialog');
   await expect(dialog).toContainText(shown(endDate));
   await fillDate(dialog.locator('#new-end-date'), dayFromNow(-1));

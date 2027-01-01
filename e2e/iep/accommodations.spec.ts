@@ -8,6 +8,7 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  openedDialog,
   run,
   signIn,
   switchBranch,
@@ -75,7 +76,7 @@ test('a Supervisor picks accommodations, a placement and session forms, decides 
 
   // Two accommodations are ticked together, one for all subjects and one for a chosen one.
   await page.getByRole('button', { name: 'Add accommodations' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = await openedDialog(page);
   const offered = (name: string) => dialog.locator('.offered').filter({ hasText: name });
   await expect(offered(time.nameEn)).toContainText('Linked to a diagnosis');
   await offered(time.nameEn).getByRole('checkbox').check();
@@ -113,7 +114,7 @@ test('a Supervisor picks accommodations, a placement and session forms, decides 
   await theirs.goto(iepPath);
   await expect(theirs.getByRole('button', { name: 'Add accommodations' })).toHaveCount(0);
   await theirs.getByRole('button', { name: 'Suggest an accommodation' }).click();
-  const suggesting = theirs.getByRole('dialog');
+  const suggesting = await openedDialog(theirs);
   await suggesting
     .locator('.offered')
     .filter({ hasText: calculator.nameEn })

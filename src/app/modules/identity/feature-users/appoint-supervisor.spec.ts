@@ -241,9 +241,11 @@ describe('creating a user', () => {
     ]);
     await page.settle();
     for (let i = 0; i < 2; i++) await press(page, named(page, 'identity.users.addRole'));
-    await press(page, named(page, 'identity.users.removeRole'));
-    expect(document.activeElement).toBe(named(page, 'identity.users.removeRole'));
-    await press(page, named(page, 'identity.users.removeRole'));
+    // By their place: a role that was not chosen yet has no name.
+    expect(named(page, 'identity.users.removeRole 2')).toBeDefined();
+    await press(page, named(page, 'identity.users.removeRole 1'));
+    expect(document.activeElement).toBe(named(page, 'identity.users.removeRole 1'));
+    await press(page, named(page, 'identity.users.removeRole 1'));
     expect(document.activeElement).toBe(named(page, 'identity.users.addRole'));
   });
 

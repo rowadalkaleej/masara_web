@@ -97,6 +97,7 @@ export interface PageQuery {
                     mat-header-cell
                     *matHeaderCellDef
                     mat-sort-header
+                    [sortActionDescription]="'table.sort' | transloco"
                     [style.inline-size]="col.width"
                     [style.min-inline-size]="col.minWidth"
                     [class.num]="col.numeric"

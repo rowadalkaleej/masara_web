@@ -30,7 +30,13 @@ import { LanguageService } from '@core';
       </section>
       <main class="panel">
         <div class="top">
-          <button matButton="outlined" type="button" class="lang" (click)="language.toggle()">
+          <button
+            matButton="outlined"
+            type="button"
+            class="lang"
+            [attr.lang]="language.other()"
+            (click)="language.toggle()"
+          >
             <mat-icon svgIcon="language" />
             {{ 'layout.switchLanguage' | transloco }}
           </button>

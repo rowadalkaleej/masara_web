@@ -67,11 +67,13 @@ export const studentsRoutes: Routes = [
         path: '',
         pathMatch: 'full',
         canMatch: [anyPermission(...VIEW)],
+        title: 'students.list.title',
         loadComponent: () => import('./feature-students/students-list').then((c) => c.StudentsList),
       },
       {
         path: 'new',
         canMatch: [permissionGuard(SP.studentsManage)],
+        title: 'students.register.title',
         loadComponent: () =>
           import('./feature-students/register-student').then((c) => c.RegisterStudent),
       },
@@ -82,10 +84,12 @@ export const studentsRoutes: Routes = [
           {
             path: '',
             pathMatch: 'full',
+            title: 'students.parents.title',
             loadComponent: () => import('./feature-parents/parents').then((c) => c.ParentsList),
           },
           {
             path: ':id',
+            title: 'students.parents.singular',
             loadComponent: () =>
               import('./feature-parents/parents').then((c) => c.ParentDetailsPage),
           },
@@ -96,6 +100,7 @@ export const studentsRoutes: Routes = [
         canMatch: [
           anyPermission(SP.scoresView, SP.scoresEnter, SP.scoresEnterAssigned, SP.resultsApprove),
         ],
+        title: 'students.scores.title',
         loadComponent: () => import('./feature-scores/score-sheet').then((c) => c.ScoreSheetPage),
       },
       {
@@ -106,6 +111,7 @@ export const studentsRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(SP.resultsApprove)],
+            title: 'students.approval.title',
             loadComponent: () =>
               import('./feature-scores/results-approval').then((c) => c.ResultsApproval),
           },
@@ -115,12 +121,14 @@ export const studentsRoutes: Routes = [
         path: 'erasure',
         canMatch: [anyPermission(SP.erasureRequest, SP.erasureDecide)],
         canDeactivate: [erasureLeaveGuard],
+        title: 'students.erasure.title',
         loadComponent: () => import('./feature-erasure/erasure-page').then((c) => c.ErasurePage),
       },
       {
         path: ':id',
         canMatch: [anyPermission(...VIEW)],
         canDeactivate: [unsavedChangesGuard],
+        title: 'students.file.title',
         loadComponent: () => import('./feature-students/student-file').then((c) => c.StudentFile),
       },
     ],
@@ -137,11 +145,13 @@ export const myChildrenRoutes: Routes = [
         path: '',
         pathMatch: 'full',
         canMatch: [permissionGuard(SP.myChildrenView)],
+        title: 'students.myChildren.title',
         loadComponent: () => import('./feature-my-children/my-children').then((c) => c.MyChildren),
       },
       {
         path: 'contact',
         canMatch: [permissionGuard(SP.myContactUpdate)],
+        title: 'students.myContact.title',
         loadComponent: () =>
           import('./feature-my-children/my-contact').then((c) => c.MyContactPage),
       },
@@ -149,6 +159,7 @@ export const myChildrenRoutes: Routes = [
         path: ':id',
         canMatch: [permissionGuard(SP.myChildrenView)],
         canDeactivate: [unsavedChangesGuard],
+        title: 'students.file.title',
         loadComponent: () => import('./feature-my-children/my-children').then((c) => c.MyChild),
       },
     ],

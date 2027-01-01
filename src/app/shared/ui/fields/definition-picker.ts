@@ -88,7 +88,11 @@ import { LocalNamePipe } from '../../pipes/local-name';
                 <app-status-badge status="inactive" />
               }
               <span dir="ltr" class="code">{{ item.code }}</span>
-              <button matChipRemove type="button" [attr.aria-label]="'common.remove' | transloco">
+              <button
+                matChipRemove
+                type="button"
+                [attr.aria-label]="('common.remove' | transloco) + ' · ' + (item | localName)"
+              >
                 <mat-icon svgIcon="cancel" />
               </button>
             </mat-chip-row>

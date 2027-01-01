@@ -39,6 +39,7 @@
     "noEnrol": "The student will be registered as an applicant, without a group."
   },
   "file": {
+    "title": "Student file",
     "notFound": "This student was not found, or is not in your branch.",
     "photo": "Change photo",
     "photoAlt": "Photo of {{name}}",
@@ -251,7 +252,7 @@
     "deceased": "Deceased",
     "othersHaveAccess": "Anyone other than the father or mother is recorded only as a guardian with access.",
     "invitationPending": "Has not signed in yet",
-    "removeTitle": "Remove this guardian?",
+    "removeTitle": "Remove {{name}} from the guardians?",
     "removeMessage": "The person stays registered and keeps access to their other children.",
     "staffAccount": "This guardian is also a staff member. Their account details are changed on the Users page; here you change only the link to the student."
   },
@@ -301,7 +302,7 @@
     "year": "Year",
     "lastGrade": "Last grade",
     "average": "Average",
-    "removeTitle": "Remove this school?",
+    "removeTitle": "Remove {{name}} from the previous schools?",
     "removeMessage": "The school's record is removed from the file."
   },
   "idChange": {
@@ -317,6 +318,7 @@
   },
   "parents": {
     "title": "Parents",
+    "singular": "Parent",
     "search": "Search by name, mobile or ID",
     "empty": "No parents match.",
     "notFound": "This parent was not found.",

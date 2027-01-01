@@ -23,16 +23,18 @@ import { CareTeamStudents } from '../data-access/models';
       @for (s of page.items; track s.student.id) {
         <a [routerLink]="['/diagnosis/students', s.student.id]">
           <mat-icon svgIcon="person" aria-hidden="true" />
-          <span>
-            <span class="name">{{
-              lang() === 'ar'
-                ? s.student.fullNameAr
-                : (s.student.fullNameEn ?? s.student.fullNameAr)
-            }}</span>
-            <span class="sub"
-              ><bdi dir="ltr">{{ s.student.studentNumber }}</bdi></span
-            >
-          </span>
+          <div>
+            <p class="name">
+              {{
+                lang() === 'ar'
+                  ? s.student.fullNameAr
+                  : (s.student.fullNameEn ?? s.student.fullNameAr)
+              }}
+            </p>
+            <p class="sub">
+              <bdi dir="ltr">{{ s.student.studentNumber }}</bdi>
+            </p>
+          </div>
         </a>
       }
       @if (page.totalCount > page.items.length) {

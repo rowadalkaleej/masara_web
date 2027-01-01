@@ -100,13 +100,29 @@ async function isFile(path) {
   }
 }
 
+/**
+ * Safari keeps no Secure cookie from http://localhost, which the other browsers trust, so each new page would sign the person out.
+ * It gets its cookies without that word.
+ */
+function headersFor(userAgent = '', rawHeaders) {
+  const isSafari = userAgent.includes('AppleWebKit') && !userAgent.includes('Chrome');
+  if (!isSafari) return rawHeaders;
+  // Names and values take turns in this list.
+  return rawHeaders.map((text, index) =>
+    index % 2 && rawHeaders[index - 1].toLowerCase() === 'set-cookie'
+      ? text.replace(/; *secure(?=;|$)/i, '')
+      : text,
+  );
+}
+
 function forward(api, req, res) {
   const { hostname, port } = new URL(api);
   const { method, url: path, headers } = req;
 
   const upstream = request({ hostname, port, method, path, headers }, (answer) => {
     if (res.destroyed) return answer.destroy();
-    res.writeHead(answer.statusCode, answer.statusMessage, answer.rawHeaders);
+    const answered = headersFor(headers['user-agent'], answer.rawHeaders);
+    res.writeHead(answer.statusCode, answer.statusMessage, answered);
     // Node keeps the headers back until the first part of the body, which a live connection sends much later.
     res.flushHeaders();
     pipeline(answer, res, () => {});

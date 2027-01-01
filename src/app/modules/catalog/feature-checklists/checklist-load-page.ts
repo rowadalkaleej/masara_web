@@ -161,7 +161,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
             <app-checklist-load-preview [preview]="p" />
           }
 
-          <div class="bar">
+          <div class="bar in-reach">
             @if (busy()) {
               <mat-progress-bar mode="indeterminate" [attr.aria-label]="status().key | transloco" />
             }

@@ -152,4 +152,11 @@ describe('SelectionMatrix', () => {
     await fixture.whenStable();
     expect(discard.isConnected).toBe(true);
   });
+
+  it('keeps what Tab reaches from behind the bar that stays at the bottom', async () => {
+    const { fixture, el, cell } = await setup([]);
+    cell('SPEECH').click();
+    fixture.detectChanges();
+    expect(el.querySelector('.bar')!.classList).toContain('in-reach');
+  });
 });

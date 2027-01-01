@@ -14,10 +14,12 @@ export const myChildReportRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'iep.report.title',
         loadComponent: () => import('./feature-report/my-report-page').then((c) => c.MyReportPage),
       },
       {
         path: 'print',
+        title: 'iep.report.print.title',
         loadComponent: () =>
           import('./feature-print/report-print-page').then((c) => c.ReportPrintPage),
       },

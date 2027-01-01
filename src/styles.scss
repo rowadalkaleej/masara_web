@@ -381,6 +381,11 @@ bdi,
     0 0 0 1px var(--color-border), 0 4px 16px rgb(16 24 40 / 14%);
 }
 
+/* As a part of a line the drawing would stand on its baseline, and its bottom would be cut off. */
+.mat-icon > svg {
+  display: block;
+}
+
 /* Material Symbols SVGs: size to the text around them. */
 .mat-icon.masara-icon-sm {
   inline-size: 18px;
@@ -499,6 +504,49 @@ mat-dialog-content > app-form-field + app-form-field {
   margin-block-start: 16px;
 }
 
+/* A field cuts off what stands out of its line, and in Arabic that is the dots of ي and the hamza of إ. So its line is higher than that
+   of other text, and the margin takes that back. WebKit also cuts a line to fit a fixed height, so a field of its own style
+   gets its height from the line, and it cuts off a hint by itself. */
+.mat-mdc-form-field input.mat-mdc-input-element {
+  line-height: 29px;
+  margin-block: -4px;
+}
+.mat-mdc-select-value {
+  padding-block: 4px;
+  margin-block: -4px;
+}
+input::placeholder {
+  overflow: clip visible;
+}
+
+/* An iPhone zooms in on a field that gets the focus and whose text is smaller than 16 px, and does not zoom out again. So every
+   field has that size where one types with a finger. A page that sets a size of its own does not change it. */
+@media (pointer: coarse) {
+  html {
+    @include mat.form-field-overrides(
+      (
+        container-text-size: 16px,
+      )
+    );
+    @include mat.select-overrides(
+      (
+        trigger-text-size: 16px,
+      )
+    );
+    @include mat.paginator-overrides(
+      (
+        select-trigger-text-size: 16px,
+      )
+    );
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* A browser keeps room for its arrows at the right of a number, which is the start of the field in Arabic. The arrow keys still work. */
 input[type='number'] {
   appearance: textfield;
@@ -529,9 +577,11 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--color-surface);
 }
 
-/* A field that takes the focus is not left behind them. */
-form:has(> .form-actions.in-reach) :is(input, textarea, button, [tabindex]) {
-  scroll-margin-block-end: 80px;
+/* What takes the focus is not left behind what stays at the bottom of the window. Every bar that stays there over the width of
+   its content has this class. Safari heeds no `scroll-margin` of a field that takes the focus, and brings only its text into view,
+   not its border. */
+html:has(.in-reach) {
+  scroll-padding-block-end: 9rem;
 }
 
 /* What is sticky in a tab with `bodyClass="sticks-to-page"` follows the page. Material makes each tab scroll by itself, which keeps

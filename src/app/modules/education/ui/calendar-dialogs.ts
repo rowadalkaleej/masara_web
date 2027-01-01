@@ -17,6 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   DateField,
   FormField,
+  LocalNamePipe,
   applyDefinitionErrors,
   inlineApiErrorKey,
   WaitsDirective,
@@ -46,6 +47,7 @@ export interface YearDialogData {
     TranslocoPipe,
     DateField,
     FormField,
+    LocalNamePipe,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -58,6 +60,9 @@ export interface YearDialogData {
   template: `
     <h2 mat-dialog-title>
       {{ (data.year ? 'education.years.edit' : 'education.years.new') | transloco }}
+      @if (data.year; as year) {
+        · <bdi>{{ year | localName }}</bdi>
+      }
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
@@ -218,6 +223,7 @@ export interface TermDialogData {
     TranslocoPipe,
     DateField,
     FormField,
+    LocalNamePipe,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -232,6 +238,9 @@ export interface TermDialogData {
   template: `
     <h2 mat-dialog-title>
       {{ (data.term ? 'education.terms.edit' : 'education.terms.new') | transloco }}
+      @if (data.term; as term) {
+        · <bdi>{{ term | localName }}</bdi>
+      }
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>

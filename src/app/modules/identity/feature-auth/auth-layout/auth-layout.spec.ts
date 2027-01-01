@@ -1,0 +1,30 @@
+import { TestBed } from '@angular/core/testing';
+import { MatIconRegistry } from '@angular/material/icon';
+import { FakeMatIconRegistry } from '@angular/material/icon/testing';
+import { provideRouter } from '@angular/router';
+import { LanguageService } from '@core';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { AuthLayout } from './auth-layout';
+
+describe('AuthLayout', () => {
+  it.each([
+    ['ar', 'en'],
+    ['en', 'ar'],
+  ] as const)('on a page in %s, the button to the other language is read in %s', (page, other) => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuthLayout,
+        TranslocoTestingModule.forRoot({
+          langs: { ar: {}, en: {} },
+          translocoConfig: { availableLangs: ['ar', 'en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideRouter([]), { provide: MatIconRegistry, useClass: FakeMatIconRegistry }],
+    });
+    void TestBed.inject(LanguageService).use(page);
+    const fixture = TestBed.createComponent(AuthLayout);
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button.lang')!;
+    expect(button.getAttribute('lang')).toBe(other);
+  });
+});
