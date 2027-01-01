@@ -125,8 +125,8 @@ describe.each([
         // What belongs to a branch is not asked for without one.
         if (!branchId && page.querySelector('app-empty-state')) return;
         const isNotFound = page.querySelector('h1')!.textContent.trim() === 'notFound.title';
-        expect(isNotFound || !!page.querySelector('app-load-failed button')).toBe(true);
-        if (isNotFound) expect(status).toBe(404);
+        expect(isNotFound).toBe(status === 404);
+        expect(!!page.querySelector('app-load-failed button')).toBe(status !== 404);
       },
     );
   },

@@ -37,6 +37,8 @@ describe('the scale of a subject', () => {
         `education.scale.removeComponent · ${number}`,
       ]),
     );
+    const [ar, en] = ['Ar', 'En'].map((l) => el.querySelector(`[formcontrolname=name${l}]`)!);
+    expect([ar.getAttribute('dir'), en.getAttribute('dir')]).toEqual(['rtl', 'ltr']);
     await press();
     expect(document.activeElement).toBe(remove());
     await press();

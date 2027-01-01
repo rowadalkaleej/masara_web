@@ -1,3 +1,4 @@
+import { Subject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { provideHttp, provideTheme } from '@core';
@@ -39,7 +40,7 @@ describe('scaleLevelsError', () => {
 });
 
 describe('ScaleLevelsField', () => {
-  it('gives the focus of a removed level to the next one, and to "Add" after the last one', () => {
+  function setup() {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -49,11 +50,9 @@ describe('ScaleLevelsField', () => {
       ],
       providers: [provideHttp(), provideTheme()],
     });
+    const control = new FormControl([level(1, 'A'), level(2, 'B'), level(3, 'C', true)]);
     const fixture = TestBed.createComponent(ScaleLevelsField);
-    fixture.componentRef.setInput(
-      'control',
-      new FormControl([level(1, 'A'), level(2, 'B'), level(3, 'C', true)]),
-    );
+    fixture.componentRef.setInput('control', control);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const remove = (row: number) =>
@@ -63,10 +62,29 @@ describe('ScaleLevelsField', () => {
       remove(row).click();
       fixture.detectChanges();
     };
+    return { control, fixture, remove, press };
+  }
+
+  it('gives the focus of a removed level to the next one, and to "Add" after the last one', () => {
+    const { remove, press } = setup();
     press(1);
     expect(document.activeElement).toBe(remove(1));
     press(2);
     expect(document.activeElement!.tagName).toBe('BUTTON');
     expectFocusOn('catalog.scales.addLevel');
+  });
+
+  it('tells the form once of each change, with the levels checked, and nothing after it is gone', () => {
+    const { control, fixture, press } = setup();
+    expect(control.valid).toBe(true);
+    expect(control.dirty).toBe(false);
+    const validity: boolean[] = [];
+    const told = control.valueChanges.subscribe(() => validity.push(control.valid));
+    press(3);
+    expect(validity).toEqual([false]);
+    expect(control.dirty).toBe(true);
+    told.unsubscribe();
+    fixture.destroy();
+    expect((control.valueChanges as Subject<unknown>).observed).toBe(false);
   });
 });

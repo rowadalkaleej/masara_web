@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
+import { ApiError, AuthService, LanguageService, NotificationService, openNotFound } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import {
   DefinitionApis,
@@ -39,6 +39,7 @@ import {
 } from '@shared';
 import { DefinitionActions } from '@shared/definitions-ui';
 import {
+  EMPTY,
   Observable,
   Subject,
   catchError,
@@ -181,7 +182,13 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
             rest: this.readRest(id),
           }).pipe(
             map(({ entry }) => ({ whole, entry, failed: false })),
-            catchError(() => of({ whole, entry: null, failed: true })),
+            catchError((error: ApiError) => {
+              if (error.status !== 404) return of({ whole, entry: null, failed: true });
+              // What was typed is of an entry that is gone: nobody is asked about it.
+              this.form.markAsPristine();
+              openNotFound(this.router);
+              return EMPTY;
+            }),
           );
         }),
         takeUntilDestroyed(),

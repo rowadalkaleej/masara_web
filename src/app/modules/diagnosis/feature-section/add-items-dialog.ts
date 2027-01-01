@@ -63,7 +63,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (options()?.length && !chosen().size) {
-        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+        <span class="muted" aria-hidden="true">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
       <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
@@ -72,8 +72,8 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
         <button
           matButton="filled"
           type="button"
-          [disabled]="!chosen().size"
           [appWaits]="busy()"
+          [notNow]="!chosen().size && 'diagnosis.chooseOne'"
           (click)="add()"
         >
           {{ 'diagnosis.sections.items.addChosen' | transloco }}

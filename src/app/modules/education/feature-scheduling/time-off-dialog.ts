@@ -142,6 +142,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
               >
                 <mat-form-field>
                   <input
+                    #personField
                     matInput
                     id="time-off-person"
                     formControlName="person"
@@ -175,7 +176,11 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
               @if (people.failed()) {
                 <div class="search-failed" role="alert">
                   {{ 'education.scheduling.timeOff.searchFailed' | transloco }}
-                  <button type="button" class="link-button" (click)="people.reload()">
+                  <button
+                    type="button"
+                    class="link-button"
+                    (click)="personField.focus(); people.reload()"
+                  >
                     {{ 'education.scheduling.retry' | transloco }}
                   </button>
                 </div>

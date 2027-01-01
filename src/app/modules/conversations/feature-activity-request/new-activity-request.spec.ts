@@ -217,4 +217,20 @@ describe('NewActivityRequest', () => {
     await settle();
     expect(texts()).toEqual(['common.searching']);
   });
+
+  it('searches the students again when that failed, and puts the focus back in the field', async () => {
+    const students = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => ({ status: 503, code: 'unexpected' })))
+      .mockReturnValue(of(pageOf({ ...student, studentNumber: 'RA-1' })));
+    const { el, settle } = await setUp({ studentId: null, students });
+    const field = el.querySelector<HTMLInputElement>('#request-student')!;
+    field.dispatchEvent(new Event('focus'));
+    await settle();
+    el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    await settle();
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(students).toHaveBeenCalledTimes(2);
+  });
 });

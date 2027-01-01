@@ -50,6 +50,7 @@ const LISTED = 20;
     >
       <mat-form-field>
         <input
+          #input
           matInput
           dir="auto"
           autocomplete="off"
@@ -82,7 +83,7 @@ const LISTED = 20;
       </mat-form-field>
     </app-form-field>
     @if (staff.failed()) {
-      <app-load-failed (retry)="staff.reload()" />
+      <app-load-failed (retry)="input.focus(); staff.reload()" />
     }
   `,
   styles: `

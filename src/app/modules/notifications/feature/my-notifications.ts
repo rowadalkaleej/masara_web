@@ -83,14 +83,21 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
       }
       @if (data.page.totalCount > data.page.pageSize) {
         <nav class="pager" [attr.aria-label]="'notifications.pages' | transloco">
-          <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+          <button
+            matButton
+            type="button"
+            [appWaits]="false"
+            [notNow]="page() <= 1 && 'notifications.firstPage'"
+            (click)="page.set(page() - 1)"
+          >
             {{ 'notifications.previous' | transloco }}
           </button>
           <span>{{ 'notifications.pageOf' | transloco: { page: page(), pages: pages() } }}</span>
           <button
             matButton
             type="button"
-            [disabled]="page() >= pages()"
+            [appWaits]="false"
+            [notNow]="page() >= pages() && 'notifications.lastPage'"
             (click)="page.set(page() + 1)"
           >
             {{ 'notifications.next' | transloco }}

@@ -156,6 +156,7 @@
     "copy": "Copy to another year",
     "copyHint": "Groups whose code already exists in the target year are skipped.",
     "targetYear": "Target year",
+    "chooseTargetYear": "Choose the target year first",
     "selectAll": "Select all",
     "copied": "{{created}} groups copied, {{skipped}} skipped.",
     "gradeHint": "Only grades the branch offers can be chosen.",

@@ -18,6 +18,7 @@ import { ApiError, NotificationService } from '@core';
 import {
   DefinitionApis,
   DefinitionScreenConfig,
+  EditedRecord,
   HasUnsavedChanges,
   LoadFailed,
   PageHeader,
@@ -69,12 +70,12 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
       "
       [above]="above"
     />
-    @switch (state()) {
+    @switch (record.state()) {
       @case ('loading') {
         <app-skeleton kind="form" />
       }
       @case ('failed') {
-        <app-load-failed (retry)="load()" />
+        <app-load-failed data-removes (retry)="record.load()" />
       }
       @default {
         @if (checklist(); as c) {
@@ -90,7 +91,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
             }}
           </div>
         }
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <form data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
           <div class="card">
             <app-checklist-fields [form]="form" [checklist]="checklist()" />
           </div>
@@ -110,7 +111,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
             @if (conflict()) {
               <div class="alert alert-danger" role="alert">
                 {{ 'catalog.checklists.conflict' | transloco }}
-                <button type="button" class="reload link-button" (click)="load()">
+                <button type="button" class="reload link-button" (click)="record.load()">
                   {{ 'catalog.checklists.reload' | transloco }}
                 </button>
               </div>
@@ -177,7 +178,10 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
     { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
   ];
 
-  protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
+  protected readonly record = new EditedRecord(
+    () => this.apis.for(this.config().type).get(this.id()!),
+    (d) => this.show(d as ChecklistDetails),
+  );
   protected readonly saving = signal(false);
   protected readonly conflict = signal(false);
   protected readonly formErrors = signal<string[]>([]);
@@ -214,23 +218,7 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
   );
 
   ngOnInit(): void {
-    if (this.id()) {
-      this.load();
-    } else {
-      this.state.set('ready');
-    }
-  }
-
-  protected load(): void {
-    this.state.set('loading');
-    this.apis
-      .for(this.config().type)
-      .get(this.id()!)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (d) => this.show(d as ChecklistDetails),
-        error: () => this.state.set('failed'),
-      });
+    if (this.id()) this.record.load();
   }
 
   private show(d: ChecklistDetails): void {
@@ -242,13 +230,14 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
     this.refused.set({ problems: [], draft: [] });
     this.formErrors.set([]);
     this.conflict.set(false);
-    this.state.set('ready');
   }
 
   /** For the unsaved-changes guard. */
   hasUnsavedChanges(): boolean {
     return (
-      this.state() === 'ready' && !this.saved && (this.form.dirty || this.draft() !== this.before)
+      this.record.state() === 'ready' &&
+      !this.saved &&
+      (this.form.dirty || this.draft() !== this.before)
     );
   }
 

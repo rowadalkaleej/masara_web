@@ -59,6 +59,14 @@ import { inlineErrorKey } from '../ui/errors';
           @if (formError(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
+          @if (conflict()) {
+            <div class="alert alert-danger" role="alert">
+              {{ 'definitions.form.conflict' | transloco }}
+              <button type="button" class="reload link-button" (click)="record.load()">
+                {{ 'definitions.form.reload' | transloco }}
+              </button>
+            </div>
+          }
           <div class="form-grid">
             <app-form-field
               [label]="'identity.roles.nameAr' | transloco"
@@ -134,6 +142,8 @@ export class RoleForm implements OnInit {
   protected readonly levels: AccessLevel[] = ['branch', 'platform'];
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
+  /** Somebody else saved the role since it was read. */
+  protected readonly conflict = signal(false);
   private version = 0;
   protected readonly record = new EditedRecord(
     () => this.api.role(this.roleId()!),
@@ -157,6 +167,7 @@ export class RoleForm implements OnInit {
 
   private show(role: RoleDetails): void {
     this.version = role.version;
+    this.conflict.set(false);
     this.form.patchValue({
       nameAr: role.nameAr,
       nameEn: role.nameEn,
@@ -179,6 +190,7 @@ export class RoleForm implements OnInit {
     const id = this.roleId();
     this.saving.set(true);
     this.formError.set(null);
+    this.conflict.set(false);
     const request = id
       ? this.api.updateRole(id, input, this.version)
       : this.api.createRole({ ...input, level: value.level, permissions: [] });
@@ -191,6 +203,8 @@ export class RoleForm implements OnInit {
         this.saving.set(false);
         if (error.code === 'validation.failed') {
           applyApiErrors(this.form, error);
+        } else if (error.code === 'common.concurrency_conflict') {
+          this.conflict.set(true);
         } else {
           this.formError.set(inlineErrorKey(error));
         }

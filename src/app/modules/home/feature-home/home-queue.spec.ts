@@ -347,6 +347,14 @@ describe('HomeQueue', () => {
       },
     );
 
+    it('names the grade or the branch in the other language when it has no name in this one', async () => {
+      const [first] = data.children;
+      const el = await open({ ...data, children: [{ ...first, gradeNameEn: null }] });
+      await TestBed.inject(LanguageService).use('en');
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(el.querySelector('.child .sub')!.textContent).toBe('أول · Riyadh');
+    });
+
     it('opens the conversation with something new, or the list when there are several', async () => {
       const unopened = (conversationId: string, studentId: string) => ({
         conversationId,

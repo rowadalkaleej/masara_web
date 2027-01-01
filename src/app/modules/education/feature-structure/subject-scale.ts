@@ -208,6 +208,7 @@ type ComponentForm = FormGroup<{
                       <input
                         matInput
                         formControlName="nameAr"
+                        dir="rtl"
                         lang="ar"
                         [attr.aria-label]="('education.scale.nameAr' | transloco) + ' · ' + (i + 1)"
                       />

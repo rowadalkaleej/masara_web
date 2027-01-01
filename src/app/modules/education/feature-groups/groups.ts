@@ -6,6 +6,8 @@ import {
   inject,
   input,
   signal,
+  effect,
+  untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -107,6 +109,7 @@ interface CopyDialogResult {
     MatOption,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.groups.copy' | transloco }}</h2>
@@ -146,7 +149,8 @@ interface CopyDialogResult {
       <button
         matButton="filled"
         type="button"
-        [disabled]="!target() || !selected().size"
+        [appWaits]="false"
+        [notNow]="toChoose()"
         (click)="submit()"
       >
         {{ 'education.groups.copy' | transloco }}
@@ -176,6 +180,11 @@ export class CopyGroupsDialog {
   protected readonly selected = signal(new Set(this.data.groups.map((g) => g.id)));
   protected readonly allSelected = computed(() => this.selected().size === this.data.groups.length);
   protected readonly someSelected = computed(() => this.selected().size > 0 && !this.allSelected());
+
+  protected readonly toChoose = computed(() => {
+    if (!this.target()) return 'education.groups.chooseTargetYear';
+    return !this.selected().size && 'common.nothingChosen';
+  });
 
   protected toggle(id: string, on: boolean): void {
     this.selected.update((s) => {
@@ -716,12 +725,18 @@ export class GroupForm implements OnInit {
     initialValue: null,
   });
 
+  constructor() {
+    // Before the form is drawn, also when the branch is chosen only while the page is open.
+    effect(() => {
+      if (this.id() && this.branchId()) untracked(() => this.record.load());
+    });
+  }
+
   ngOnInit(): void {
     if (this.year()) this.form.controls.academicYearId.setValue(this.year()!);
     if (this.id()) {
       this.form.controls.code.disable();
       this.form.controls.academicYearId.disable();
-      if (this.branchId()) this.record.load();
     }
   }
 
