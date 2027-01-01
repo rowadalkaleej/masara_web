@@ -227,9 +227,13 @@ export class MyChildren {
                 <dt>{{ 'students.family.daughtersCount' | transloco }}</dt>
                 <dd>{{ f.daughtersCount ?? '—' }}</dd>
                 <dt>{{ 'students.family.housingType' | transloco }}</dt>
-                <dd>{{ f.housingType ?? '—' }}</dd>
+                <dd>
+                  <bdi>{{ f.housingType ?? '—' }}</bdi>
+                </dd>
                 <dt>{{ 'students.family.address' | transloco }}</dt>
-                <dd>{{ familyLine(f) }}</dd>
+                <dd>
+                  <bdi>{{ familyLine(f) }}</bdi>
+                </dd>
               </dl>
             }
             @for (g of d.guardians; track g.userId) {

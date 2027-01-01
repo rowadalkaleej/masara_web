@@ -104,7 +104,9 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
         >
       }
       @if (g().parent.occupation; as o) {
-        <span>{{ o }}</span>
+        <span
+          ><bdi>{{ o }}</bdi></span
+        >
       }
       @if (g().parent.invitationPending) {
         <span class="muted">{{ 'students.guardians.invitationPending' | transloco }}</span>
@@ -258,11 +260,18 @@ export class GuardianCard {
                 {{ f.daughtersCount ?? '—' }})
               </dd>
               <dt>{{ 'students.family.housingType' | transloco }}</dt>
-              <dd>{{ f.housingType ?? '—' }}</dd>
+              <dd>
+                <bdi>{{ f.housingType ?? '—' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.incomeLevel' | transloco }}</dt>
-              <dd>{{ f.incomeLevel ?? '—' }}</dd>
+              <dd>
+                <bdi>{{ f.incomeLevel ?? '—' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.parentsRelated' | transloco }}</dt>
-              <dd>{{ yesNo(f.parentsRelated) | transloco }} {{ f.parentsRelationText ?? '' }}</dd>
+              <dd>
+                {{ yesNo(f.parentsRelated) | transloco }}
+                <bdi>{{ f.parentsRelationText ?? '' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.hasFamilyProblems' | transloco }}</dt>
               <dd>{{ yesNo(f.hasFamilyProblems) | transloco }}</dd>
             </dl>

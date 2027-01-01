@@ -196,9 +196,13 @@ export class ParentsList {
             <bdi>{{ d.parent.person.idExpiryDate | appDate }}</bdi>
           </dd>
           <dt>{{ 'students.guardians.occupation' | transloco }}</dt>
-          <dd>{{ d.parent.occupation ?? '—' }}</dd>
+          <dd>
+            <bdi>{{ d.parent.occupation ?? '—' }}</bdi>
+          </dd>
           <dt>{{ 'students.guardians.employer' | transloco }}</dt>
-          <dd>{{ d.parent.person.employer ?? '—' }}</dd>
+          <dd>
+            <bdi>{{ d.parent.person.employer ?? '—' }}</bdi>
+          </dd>
           <dt>{{ 'students.sections.address' | transloco }}</dt>
           <dd>
             <bdi>{{ line(d) }}</bdi>
