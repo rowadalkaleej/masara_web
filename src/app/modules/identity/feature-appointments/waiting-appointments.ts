@@ -4,7 +4,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { loadReasonDialog } from '@modules/diagnosis';
-import { personName } from '@modules/students';
 import {
   AppDatePipe,
   DataTable,
@@ -17,13 +16,14 @@ import {
   translationChanges,
   WaitsDirective,
   TextLangDirective,
+  PersonNamePipe,
+  personName,
 } from '@shared';
 import { catchError, firstValueFrom, map, of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { WaitingAppointment } from '../data-access/models';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe, localName } from '../ui/local-name';
-import { PersonNamePipe } from '../ui/person-name';
 
 const USER_INACTIVE = 'identity.supervisor_appointments.user_inactive';
 

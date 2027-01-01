@@ -180,6 +180,7 @@ export const detailsOf = (
   reviewedAt: null,
   reviewedBy: null,
   reviewedByName: null,
+  reviewedByNameEn: null,
   revision: 1,
   createdAt: '2026-01-01T00:00:00Z',
   createdBy: null,

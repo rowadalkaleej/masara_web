@@ -8,7 +8,10 @@ import { AuthService, BranchContextService, LanguageService } from '@core';
 import { Header } from './header';
 
 describe('Header', () => {
-  function open(language: 'ar' | 'en' = 'en'): HTMLElement {
+  function open(
+    language: 'ar' | 'en' = 'en',
+    name: object = { fullName: 'Sara Ali' },
+  ): HTMLElement {
     TestBed.configureTestingModule({
       imports: [
         Header,
@@ -33,7 +36,7 @@ describe('Header', () => {
           provide: AuthService,
           // Without the bell, which has requests of its own.
           useValue: {
-            user: signal({ fullName: 'Sara Ali', email: 's@x.test', mustChangePassword: true }),
+            user: signal({ ...name, email: 's@x.test', mustChangePassword: true }),
             hasBothPortals: signal(false),
           },
         },
@@ -58,4 +61,16 @@ describe('Header', () => {
     button.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
     expect(button.textContent!.trim()).toBe('Sara Ali');
   });
+
+  it.each([
+    ['en', 'Huda Saleh', 'HS'],
+    ['ar', 'هدى صالح', 'هص'],
+  ] as const)(
+    'on a page in %s, names the user and their initials as %s',
+    (page, name, initials) => {
+      const el = open(page, { fullName: 'هدى صالح', fullNameEn: 'Huda Saleh' });
+      expect(el.querySelector('.user-name')!.textContent!.trim()).toBe(name);
+      expect(el.querySelector('.avatar')!.textContent!.trim()).toBe(initials);
+    },
+  );
 });

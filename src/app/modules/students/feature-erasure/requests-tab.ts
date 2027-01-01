@@ -18,6 +18,7 @@ import {
   Tag,
   translationChanges,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
@@ -50,6 +51,7 @@ function queryOf(params: ParamMap) {
   selector: 'app-requests-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     RouterLink,
     TranslocoPipe,
@@ -148,7 +150,7 @@ function queryOf(params: ParamMap) {
                 @if (r.isRecordedByHidden) {
                   <span class="muted">{{ 'audit.nameUnavailable' | transloco }}</span>
                 } @else if (r.recordedByName) {
-                  <bdi class="muted">{{ r.recordedByName }}</bdi>
+                  <bdi class="muted">{{ r | personName: 'recordedBy' }}</bdi>
                 }
               </div>
             }
@@ -200,7 +202,7 @@ function queryOf(params: ParamMap) {
                     @if (d.isByHidden) {
                       · {{ 'audit.nameUnavailable' | transloco }}
                     } @else if (d.byName) {
-                      · <bdi>{{ d.byName }}</bdi>
+                      · <bdi>{{ d | personName: 'by' }}</bdi>
                     }
                   </span>
                   <span [class.failed]="d.telling === 'Failed'" class="muted">{{

@@ -174,8 +174,10 @@ export interface SecurityEventItem {
   occurredAt: string;
   actorUserId: string | null;
   actorName: string | null;
+  actorNameEn: string | null;
   targetUserId: string | null;
   targetName: string | null;
+  targetNameEn: string | null;
   targetEmail: string | null;
   scopeType: AccessLevel | null;
   scopeId: string | null;

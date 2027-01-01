@@ -11,13 +11,10 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, inlineApiErrorKey, TextLangDirective } from '@shared';
+import { FormField, inlineApiErrorKey, personName, TextLangDirective } from '@shared';
 import { Address, FourPartName } from '../data-access/models';
 
-/** The person's name in the active language: the English name when there is one in English. */
-export function personName(lang: string, ar: string, en: string | null | undefined): string {
-  return lang === 'en' && en ? en : ar;
-}
+export { personName };
 
 /** `{{ row | studentName }}` for anything with `fullNameAr` / `fullNameEn`, or `nameAr` / `nameEn` where the English one can be missing. */
 @Pipe({ name: 'studentName', pure: false })

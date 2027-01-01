@@ -22,23 +22,30 @@ describe('requests for erasure', () => {
   });
 
   it('say of somebody whom the reader may not know that the name is not available', async () => {
-    const extension = { days: 5, reason: null, at: '', byName: null, telling: 'No' as const };
+    const extension = {
+      days: 5,
+      reason: null,
+      at: '',
+      byName: null,
+      byNameEn: null,
+      telling: 'No' as const,
+    };
     const decision = {
       ...({ decision: 'Refused', refusalReason: 'CourtCase', note: null, telling: 'No' } as const),
-      ...{ at: '2026-12-22T08:00:00Z', byName: null },
+      ...{ at: '2026-12-22T08:00:00Z', byName: null, byNameEn: null },
     };
     const { el } = await openErasure({
       requests: [
         {
-          ...{ ...request, recordedByName: null, isRecordedByHidden: true },
+          ...{ ...request, recordedByName: null, recordedByNameEn: null, isRecordedByHidden: true },
           extension: { ...extension, isByHidden: true },
           decision: { ...decision, isByHidden: true },
         },
-        { ...request, id: 'r2', recordedByName: null, extension, decision },
+        { ...request, id: 'r2', recordedByName: null, recordedByNameEn: null, extension, decision },
         {
           ...{ ...request, id: 'r3' },
-          extension: { ...extension, byName: 'Ahmed' },
-          decision: { ...decision, byName: 'Huda' },
+          extension: { ...extension, byName: 'Ahmed', byNameEn: null },
+          decision: { ...decision, byName: 'Huda', byNameEn: null },
         },
       ],
     });
@@ -86,7 +93,14 @@ describe('requests for erasure', () => {
   });
 
   it('can be extended once, and only before the last day', async () => {
-    const extension = { days: 5, reason: null, at: '', byName: null, telling: 'No' as const };
+    const extension = {
+      days: 5,
+      reason: null,
+      at: '',
+      byName: null,
+      byNameEn: null,
+      telling: 'No' as const,
+    };
     const { el } = await openErasure({
       requests: [
         request,
@@ -268,12 +282,20 @@ describe('requests for erasure', () => {
         await page.tick('app-tell-choice input[value=true]');
         await page.type('#approve-name', 'سالم خالد');
         await page.submit();
-        await page.answer(`${REQUEST}/approve`, { request, erased: erased('s1', 'Hope Centre') });
+        const recipients = [
+          { kind: 'OutsideCentre', name: 'Hope Centre', nameEn: null },
+          { kind: 'Guardian', name: 'خالد محمد', nameEn: 'Khaled Mohammed' },
+        ];
+        await page.answer(`${REQUEST}/approve`, {
+          request,
+          erased: { ...erased('s1'), recipients },
+        });
+        expect(page.el.querySelector('app-recipients-card')!.textContent).toContain('Khaled Moh');
         await page.press('recipients.print');
         expect(print).toHaveBeenCalledOnce();
         await page.press('recipients.copy');
         expect(writeText).toHaveBeenCalledWith(
-          expect.stringMatching(/Salem Khaled[^]*Hope Centre/),
+          expect.stringMatching(/Salem Khaled[^]*Hope Centre[^]*Khaled Mohammed/),
         );
         expect(page.el.textContent).toContain('recipients.copied');
         // The backups are for the administrator only.
@@ -517,6 +539,7 @@ it('a hold is lifted after asking', async () => {
     note: null,
     placedAt: '2026-12-20T08:00:00Z',
     placedByName: null,
+    placedByNameEn: null,
   };
   await page.answer(`${BASE}/erasure-holds`, [hold]);
   expect(page.button('hold.lift')!.getAttribute('aria-label')).toBe(

@@ -79,6 +79,7 @@ export interface ChecklistVersionSummary {
   createdAt: string;
   createdBy: string | null;
   createdByName: string | null;
+  createdByNameEn: string | null;
 }
 
 /** A version with its own name, mastery rule, items, sections and skill areas. */

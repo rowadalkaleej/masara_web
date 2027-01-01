@@ -20,6 +20,7 @@ import {
   Tag,
   translationChanges,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -85,6 +86,7 @@ export class ChecklistTabs implements DefinitionEntryTabs {
   selector: 'app-checklist-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     RouterLink,
     TranslocoPipe,
     AppDatePipe,
@@ -137,7 +139,7 @@ export class ChecklistTabs implements DefinitionEntryTabs {
               {{ row.createdAt | appDate }}
             }
             @case ('createdByName') {
-              <bdi>{{ row.createdByName ?? '—' }}</bdi>
+              <bdi>{{ (row | personName: 'createdBy') ?? '—' }}</bdi>
             }
           }
         </ng-template>

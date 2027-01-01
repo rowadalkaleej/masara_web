@@ -223,6 +223,7 @@ describe('home tasks', () => {
           city: null,
           isActive: true,
           managerName: null,
+          managerNameEn: null,
           userCount: 1,
         },
       ],
@@ -291,7 +292,7 @@ describe('home tasks', () => {
   describe('about the supervisors who are missing', () => {
     const branch = (id: string, nameEn: string, isActive = true) => ({
       ...{ id, code: id.toUpperCase(), nameAr: `${nameEn} ar`, nameEn, isActive },
-      ...{ city: null, managerName: 'Sara', userCount: 1 },
+      ...{ city: null, managerName: 'Sara', managerNameEn: null, userCount: 1 },
     });
     const withSupervision = (supervision: OrganizationOverview['supervision']) => {
       const data = empty();

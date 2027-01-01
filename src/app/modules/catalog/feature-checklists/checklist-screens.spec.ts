@@ -742,6 +742,7 @@ describe('the page and the list of checklists', () => {
       createdAt: '2026-12-25T00:00:00Z',
       createdBy: 'u1',
       createdByName: 'Layla',
+      createdByNameEn: null,
     },
     {
       number: 1,
@@ -751,6 +752,7 @@ describe('the page and the list of checklists', () => {
       createdAt: '2026-12-01T00:00:00Z',
       createdBy: null,
       createdByName: null,
+      createdByNameEn: null,
     },
   ];
 

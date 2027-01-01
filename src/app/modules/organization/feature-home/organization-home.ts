@@ -18,6 +18,7 @@ import {
   StatusBadge,
   translationChanges,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { NEVER, catchError } from 'rxjs';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -32,6 +33,7 @@ import { P } from '../data-access/permissions';
   selector: 'app-organization-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     PageHeader,
     TranslocoPipe,
     RouterLink,
@@ -107,7 +109,7 @@ import { P } from '../data-access/permissions';
                 <bdi>{{ row.city }}</bdi>
               }
               @case ('manager') {
-                <bdi>{{ row.managerName ?? '—' }}</bdi>
+                <bdi>{{ (row | personName: 'manager') ?? '—' }}</bdi>
               }
               @case ('userCount') {
                 {{ row.userCount }}

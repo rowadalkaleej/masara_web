@@ -101,7 +101,8 @@ export class ManagerDialog implements AfterViewInit {
   ngAfterViewInit(): void {
     const m = this.branch.manager;
     if (m?.isActive) {
-      this.picker().show({ id: m.userId, fullName: m.fullName, email: m.email });
+      const { userId, fullName, fullNameEn, email } = m;
+      this.picker().show({ id: userId, fullName, fullNameEn, email });
     }
   }
 

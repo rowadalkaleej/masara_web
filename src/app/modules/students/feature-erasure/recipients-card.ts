@@ -13,6 +13,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { TextLangDirective, Sentence } from '@shared';
+import { Recipient } from '../data-access/erasure.models';
 import { dayText, partsKey } from '../ui/erasure-ui';
 import { StudentNamePipe, personName } from '../ui/student-ui';
 import { Erased } from './erasure.store';
@@ -53,7 +54,7 @@ import { Erased } from './erasure.store';
             @for (r of e.recipients; track $index) {
               <li>
                 {{ 'students.erasure.recipients.kinds.' + r.kind | transloco }}:
-                <bdi>{{ r.name }}</bdi>
+                <bdi>{{ nameOf(r) }}</bdi>
               </li>
             } @empty {
               <li>{{ 'students.erasure.recipients.none' | transloco }}</li>
@@ -151,6 +152,10 @@ export class RecipientsCard {
     ];
   }
 
+  protected nameOf({ name, nameEn }: Recipient): string {
+    return personName(this.language.code(), name, nameEn);
+  }
+
   protected print(): void {
     window.print();
   }
@@ -164,7 +169,7 @@ export class RecipientsCard {
           ...this.facts(e),
           ...(e.recipients.length
             ? e.recipients.map(
-                (r) => `- ${t(`students.erasure.recipients.kinds.${r.kind}`)}: ${r.name}`,
+                (r) => `- ${t(`students.erasure.recipients.kinds.${r.kind}`)}: ${this.nameOf(r)}`,
               )
             : [t('students.erasure.recipients.none')]),
         ].join('\n'),

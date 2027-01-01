@@ -41,6 +41,7 @@ import {
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { AppDatePipe } from '../../pipes/app-date';
 import { LocalNamePipe } from '../../pipes/local-name';
+import { PersonNamePipe } from '../../pipes/person-name';
 import { LoadFailed } from '../load-failed/load-failed';
 import { BarAction } from '../page-header/title-menu';
 import { PageHeader } from '../page-header/page-header';
@@ -79,6 +80,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     Tag,
     DefinitionHistory,
     AppDatePipe,
+    PersonNamePipe,
     LocalNamePipe,
     MatButton,
     MatIcon,
@@ -115,7 +117,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
             <app-tag tone="success"
               ><app-sentence
                 key="definitions.review.reviewedBy"
-                [params]="{ name: d.reviewedByName ?? '—' }"
+                [params]="{ name: (d | personName: 'reviewedBy') ?? '—' }"
               />
               · {{ d.reviewedAt | appDate }}</app-tag
             >
@@ -359,7 +361,8 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                         'definitions.revisions.number' | transloco: { n: r.revision }
                       }}</mat-panel-title>
                       <mat-panel-description
-                        >{{ r.createdAt | appDate }} · <bdi>{{ r.createdByName ?? '—' }}</bdi>&ngsp;
+                        >{{ r.createdAt | appDate }} ·
+                        <bdi>{{ (r | personName: 'createdBy') ?? '—' }}</bdi>&ngsp;
                         @if (r.changeNote) {
                           · {{ r.changeNote }}
                         }

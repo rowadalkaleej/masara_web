@@ -51,6 +51,7 @@ export interface DefinitionDetails {
   reviewedAt: string | null;
   reviewedBy: string | null;
   reviewedByName: string | null;
+  reviewedByNameEn: string | null;
   revision: number;
   createdAt: string;
   createdBy: string | null;
@@ -78,6 +79,7 @@ export interface DefinitionRevision {
   createdAt: string;
   createdBy: string | null;
   createdByName: string | null;
+  createdByNameEn: string | null;
 }
 
 /** How many rows of one kind use a definition: a definition type, a link set or a table. */

@@ -21,9 +21,11 @@ const version = (number: number, reachesActiveIeps: boolean, ...questions: strin
   number,
   publishedAt: `2026-12-0${number}T10:00:00Z`,
   publishedByName: 'Layla',
+  publishedByNameEn: null,
   reachesActiveIeps,
   appliedAt: null,
   appliedByName: null,
+  appliedByNameEn: null,
   ...asks(...questions),
 });
 type Version = ReturnType<typeof version>;

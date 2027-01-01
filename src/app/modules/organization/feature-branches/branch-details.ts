@@ -30,6 +30,7 @@ import {
   TextLangDirective,
   Sentence,
   joinNames,
+  PersonNamePipe,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -51,6 +52,7 @@ const AUDIT_VIEW = 'audit.view';
   selector: 'app-branch-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     AppDatePipe,
     RouterLink,
     TranslocoPipe,
@@ -150,7 +152,7 @@ const AUDIT_VIEW = 'audit.view';
               <dd class="manager">
                 @if (b.manager; as m) {
                   <span
-                    ><bdi>{{ m.fullName }}</bdi></span
+                    ><bdi>{{ m | personName }}</bdi></span
                   >
                   <span class="muted" dir="ltr">{{ m.email }}</span>
                   @if (!m.isActive) {
@@ -174,7 +176,7 @@ const AUDIT_VIEW = 'audit.view';
               <div class="alert alert-warning" role="status">
                 <app-sentence
                   key="organization.manager.noRole"
-                  [params]="{ name: b.manager.fullName }"
+                  [params]="{ name: (b.manager | personName) }"
                 />&ngsp;
                 @if (canViewUsers()) {
                   <a [routerLink]="['/identity/users', b.manager.userId]">{{

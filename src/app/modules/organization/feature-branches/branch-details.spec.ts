@@ -22,6 +22,7 @@ const branch: Branch = {
   manager: {
     userId: 'u1',
     fullName: 'Sara',
+    fullNameEn: null,
     email: 'sara@example.test',
     isActive: true,
     hasManagerRole: false,

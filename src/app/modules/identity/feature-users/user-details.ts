@@ -9,7 +9,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import {
   AuditEntry,
   AuditReferences,
@@ -35,6 +35,7 @@ import {
   WaitsDirective,
   MenuFocusDirective,
   TextLangDirective,
+  personName,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -88,7 +89,7 @@ import { UserAccessTab } from './user-access';
   template: `
     @if (user(); as u) {
       <app-page-header
-        [title]="u.fullName"
+        [title]="nameOf(u)"
         [subtitle]="u.email"
         [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
       >
@@ -332,6 +333,7 @@ export class UserDetailsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   protected readonly auth = inject(AuthService);
+  private readonly language = inject(LanguageService);
 
   readonly userId = input.required<string>();
 
@@ -416,12 +418,16 @@ export class UserDetailsPage implements OnInit {
       });
   }
 
+  protected nameOf({ fullName, profile }: UserDetails): string {
+    return personName(this.language.code(), fullName, profile.fullNameEn);
+  }
+
   protected async setActive(user: UserDetails, active: boolean): Promise<void> {
     const ok = await this.confirm.ask({
       titleKey: active ? 'identity.users.activate' : 'identity.users.deactivate',
       acceptKey: active ? 'identity.users.activate' : 'identity.users.deactivate',
       messageKey: active ? 'identity.users.activateConfirm' : 'identity.users.deactivateConfirm',
-      params: { name: user.fullName },
+      params: { name: this.nameOf(user) },
       danger: !active,
     });
     if (ok) {
@@ -440,7 +446,7 @@ export class UserDetailsPage implements OnInit {
     const ok = await this.confirm.ask({
       titleKey: sendLink ? 'identity.users.resetWithLink' : 'identity.users.resetWithTemporary',
       messageKey: 'identity.users.resetConfirm',
-      params: { name: user.fullName },
+      params: { name: this.nameOf(user) },
       danger: true,
     });
     if (!ok) {
@@ -462,7 +468,7 @@ export class UserDetailsPage implements OnInit {
     const ok = await this.confirm.ask({
       titleKey: 'identity.users.revokeAccess',
       messageKey: 'identity.users.revokeAccessConfirm',
-      params: { name: user.fullName },
+      params: { name: this.nameOf(user) },
       danger: true,
     });
     if (ok) {

@@ -11,6 +11,7 @@ import {
   Loaded,
   translationChanges,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureHoldItem } from '../data-access/erasure.models';
@@ -24,6 +25,7 @@ import { StudentNamePipe } from '../ui/student-ui';
   selector: 'app-holds-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     RouterLink,
     TranslocoPipe,
     AppDatePipe,
@@ -72,7 +74,7 @@ import { StudentNamePipe } from '../ui/student-ui';
               <div class="lines">
                 <bdi class="day">{{ h.placedAt | appDate }}</bdi>
                 @if (h.placedByName) {
-                  <bdi class="muted">{{ h.placedByName }}</bdi>
+                  <bdi class="muted">{{ h | personName: 'placedBy' }}</bdi>
                 }
               </div>
             }

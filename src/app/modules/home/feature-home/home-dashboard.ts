@@ -7,6 +7,7 @@ import {
   DataTableColumn,
   EmptyState,
   LoadFailed,
+  localText,
   translationChanges,
   TextLangDirective,
 } from '@shared';
@@ -292,7 +293,9 @@ export class HomeDashboard {
           code: o?.code ?? mine.get(b.branchId)?.code ?? '—',
           name: this.branchName(b.branchId),
           // Only the overview says who manages a branch. The API refuses it to who works in some branches alone.
-          manager: o ? (o.managerName ?? '—') : this.t('audit.nameUnavailable'),
+          manager: o
+            ? localText(this.language.code(), { ar: o.managerName, en: o.managerNameEn }) || '—'
+            : this.t('audit.nameUnavailable'),
           students: b.active,
           staff: o?.userCount ?? null,
           groups: education.get(b.branchId)?.groups ?? null,
