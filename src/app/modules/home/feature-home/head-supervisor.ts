@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { CountTextPipe, LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { CountTextPipe, LoadFailed, Loaded, LocalNamePipe, Sentence } from '@shared';
 import { HomeApi } from '../data-access/home.api';
 import { OverviewBranch } from '../data-access/models';
 
@@ -11,7 +11,7 @@ import { OverviewBranch } from '../data-access/models';
   selector: 'app-head-supervisor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'has-gap' },
-  imports: [CountTextPipe, LoadFailed, LocalNamePipe, MatIcon, RouterLink, TranslocoPipe],
+  imports: [CountTextPipe, LoadFailed, LocalNamePipe, MatIcon, RouterLink, TranslocoPipe, Sentence],
   template: `
     <section class="card flush branches">
       <header class="hd">
@@ -21,24 +21,22 @@ import { OverviewBranch } from '../data-access/models';
         <a class="line" [routerLink]="['/iep/overview', b.branchId]">
           <span>
             @if (b.longestWaitDays === null) {
-              {{
-                'home.branchLines.line'
-                  | transloco
-                    : {
-                        branch: (b | localName),
-                        waiting: (b.waitingForDecision | countText: 'home.branchLines.waiting'),
-                      }
-              }}
+              <app-sentence
+                key="home.branchLines.line"
+                [params]="{
+                  branch: (b | localName),
+                  waiting: (b.waitingForDecision | countText: 'home.branchLines.waiting'),
+                }"
+              />
             } @else {
-              {{
-                'home.branchLines.' + (b.longestWaitDays ? 'withOldest' : 'withOldestToday')
-                  | transloco
-                    : {
-                        branch: (b | localName),
-                        waiting: (b.waitingForDecision | countText: 'home.branchLines.waiting'),
-                        oldest: (b.longestWaitDays | countText: 'home.branchLines.oldest'),
-                      }
-              }}
+              <app-sentence
+                [key]="'home.branchLines.' + (b.longestWaitDays ? 'withOldest' : 'withOldestToday')"
+                [params]="{
+                  branch: (b | localName),
+                  waiting: (b.waitingForDecision | countText: 'home.branchLines.waiting'),
+                  oldest: (b.longestWaitDays | countText: 'home.branchLines.oldest'),
+                }"
+              />
             }
           </span>
           <mat-icon svgIcon="chevron_left" class="flip" aria-hidden="true" />

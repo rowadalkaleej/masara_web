@@ -5,7 +5,14 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IepDayPipe } from '@modules/iep';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, CountTextPipe, EmptyState, LoadFailed, localText } from '@shared';
+import {
+  AppDatePipe,
+  CountTextPipe,
+  EmptyState,
+  LoadFailed,
+  localText,
+  TextLangDirective,
+} from '@shared';
 import { childCards, linesFailed } from '../data-access/child-cards';
 import { HomeData, MyChild, NextSession } from '../data-access/models';
 
@@ -23,6 +30,7 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
     IepDayPipe,
     LoadFailed,
     StudentNamePipe,
+    TextLangDirective,
   ],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
@@ -38,8 +46,12 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
           <a class="who" [routerLink]="['/my-children', c.studentId]">
             <mat-icon svgIcon="person" aria-hidden="true" />
             <span>
-              <h3>{{ c | studentName }}</h3>
-              <span class="sub">{{ placeOf(c) }}</span>
+              <h3>
+                <bdi>{{ c | studentName }}</bdi>
+              </h3>
+              <span class="sub"
+                ><bdi>{{ placeOf(c) }}</bdi></span
+              >
             </span>
           </a>
           @for (line of card.lines; track line.key) {
@@ -63,7 +75,9 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
                   @if (line.period; as p) {
                     · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
                   }
-                  <span class="cdk-visually-hidden"> · {{ c | studentName }}</span>
+                  <span class="cdk-visually-hidden">
+                    · <bdi>{{ c | studentName }}</bdi></span
+                  >
                 </span>
                 <mat-icon class="forward" svgIcon="chevron_right" aria-hidden="true" />
               </a>

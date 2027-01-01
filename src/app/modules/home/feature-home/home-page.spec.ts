@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService, BranchContextService, NavBadgesService } from '@core';
+import { AuthService, BranchContextService, LanguageService, NavBadgesService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NEVER, Observable, of } from 'rxjs';
 import { HomeApi } from '../data-access/home.api';
@@ -28,12 +28,12 @@ const nothingBut = (...failed: HomePart[]): HomeData => ({
 describe('the home page', () => {
   async function open(
     staff: () => Observable<HomeData>,
-    { roles = [] as string[], held = [] as string[] } = {},
+    { roles = [] as string[], held = [] as string[], fullNameEn = 'Mona' as string | null } = {},
   ) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { home: { greeting: 'Welcome, {{name}}' } } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
@@ -48,7 +48,7 @@ describe('the home page', () => {
             permissions: () => new Set(held),
             isAuthenticated: () => true,
             hasPermission: (p: string) => held.includes(p),
-            user: () => ({ fullName: 'منى', fullNameEn: 'Mona' }),
+            user: () => ({ fullName: 'منى', fullNameEn }),
           },
         },
         {
@@ -73,6 +73,15 @@ describe('the home page', () => {
       subtitle: () => el.querySelector('app-page-header')!.textContent,
     };
   }
+
+  it('has the name of the greeting as an element of its own, in the language of the name', async () => {
+    const { el, settle } = await open(() => NEVER, { fullNameEn: null });
+    await TestBed.inject(LanguageService).use('en');
+    await settle();
+    const title = el.querySelector('h1')!;
+    expect(title.textContent.replace(/[\u2068\u2069]/g, '').trim()).toBe('Welcome, منى');
+    expect(title.querySelector('[lang=ar]')!.textContent).toBe('\u2068منى\u2069');
+  });
 
   it('draws grey lines until its tasks are read, and says to a screen reader that it loads', async () => {
     const { el } = await open(() => NEVER);

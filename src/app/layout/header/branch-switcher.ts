@@ -12,7 +12,7 @@ import {
   isOnlyGuardian,
   openAgain,
 } from '@core';
-import { MenuFocusDirective } from '@shared';
+import { MenuFocusDirective, TextLangDirective } from '@shared';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
@@ -31,6 +31,7 @@ import { MenuFocusDirective } from '@shared';
     MatMenuTrigger,
     MenuFocusDirective,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @if (shown()) {
@@ -43,7 +44,9 @@ import { MenuFocusDirective } from '@shared';
         [attr.aria-label]="activeName() + ', ' + ('layout.switchBranch' | transloco)"
       >
         <mat-icon svgIcon="apartment" />
-        <span class="name">{{ activeName() }}</span>
+        <span class="name"
+          ><bdi>{{ activeName() }}</bdi></span
+        >
         <mat-icon class="arrow" svgIcon="arrow_drop_down" iconPositionEnd />
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
@@ -57,12 +60,14 @@ import { MenuFocusDirective } from '@shared';
           >
             <span class="item">
               <span class="item-name">
-                {{ name(branch) }}
+                <bdi>{{ name(branch) }}</bdi>&ngsp;
                 @if (!branch.isActive) {
                   <span class="inactive">{{ 'status.inactive' | transloco }}</span>
                 }
               </span>
-              <span class="roles">{{ roles(branch) }}</span>
+              <span class="roles"
+                ><bdi>{{ roles(branch) }}</bdi></span
+              >
             </span>
           </button>
         }

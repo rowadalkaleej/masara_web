@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+import { Sentence } from '@shared';
 
 /** One line above the layout that says something and opens its page. It is no task. A mark can stand in it, after the text. */
 @Component({
   selector: 'app-home-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatIcon],
+  imports: [RouterLink, MatIcon, Sentence],
   template: `
     <a class="card" [routerLink]="link()" [queryParams]="queryParams()">
       <mat-icon [svgIcon]="icon()" aria-hidden="true" />
-      <span>{{ text() }}</span>
+      <span><app-sentence [text]="text()" /></span>
       <ng-content />
     </a>
   `,

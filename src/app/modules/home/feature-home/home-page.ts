@@ -22,7 +22,9 @@ import {
   PageHeader,
   Skeleton,
   countText,
+  isolated,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { Subject, switchMap } from 'rxjs';
 import {
@@ -73,6 +75,7 @@ export type { HomeLayout };
     OverviewOutlet,
     TodayOutlet,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     @if (!isFilled()) {
@@ -320,7 +323,7 @@ export class HomePage implements OnInit {
     this.lang();
     const user = this.auth.user();
     const full = (this.lang() === 'en' ? user?.fullNameEn : null) ?? user?.fullName ?? '';
-    return this.transloco.translate('home.greeting', { name: full.split(' ')[0] });
+    return this.transloco.translate('home.greeting', { name: isolated(full.split(' ')[0]) });
   });
 
   protected readonly subtitle = computed(() => {
@@ -339,7 +342,8 @@ export class HomePage implements OnInit {
     if (this.isSupervisor()) {
       // What waits stands on the page. Who has several branches reads here which one it shows.
       const shown = this.context.branches().length > 1 ? this.overviewOf() : null;
-      return [shown && this.nameOf(shown), date].filter(Boolean).join(' · ');
+      const branch = shown && this.nameOf(shown);
+      return [branch && isolated(branch), date].filter(Boolean).join(' · ');
     }
     const scope = this.layout === 'dashboard' ? this.scope() : null;
     const parts = [scope, date];
@@ -365,7 +369,8 @@ export class HomePage implements OnInit {
       return this.transloco.translate('home.kpi.inBranches', { n: shown.size });
     }
     const id = shown.size === 1 ? [...shown][0] : this.context.activeBranchId();
-    return (id && this.nameOf(id)) || this.transloco.translate('home.allBranches');
+    const name = id && this.nameOf(id);
+    return name ? isolated(name) : this.transloco.translate('home.allBranches');
   }
 
   protected nameOf(branchId: string): string | undefined {

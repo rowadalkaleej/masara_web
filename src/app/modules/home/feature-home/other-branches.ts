@@ -3,14 +3,14 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { AuthService, openAgain } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { CountTextPipe, LocalNamePipe } from '@shared';
+import { CountTextPipe, LocalNamePipe, Sentence } from '@shared';
 import { OverviewBranch } from '../data-access/models';
 
 /** A line for each other branch of a Supervisor, with what waits there. A tap works in that one, as the switcher does. */
 @Component({
   selector: 'app-other-branches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CountTextPipe, LocalNamePipe, MatIcon, TranslocoPipe],
+  imports: [CountTextPipe, LocalNamePipe, MatIcon, TranslocoPipe, Sentence],
   template: `
     <section class="card flush">
       <header class="hd">
@@ -19,14 +19,14 @@ import { OverviewBranch } from '../data-access/models';
       @for (b of branches(); track b.branchId) {
         <button type="button" (click)="switchTo(b.branchId)">
           <mat-icon svgIcon="apartment" aria-hidden="true" />
-          <span>{{
-            'home.otherBranches.line'
-              | transloco
-                : {
-                    branch: (b | localName),
-                    waiting: (b.waitingForDecision | countText: 'home.otherBranches'),
-                  }
-          }}</span>
+          <span
+            ><app-sentence
+              key="home.otherBranches.line"
+              [params]="{
+                branch: (b | localName),
+                waiting: (b.waitingForDecision | countText: 'home.otherBranches'),
+              }"
+          /></span>
         </button>
       }
     </section>
