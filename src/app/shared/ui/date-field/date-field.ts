@@ -40,7 +40,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { of, switchMap } from 'rxjs';
+import { filter, fromEvent, mergeWith, of, switchMap, take, takeUntil } from 'rxjs';
 import { controlErrorKey } from '../../forms/control-error-key';
 import { HijriPipe } from '../../pipes/hijri';
 import { FormField } from '../form-field/form-field';
@@ -104,7 +104,7 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
       <mat-datepicker-toggle
         matSuffix
         [for]="calendar"
-        (pointerdown)="isPressed = true"
+        (pointerdown)="press($event)"
         (focusout)="leave($event)"
       >
         <mat-icon matDatepickerToggleIcon svgIcon="calendar_month" />
@@ -296,6 +296,26 @@ export class DateField
   /** Also called when a typed date is left, which the control has already. */
   protected pick(day: string | null): void {
     if (day && day !== this.control()?.value) this.changed(day);
+  }
+
+  /** The press is over when it becomes a click, which opens the calendar. Dragged off the button or as a swipe it opens nothing. */
+  protected press({ currentTarget: toggle }: Event): void {
+    this.isPressed = true;
+    fromEvent<PointerEvent>(document, 'pointerup')
+      .pipe(
+        // A finger stays with the button that it came down on, so the event does not say where it ended.
+        filter(
+          (e) => !(toggle as Element).contains(document.elementFromPoint(e.clientX, e.clientY)),
+        ),
+        mergeWith(fromEvent(document, 'pointercancel')),
+        take(1),
+        takeUntil(fromEvent(document, 'click', { capture: true })),
+        takeUntilDestroyed(this.destroyed),
+      )
+      .subscribe(() => {
+        this.isPressed = false;
+        if (!this.host.nativeElement.contains(document.activeElement)) this.touched();
+      });
   }
 
   /** Going from the text to its calendar is not leaving the field. */

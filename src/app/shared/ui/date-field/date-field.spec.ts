@@ -249,4 +249,45 @@ describe('DateField', () => {
       'Enter a valid date, like \u206631/12/2026\u2069.',
     );
   });
+
+  describe('a press on the button of the calendar', () => {
+    const press = () => {
+      field().focus();
+      root()
+        .querySelector('mat-datepicker-toggle button')!
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      // Safari gives the focus to nothing then.
+      field().blur();
+    };
+    const end = (type: string, at: Element | null) => {
+      document.elementFromPoint = () => at;
+      document.dispatchEvent(new PointerEvent(type));
+    };
+
+    it('is not leaving the field', () => {
+      press();
+      end('pointerup', root().querySelector('mat-datepicker-toggle button'));
+      expect(host.control.touched).toBe(false);
+    });
+
+    it.each([
+      ['ends elsewhere', 'pointerup'],
+      ['turns into a swipe', 'pointercancel'],
+    ])('that %s leaves it', (_, type) => {
+      press();
+      end(type, document.body);
+      expect(host.control.touched).toBe(true);
+    });
+
+    it('that ends elsewhere leaves the field only once the focus goes from it', () => {
+      press();
+      field().focus();
+      press();
+      field().focus();
+      end('pointercancel', null);
+      expect(host.control.touched).toBe(false);
+      field().blur();
+      expect(host.control.touched).toBe(true);
+    });
+  });
 });
