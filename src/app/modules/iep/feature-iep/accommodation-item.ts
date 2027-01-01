@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, WaitsDirective, TextLangDirective } from '@shared';
+import {
+  HasUnsavedChanges,
+  LocalNamePipe,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepAccommodation } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -40,6 +46,7 @@ import {
     SuggestionState,
     WaitsDirective,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @let a = accommodation();
@@ -77,7 +84,7 @@ import {
           @if (a.forAllSubjects) {
             {{ 'iep.accommodations.allSubjects' | transloco }}
           } @else {
-            <bdi>{{ a.subjects | iepNames }}</bdi>
+            <app-sentence [names]="a.subjects | iepNames" />
           }
         </dd>
         @if (a.note) {

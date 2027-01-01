@@ -43,6 +43,7 @@ import {
   translationChanges,
   staysOpenWhile,
   TextLangDirective,
+  named,
 } from '@shared';
 import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -263,7 +264,7 @@ export class AssignmentDialog {
     const name = this.teacherName(t);
     return t.isSpecialized
       ? name
-      : `${name} · ${this.transloco.translate('education.assignments.outside')}`;
+      : `${named(name)} · ${this.transloco.translate('education.assignments.outside')}`;
   };
   private readonly translations = translationChanges();
 

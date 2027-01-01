@@ -1,3 +1,4 @@
+import { joinNames } from '@shared';
 import { HomeData, OrganizationOverview } from './models';
 import { buildTasks, groupTasks, HomeTask, isoDay, summarizeTasks } from './tasks';
 
@@ -74,7 +75,11 @@ describe('home tasks', () => {
       ['decideAppointment', 'عمر', 'Riyadh', 'gold', ['/identity/supervisor-appointments']],
     ]);
     expect(summarizeTasks(tasks)).toMatchObject([
-      { count: 2, about: { ar: 'هدى، عمر' }, link: ['/identity/supervisor-appointments'] },
+      {
+        count: 2,
+        about: { ar: joinNames(['هدى', 'عمر'], '، ') },
+        link: ['/identity/supervisor-appointments'],
+      },
     ]);
   });
 
@@ -533,7 +538,7 @@ describe('home tasks', () => {
     ]);
     expect(rows).toHaveLength(2);
     expect(rows[0].count).toBe(3);
-    expect(rows[0].about.en).toBe('A, B +1');
+    expect(rows[0].about.en).toBe(`${joinNames(['A', 'B'], ', ')} +1`);
     expect(rows[0].link).toEqual(['/organization/branches']);
     expect(rows[1].kind).toBe('enterMarks');
   });

@@ -21,6 +21,8 @@ import {
   translationChanges,
   AppDatePipe,
   TextLangDirective,
+  joinNames,
+  Sentence,
 } from '@shared';
 import { map } from 'rxjs';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
@@ -55,6 +57,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     MatOption,
     ListSelect,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -151,7 +154,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             </div>
           }
           @case ('roles') {
-            <bdi>{{ roleNames(row) }}</bdi>
+            <app-sentence [names]="roleNames(row)" />
           }
           @case ('lastSignInAt') {
             <span dir="ltr">{{
@@ -248,9 +251,8 @@ export class UsersList {
 
   protected roleNames(row: UserListItem): string {
     const ar = this.lang() === 'ar';
-    return (
-      [...new Set(row.roles.map((r) => (ar ? r.nameAr : r.nameEn)))].join(ar ? '، ' : ', ') || '—'
-    );
+    const names = new Set(row.roles.map((r) => (ar ? r.nameAr : r.nameEn)));
+    return joinNames([...names], ar ? '، ' : ', ') || '—';
   }
 
   protected update(change: Partial<UserListQuery>): void {

@@ -46,7 +46,7 @@ export * from './ui/audit-table/record-names';
 export * from './definitions';
 export * from './ui/removal-focus/removal-focus';
 export * from './ui/section-list/section-list';
-export { Sentence, isolated, named } from './ui/sentence/sentence';
+export { Sentence, isolated, joinNames, listNames, named, unmarked } from './ui/sentence/sentence';
 export * from './ui/stays-open/stays-open';
 export * from './ui/tag/tag';
 export * from './ui/skeleton/skeleton';

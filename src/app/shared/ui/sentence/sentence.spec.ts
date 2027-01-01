@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { Sentence, markNames } from './sentence';
+import { Sentence, joinNames, listNames, markNames, named, unmarked } from './sentence';
 
 describe('a sentence with names in it', () => {
   async function open(inputs: Record<string, unknown>) {
@@ -66,5 +66,50 @@ describe('a sentence with names in it', () => {
 
   it('marks nothing but texts', () => {
     expect(markNames({ n: 2, none: '', missing: null })).toEqual({ n: 2, none: '', missing: null });
+  });
+
+  it('marks a name alone, and each name of a list by itself', async () => {
+    const { el, names, fixture } = await open({ names: 'منى' });
+    expect(names()).toEqual([['منى', 'ar']]);
+    fixture.componentRef.setInput('names', listNames(['منى', 'Sara', 'هدى'], 'en'));
+    await fixture.whenStable();
+    expect(el.textContent).toBe('منى, Sara, and هدى');
+    expect(names()).toEqual([
+      ['منى', 'ar'],
+      ['Sara', ''],
+      ['هدى', 'ar'],
+    ]);
+    fixture.componentRef.setInput('names', joinNames(['هدى', 'A-1'], ' · '));
+    await fixture.whenStable();
+    expect(el.textContent).toBe('هدى · A-1');
+    expect(names()).toEqual([
+      ['هدى', 'ar'],
+      ['A-1', ''],
+    ]);
+  });
+
+  it('marks the names of a list that is put into a translated text', async () => {
+    const { el, names } = await open({
+      key: 'added',
+      params: { name: listNames(['منى', 'سارة'], 'en'), n: 1 },
+    });
+    expect(el.textContent).toBe('Added by منى and سارة, 1 times');
+    expect(names()).toEqual([
+      ['منى', 'ar'],
+      ['سارة', 'ar'],
+    ]);
+  });
+
+  it('keeps what stands beside a name in a list out of its mark', async () => {
+    const { el, names } = await open({
+      names: listNames([`${named('منى')} (inactive)`, 'Sara'], 'en'),
+    });
+    expect(el.textContent).toBe('منى (inactive) and Sara');
+    expect(names().map(([name]) => name)).toEqual(['منى', 'Sara']);
+  });
+
+  it('leaves an empty name out of a list, and no mark in a plain text', () => {
+    expect(joinNames(['', 'Sara'], ' · ')).toBe(named('Sara'));
+    expect(unmarked(listNames(['منى', 'Sara'], 'en'))).toBe('منى and Sara');
   });
 });

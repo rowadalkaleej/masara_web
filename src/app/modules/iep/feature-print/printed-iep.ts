@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective, Sentence } from '@shared';
 import { IepPrint } from '../data-access/print-models';
 import { SettingsCard } from '../feature-iep/settings-card';
 import { EndFacts } from '../ui/end-facts';
@@ -58,6 +58,7 @@ import { WideTable } from './wide-table';
     Tag,
     WideTable,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @let i = print().iep;
@@ -317,11 +318,13 @@ import { WideTable } from './wide-table';
                   </th>
                   <td>{{ 'iep.accommodations.types.' + a.type | transloco }}</td>
                   <td>
-                    <bdi>{{
-                      a.forAllSubjects
-                        ? ('iep.accommodations.allSubjects' | transloco)
-                        : (a.subjects | iepNames)
-                    }}</bdi>
+                    <app-sentence
+                      [names]="
+                        a.forAllSubjects
+                          ? ('iep.accommodations.allSubjects' | transloco)
+                          : (a.subjects | iepNames)
+                      "
+                    />
                   </td>
                   <td class="text">
                     <bdi>{{ a.note ?? '—' }}</bdi>
@@ -394,7 +397,7 @@ import { WideTable } from './wide-table';
               </dd>
               <dt>{{ 'iep.behaviour.strategies' | transloco }}</dt>
               <dd>
-                <bdi>{{ b.strategies | iepNames }}</bdi>
+                <app-sentence [names]="b.strategies | iepNames" />
               </dd>
               <dt>{{ 'iep.behaviour.whatToDo' | transloco }}</dt>
               <dd class="text">
@@ -541,7 +544,9 @@ import { WideTable } from './wide-table';
                     <th scope="row">
                       <bdi>{{ m.user | iepPerson }}</bdi>
                     </th>
-                    <td>{{ m.responsibleFor }}</td>
+                    <td>
+                      <bdi>{{ m.responsibleFor }}</bdi>
+                    </td>
                   </tr>
                 }
               </tbody>

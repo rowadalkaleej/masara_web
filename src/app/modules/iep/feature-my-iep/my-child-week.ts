@@ -10,11 +10,11 @@ import {
   ChildAbovePipe,
   LoadFailed,
   PageHeader,
-  listText,
   localText,
   Skeleton,
   TextLangDirective,
   Sentence,
+  listNames,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
@@ -88,9 +88,7 @@ import { IepMinutesPipe } from '../ui/service-text';
                   ({{ 'iep.today.title' | transloco }})
                 }
               </span>
-              <span
-                ><bdi>{{ servicesOf(day) }}</bdi></span
-              >
+              <span><app-sentence [names]="servicesOf(day)" /></span>
               @for (s of day.sessions; track $index) {
                 @if (s.movedFrom; as from) {
                   <span class="moved"
@@ -210,7 +208,7 @@ export class MyChildWeek {
   /** Each once, also when the child has a service twice on a day. */
   protected servicesOf(day: GuardianWeekDay): string {
     const lang = this.language.code();
-    return listText([...new Set(day.sessions.map((s) => localText(lang, s.service)))], lang);
+    return listNames([...new Set(day.sessions.map((s) => localText(lang, s.service)))], lang);
   }
 
   protected turn(days: number): void {

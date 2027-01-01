@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tag, TagTone, ageInWords, listText, localName, localText } from '@shared';
+import { Tag, TagTone, ageInWords, localName, localText, listNames, joinNames } from '@shared';
 import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
 import { IepReviewGoal } from '../data-access/review-models';
 
@@ -91,28 +91,29 @@ export class IepTextPipe implements PipeTransform {
   }
 }
 
-/** `{{ objective.sourceDiagnoses | iepNames }}`: "Autism and Down syndrome". */
+/** `<app-sentence [names]="objective.sourceDiagnoses | iepNames" />`: "Autism and Down syndrome". */
 @Pipe({ name: 'iepNames', pure: false })
 export class IepNamesPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(entries: readonly Pick<IepEntry, 'nameAr' | 'nameEn'>[]): string {
     const lang = this.language.code();
-    return listText(
+    return listNames(
       entries.map((e) => localName(lang, e.nameAr, e.nameEn)),
       lang,
     );
   }
 }
 
-/** `{{ decision.goal | iepGoal }}`: "Academic - Arabic language", as the history names it. */
+/** `<app-sentence [names]="decision.goal | iepGoal" />`: "Academic - Arabic language", as the history names it. */
 @Pipe({ name: 'iepGoal', pure: false })
 export class IepGoalPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform({ domain, subject }: IepReviewGoal): string {
     const lang = this.language.code();
-    return (subject ? [domain, subject] : [domain])
-      .map((e) => localName(lang, e.nameAr, e.nameEn))
-      .join(' - ');
+    return joinNames(
+      (subject ? [domain, subject] : [domain]).map((e) => localName(lang, e.nameAr, e.nameEn)),
+      ' - ',
+    );
   }
 }
 

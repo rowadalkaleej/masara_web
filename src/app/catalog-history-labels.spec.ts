@@ -119,7 +119,9 @@ describe.each([
   const lines = (page: Page) =>
     [...page.el.querySelectorAll('app-audit-table tbody tr')].map((row) =>
       [...row.querySelectorAll('.changes li')].map((li) =>
-        [...li.querySelectorAll('strong, bdi')].map((p) => p.textContent!.trim()).join(': '),
+        [...li.querySelectorAll('strong, .muted > app-sentence')]
+          .map((p) => p.textContent!.trim())
+          .join(': '),
       ),
     );
 

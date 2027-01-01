@@ -525,6 +525,18 @@ describe('the history of an IEP', () => {
     expect(names.map((name) => name.textContent)).toEqual(['Speech therapy', 'منى']);
   });
 
+  it('has each name of a list as an element of its own', async () => {
+    const subjects = {
+      field: 'subjects',
+      ...{ before: null, after: { value: null, ar: 'لغتي\nعلوم', en: 'لغتي\nScience' }, of: null },
+    };
+    const page = await openPlan(started, [
+      line('h1', { kind: 'AccommodationAdded', changes: [subjects] }),
+    ]);
+    const names = [...lines(page)[0].querySelectorAll('div:last-child app-sentence bdi')];
+    expect(names.map((name) => name.textContent)).toEqual(['لغتي', 'Science']);
+  });
+
   it('folds the long texts away, with the domain of a present level', async () => {
     const needs = {
       field: 'needs',

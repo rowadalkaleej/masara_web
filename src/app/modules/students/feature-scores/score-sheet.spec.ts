@@ -95,8 +95,19 @@ describe('the entry of scores', () => {
       cell.dispatchEvent(new Event('change'));
       await fixture.whenStable();
     };
-    return { el, answers, enter, settle: () => fixture.whenStable() };
+    const subjects = async () => {
+      el.querySelector<HTMLElement>('#score-subject')!.click();
+      await fixture.whenStable();
+      const option = [...document.querySelectorAll('mat-option')].at(-1)!;
+      return [...option.querySelectorAll('bdi')].map((name) => name.textContent);
+    };
+    return { el, answers, enter, subjects, settle: () => fixture.whenStable() };
   }
+
+  it('has the two names of a subject as elements of their own', async () => {
+    const { subjects } = await open();
+    expect(await subjects()).toEqual([scale.subjectNameAr, scale.subjectNameEn]);
+  });
 
   it('says that a sheet loads until it is there', async () => {
     const { el, answers, settle } = await open();

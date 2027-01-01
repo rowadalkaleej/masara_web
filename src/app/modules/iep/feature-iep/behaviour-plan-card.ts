@@ -13,7 +13,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, TextLangDirective } from '@shared';
+import { FormField, HasUnsavedChanges, TextLangDirective, Sentence } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -255,6 +255,7 @@ export class BehaviourForm extends SectionForm {
     SectionCard,
     SectionEntry,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @let i = iep();
@@ -290,7 +291,7 @@ export class BehaviourForm extends SectionForm {
             </dd>
             <dt>{{ 'iep.behaviour.strategies' | transloco }}</dt>
             <dd>
-              <bdi>{{ b.strategies | iepNames }}</bdi>
+              <app-sentence [names]="b.strategies | iepNames" />
             </dd>
             <dt>{{ 'iep.behaviour.whatToDo' | transloco }}</dt>
             <dd class="text">

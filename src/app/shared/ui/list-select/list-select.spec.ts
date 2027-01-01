@@ -12,6 +12,7 @@ import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { Observable, Subject } from 'rxjs';
 import { Loaded } from '../../data/loaded';
+import { named } from '../sentence/sentence';
 import { ListSelect } from './list-select';
 
 interface Item {
@@ -263,5 +264,18 @@ describe('ListSelect', () => {
       await answer(one, two);
       expect(select().textContent).toContain('Two');
     });
+  });
+
+  it('has each name in the text of an entry as an element of its own, and its plain text when chosen', async () => {
+    const text = `${named('منى')} · outside`;
+    host.answers[0].next([{ id: '1', nameAr: text, nameEn: text }]);
+    host.control.setValue('1');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.mat-mdc-select-value')!.textContent!.trim()).toBe('منى · outside');
+    el.querySelector<HTMLElement>('mat-select')!.click();
+    await fixture.whenStable();
+    const names = [...document.querySelectorAll<HTMLElement>('mat-option bdi')];
+    expect(names.map((name) => [name.textContent, name.lang])).toEqual([['منى', 'ar']]);
   });
 });

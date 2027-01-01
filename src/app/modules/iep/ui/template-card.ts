@@ -3,7 +3,14 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, listText, translationChanges, TextLangDirective } from '@shared';
+import {
+  LocalNamePipe,
+  Tag,
+  listText,
+  translationChanges,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepEntry, OfferedTemplate } from '../data-access/models';
 import { IepNamesPipe, IepTextPipe } from './iep-ui';
 import { settingText } from './setting-text';
@@ -27,6 +34,7 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
     IepTextPipe,
     Tag,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <article class="card">
@@ -52,7 +60,7 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
         <dl>
           <dt>{{ 'iep.setUp.ages' | transloco }}</dt>
           <dd class="ages">
-            <bdi>{{ (o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco) }}</bdi>
+            <app-sentence [names]="(o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco)" />
           </dd>
           <dt>{{ 'iep.settings.length' | transloco }}</dt>
           <dd>{{ facts().length }}</dd>

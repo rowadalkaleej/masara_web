@@ -3,7 +3,14 @@ import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, translationChanges, WaitsDirective, TextLangDirective } from '@shared';
+import {
+  LocalNamePipe,
+  Tag,
+  translationChanges,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepPoint, MasteryRule, OfferedObjective } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepTextPipe } from '../ui/iep-ui';
 import { MeasureText } from '../ui/measure-text';
@@ -29,6 +36,7 @@ export interface PickedOffer {
     Tag,
     WaitsDirective,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <ul>
@@ -83,7 +91,7 @@ export interface PickedOffer {
             <dt>{{ 'iep.objectives.sourceDiagnoses' | transloco }}</dt>
             <dd>
               @if (o.sourceDiagnoses.length) {
-                <bdi>{{ o.sourceDiagnoses | iepNames }}</bdi>
+                <app-sentence [names]="o.sourceDiagnoses | iepNames" />
               } @else {
                 {{ 'iep.offer.noDiagnosis' | transloco }}
               }

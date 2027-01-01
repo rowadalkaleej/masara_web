@@ -19,6 +19,7 @@ import {
   localName,
   translationChanges,
   TextLangDirective,
+  named,
 } from '@shared';
 import { map } from 'rxjs';
 import { GroupOption, YearOption, YearResults } from '../data-access/models';
@@ -197,7 +198,7 @@ export class ResultsApproval {
     return ({ nameAr, nameEn, status }: YearOption) => {
       const name = localName(code, nameAr, nameEn);
       return status === 'Archived'
-        ? this.transloco.translate<string>('students.approval.archivedYear', { name })
+        ? this.transloco.translate<string>('students.approval.archivedYear', { name: named(name) })
         : name;
     };
   });
@@ -225,7 +226,10 @@ export class ResultsApproval {
       const name = localName(code, nameAr, nameEn);
       const n = counts.get(id);
       return n
-        ? this.transloco.translate<string>('students.approval.groupWaiting', { name, n })
+        ? this.transloco.translate<string>('students.approval.groupWaiting', {
+            name: named(name),
+            n,
+          })
         : name;
     };
   });

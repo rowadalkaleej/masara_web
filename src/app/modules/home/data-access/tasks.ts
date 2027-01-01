@@ -1,4 +1,5 @@
 import { QUESTIONS_FRAGMENT, objectiveFragment } from '@core';
+import { joinNames } from '@shared';
 import { HomeData, HomePart, YearResultsWaiting } from './models';
 
 /** A name in both languages. */
@@ -38,7 +39,7 @@ export interface HomeTask {
   titleKey?: string;
   /** The words of its button, when those of the kind (`home.actions.*`) do not fit. */
   actionKey?: string;
-  /** What it is about: subject, branch (shown as the title's second half). */
+  /** What it is about: subject, branch (shown as the title's second half). Two of them are those of `joinNames`. */
   about: Bilingual;
   /** The line under the title: group, branch code (data, both languages). */
   detail: Bilingual;
@@ -450,6 +451,9 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'publishReport',
 ];
 
+const firstTwo = (names: readonly string[], comma: string): string =>
+  joinNames(names.slice(0, 2), comma) + (names.length > 2 ? ` +${names.length - 2}` : '');
+
 /** The "needs my action" list of the D1 dashboard: one row per kind with the total count. */
 export function summarizeTasks(tasks: readonly HomeTask[]): HomeTask[] {
   const byKind = new Map<TaskKind, HomeTask[]>();
@@ -463,16 +467,14 @@ export function summarizeTasks(tasks: readonly HomeTask[]): HomeTask[] {
           ...list[0],
           count: list.reduce((n, t) => n + t.count, 0),
           about: {
-            ar:
-              list
-                .map((t) => t.about.ar)
-                .slice(0, 2)
-                .join('، ') + (list.length > 2 ? ` +${list.length - 2}` : ''),
-            en:
-              list
-                .map((t) => t.about.en)
-                .slice(0, 2)
-                .join(', ') + (list.length > 2 ? ` +${list.length - 2}` : ''),
+            ar: firstTwo(
+              list.map((t) => t.about.ar),
+              '، ',
+            ),
+            en: firstTwo(
+              list.map((t) => t.about.en),
+              ', ',
+            ),
           },
           detail: { ar: '', en: '' },
           note: undefined,

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG, DEFINITION_TYPES } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
-import { RecordNames } from '@shared';
+import { RecordNames, joinNames } from '@shared';
 import { EDUCATION_DEFINITION_TYPES } from '../education.types';
 import { educationReferences } from './history-references';
 
@@ -59,9 +59,19 @@ describe('the names in the history of Education', () => {
       .flush(
         ['math', 'first', 'eip'].map((id) => ({ id, nameAr: `${id} ar`, nameEn: `${id} en` })),
       );
+    const names = (...ids: string[]) => ({
+      nameAr: joinNames(
+        ids.map((id) => `${id} ar`),
+        ' · ',
+      ),
+      nameEn: joinNames(
+        ids.map((id) => `${id} en`),
+        ' · ',
+      ),
+    });
     expect([...answer.names!]).toEqual([
-      ['of-all', { nameAr: 'math ar · first ar', nameEn: 'math en · first en' }],
-      ['of-one', { nameAr: 'math ar · first ar · eip ar', nameEn: 'math en · first en · eip en' }],
+      ['of-all', names('math', 'first')],
+      ['of-one', names('math', 'first', 'eip')],
       ['gone', null],
     ]);
   });

@@ -18,6 +18,7 @@ import {
   localName,
   translationChanges,
   TextLangDirective,
+  joinNames,
 } from '@shared';
 import { map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -153,7 +154,7 @@ export class MyTeachingPage {
   });
   protected readonly terms = Loaded.now(() => this.api.gradeSubjectTerms());
   protected readonly termText = (t: GradeSubjectTermItem) =>
-    `${localName(this.lang(), t.nameAr, t.nameEn)} · ${this.yearName(t)}`;
+    joinNames([localName(this.lang(), t.nameAr, t.nameEn), this.yearName(t)], ' · ');
   protected readonly termId = computed(
     () => this.picked() ?? defaultYearAndTerm(this.terms.value() ?? []).termId,
   );

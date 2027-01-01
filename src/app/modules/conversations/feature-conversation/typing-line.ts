@@ -10,10 +10,10 @@ import {
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { Sentence } from '@shared';
+import { Sentence, listNames } from '@shared';
 import { LiveTyping } from '../data-access/live-events';
 import { ConversationReader } from '../data-access/models';
-import { isolated } from '../ui/isolated';
+import {} from '../ui/isolated';
 
 /** Who is writing in the open conversation, each until it is not said again in time. A message does not end it here: the
  * API says itself when nobody writes any more, and by the time the message is read they may be writing the next. */
@@ -98,8 +98,7 @@ export class TypingLine {
     const language = this.language.code();
     const names = this.typists()
       .filter((t) => t.role === 'Guardian' && t.name)
-      .map((t) => isolated(personName(language, t.name!, t.nameEn)));
-    if (!names.length) return null;
-    return new Intl.ListFormat(language, { type: 'conjunction' }).format(names);
+      .map((t) => personName(language, t.name!, t.nameEn));
+    return listNames(names, language);
   });
 }

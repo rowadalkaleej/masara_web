@@ -694,7 +694,7 @@ describe('the page of an Age range', () => {
       .flush([entry('t1'), entry('t2')]);
     page.harness.detectChanges();
     const changes = [...page.el.querySelectorAll('app-audit-table .changes li')].map((c) =>
-      [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent),
+      [...c.querySelectorAll('strong, .muted > app-sentence')].map((part) => part.textContent),
     );
     expect(changes).toEqual([['audit.fields.TemplateId', 't1 ar', 't2 ar']]);
   });

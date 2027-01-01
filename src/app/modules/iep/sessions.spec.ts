@@ -807,6 +807,25 @@ describe('the history of the sessions', () => {
     expect(lines[0]).toContain('iep.history.kinds.SessionStarted');
     expect(lines[0]).toContain(`iep.history.fields.status · ${name}`);
     expect(lines[2]).toContain(`iep.history.fields.session: ${name}`);
+    const recorded = [...page.el.querySelectorAll('app-history-card ol > li')][2];
+    const names = [...recorded.querySelectorAll('div:last-child app-sentence:last-child bdi')];
+    expect(names.map((n) => n.textContent)).toEqual(['Speech therapy', 'Mona']);
+  });
+
+  it('keeps a name with a dot in it whole', async () => {
+    const of = { value: null, ar: 'نطق · لغة (منى), 3', en: 'Speech · Language (Mona), 3' };
+    const plannedDate = { field: 'plannedDate', before: null, after: { value: '2026-04-09' }, of };
+    const page = await openPlan(activated, [
+      {
+        ...{ id: 'h1', kind: 'PlannedDateChanged', by: sara, at: '2026-04-07T08:00:00Z' },
+        changes: [plannedDate],
+      },
+    ] as never[]);
+    const label = page.el.querySelector('app-history-card ol > li div:last-child app-sentence')!;
+    expect([...label.querySelectorAll('bdi')].map((n) => n.textContent)).toEqual([
+      'Speech · Language',
+      'Mona',
+    ]);
   });
 
   it('says what happened around a session, with the reasons in words', async () => {

@@ -26,6 +26,7 @@ import {
   StudentAbovePipe,
   Skeleton,
   TextLangDirective,
+  Sentence,
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { IepText } from '../data-access/models';
@@ -107,6 +108,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     TranslocoPipe,
     Skeleton,
     TextLangDirective,
+    Sentence,
   ],
   providers: [ReportStore],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -273,7 +275,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
               <dd>
                 {{ 'iep.report.kinds.' + r.kind | transloco }}
                 @if (r.term; as term) {
-                  · <bdi>{{ term | iepTerm }}</bdi>
+                  · <app-sentence [names]="term | iepTerm" />
                 }
               </dd>
             }

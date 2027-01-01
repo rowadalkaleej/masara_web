@@ -107,9 +107,9 @@ describe('AuditTable', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const values = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.changes bdi')].map(
-      (v) => v.textContent,
-    );
+    const values = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('.changes .muted > app-sentence'),
+    ].map((v) => v.textContent);
     expect(values).toEqual(['—', 'Edited', '1', '2']);
   });
 
@@ -265,7 +265,10 @@ describe('AuditTable', () => {
       return {
         el: fixture.nativeElement as HTMLElement,
         texts: [...(fixture.nativeElement as HTMLElement).querySelectorAll('.changes li')].map(
-          (li) => [...li.querySelectorAll('strong, bdi')].map((p) => p.textContent!.trim()),
+          (li) =>
+            [...li.querySelectorAll('strong, .muted > app-sentence')].map((p) =>
+              p.textContent!.trim(),
+            ),
         ),
       };
     }
@@ -325,7 +328,7 @@ describe('AuditTable', () => {
 
     it('names what an id points at, or says that it is gone or has no name here', async () => {
       const asked: string[][] = [];
-      const { texts } = await lines(
+      const { texts, el } = await lines(
         {
           newValues: {
             GradeId: `${NIL}1`,
@@ -363,6 +366,15 @@ describe('AuditTable', () => {
         ['UserId', '—', 'Name not available'],
         // Nobody told where to find its name: still no id.
         ['OtherId', '—', 'Name not available'],
+      ]);
+      // Each name of a list by itself, so that each says its language.
+      const list = [...el.querySelectorAll('.changes li')].find((li) =>
+        li.textContent!.includes('Domains'),
+      )!;
+      expect([...list.querySelectorAll('bdi')].map((name) => name.textContent)).toEqual([
+        '—',
+        'First',
+        'No longer exists',
       ]);
       expect(asked).toEqual([[`${NIL}1`, `${NIL}2`, `${NIL}3`]]);
     });

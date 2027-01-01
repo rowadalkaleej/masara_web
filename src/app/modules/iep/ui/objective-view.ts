@@ -16,6 +16,7 @@ import {
   TagTone,
   translationChanges,
   TextLangDirective,
+  Sentence,
 } from '@shared';
 import {
   IepCareTeamMember,
@@ -68,6 +69,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     StopFacts,
     Tag,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @let o = objective();
@@ -168,7 +170,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         @if (o.sourceDiagnoses.length) {
           <dt>{{ 'iep.objectives.sourceDiagnoses' | transloco }}</dt>
           <dd>
-            <bdi>{{ o.sourceDiagnoses | iepNames }}</bdi>
+            <app-sentence [names]="o.sourceDiagnoses | iepNames" />
           </dd>
         }
         <dt>{{ 'iep.objectives.covers' | transloco }}</dt>

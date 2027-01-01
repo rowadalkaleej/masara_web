@@ -49,6 +49,7 @@ import { DefinitionPicker } from '../fields/definition-picker';
 import { moduleAbove } from '../../definitions/pages-above';
 import { MenuFocusDirective } from '../../directives/menu-focus.directive';
 import { TextLangDirective } from '../../directives/text-lang.directive';
+import { Sentence } from '../sentence/sentence';
 
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
@@ -84,6 +85,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     MatSelect,
     MatOption,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -315,7 +317,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             </mat-menu>
           }
           @default {
-            <bdi>{{ attributeText(column.field, row) }}</bdi>
+            <app-sentence [names]="attributeText(column.field, row)" />
           }
         }
       </ng-template>

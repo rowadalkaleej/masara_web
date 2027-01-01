@@ -221,7 +221,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                             *ngComponentOutlet="f.view; inputs: { value: d.attributes[f.key] }"
                           />
                         } @else if (f.format) {
-                          <bdi>{{ text(f, d.attributes[f.key]) }}</bdi>
+                          <app-sentence [names]="text(f, d.attributes[f.key])" />
                         } @else {
                           <pre>{{ d.attributes[f.key] | json }}</pre>
                         }
@@ -282,8 +282,8 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                       }
                       @if (child.links; as links) {
                         <span class="muted">
-                          · <bdi>{{ linkedText(c, links) }}</bdi></span
-                        >
+                          · <app-sentence [names]="linkedText(c, links)"
+                        /></span>
                       }
                     </li>
                   } @empty {
@@ -387,7 +387,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                                 "
                               />
                             } @else {
-                              {{ text(f, revisionValue(r, f.key)) }}
+                              <app-sentence [names]="text(f, revisionValue(r, f.key))" />
                             }
                           </dd>
                         }

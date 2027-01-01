@@ -4,12 +4,12 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   appDateText,
-  listText,
   localText,
   translationChanges,
   unitText,
   TextLangDirective,
   Sentence,
+  listNames,
 } from '@shared';
 import {
   GuardianAccommodation,
@@ -298,7 +298,7 @@ import { MyProgress } from './my-progress';
               @if (b.strategies.length) {
                 <p>
                   {{ 'iep.myIep.behaviour.strategies' | transloco }}
-                  <bdi>{{ namesOf(b.strategies) }}</bdi>
+                  <app-sentence [names]="namesOf(b.strategies)" />
                 </p>
               }
             </li>
@@ -470,22 +470,26 @@ export class MyIepView {
   protected subjectsOf({ forAllSubjects, subjects }: GuardianAccommodation): string {
     return forAllSubjects
       ? this.sentence('accommodations.allSubjects')
-      : this.sentence('accommodations.subjects', { subjects: this.namesOf(subjects) });
+      : this.t('accommodations.subjects', { subjects: this.namesOf(subjects) });
   }
 
   protected namesOf(texts: GuardianAccommodation['subjects']): string {
     const lang = this.language.code();
-    return listText(
+    return listNames(
       texts.map((text) => localText(lang, text)),
       lang,
     );
   }
 
   protected sentence(key: string, values: Record<string, string> = {}): string {
-    this.translations();
-    const params = Object.fromEntries(
-      Object.entries(values).map(([name, value]) => [name, isolated(value)]),
+    return this.t(
+      key,
+      Object.fromEntries(Object.entries(values).map(([name, value]) => [name, isolated(value)])),
     );
+  }
+
+  private t(key: string, params: Record<string, string>): string {
+    this.translations();
     return this.transloco.translate(`iep.myIep.${key}`, params);
   }
 }

@@ -26,6 +26,7 @@ import {
   Skeleton,
   WaitsDirective,
   TextLangDirective,
+  joinNames,
 } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import {
@@ -383,7 +384,7 @@ export class ScoreSheetPage {
   protected readonly subjectOf = (s: ScoreSheetSubject) => s.scale.gradeSubjectId;
   protected readonly subjectText = (s: ScoreSheetSubject) => {
     this.translations();
-    const name = `${s.scale.subjectNameAr} / ${s.scale.subjectNameEn}`;
+    const name = joinNames([s.scale.subjectNameAr, s.scale.subjectNameEn], ' / ');
     return s.canEnter ? name : `${name} (${this.transloco.translate('students.scores.readOnly')})`;
   };
   protected readonly levels = toSignal(

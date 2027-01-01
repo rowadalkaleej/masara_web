@@ -12,7 +12,7 @@ import { EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 import { idBatches } from '../../data/id-batches';
-import { listText } from '../../i18n/list-text';
+import {} from '../../i18n/list-text';
 import { DefinitionApis, GENERIC_ENTITY, auditEntityOf } from '../../definitions/definition.api';
 import {
   DefinitionField,
@@ -27,6 +27,7 @@ import { DefinitionTypes } from '../../definitions/definition-types';
 import { formatAppDate } from '../../pipes/app-date';
 import { localName } from '../../pipes/local-name';
 import { AuditChange, AuditEntry, AuditSubject, AuditTable } from '../audit-table/audit-table';
+import { listNames, named } from '../sentence/sentence';
 
 /** The definition itself. Who and when are the row's own columns. */
 const DEFINITION: DefinitionRecord = {
@@ -182,7 +183,7 @@ export class DefinitionHistoryReader {
     if (field?.format) return field.format(value, t, language);
     switch (field?.kind) {
       case 'links':
-        return listText(
+        return listNames(
           (value as string[]).map((id) => this.nameOf(id)),
           language,
         );
@@ -191,8 +192,8 @@ export class DefinitionHistoryReader {
       case 'custom':
       case undefined:
         return isNamedList(value)
-          ? listText(
-              value.map((v) => `${v.code} · ${this.name(v)}`),
+          ? listNames(
+              value.map((v) => `${v.code} · ${named(this.name(v))}`),
               language,
             )
           : typeof value === 'object'

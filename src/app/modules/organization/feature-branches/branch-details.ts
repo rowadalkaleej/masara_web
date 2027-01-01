@@ -29,6 +29,7 @@ import {
   LoadFailed,
   TextLangDirective,
   Sentence,
+  joinNames,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -79,7 +80,11 @@ const AUDIT_VIEW = 'audit.view';
         }}</a>
       </app-empty-state>
     } @else if (branch(); as b) {
-      <app-page-header [title]="b | localName" [subtitle]="b.code + ' · ' + b.city" [above]="above">
+      <app-page-header
+        [title]="b | localName"
+        [subtitle]="joinNames([b.code, b.city], ' · ')"
+        [above]="above"
+      >
         <div actions>
           <a matButton="outlined" routerLink="edit" *appHasPermission="P.branchesUpdate">
             <mat-icon svgIcon="edit" />
@@ -262,6 +267,7 @@ const AUDIT_VIEW = 'audit.view';
   `,
 })
 export class BranchDetails implements OnInit {
+  protected readonly joinNames = joinNames;
   private readonly api = inject(OrganizationApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);

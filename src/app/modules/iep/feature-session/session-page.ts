@@ -116,7 +116,7 @@ import { SubstitutePart } from './substitute-part';
     @if (store.session(); as s) {
       <app-page-header
         [title]="s.student | iepStudentName"
-        [subtitle]="(s.service | localName) + ' · ' + (s | iepSessionName)"
+        [subtitle]="(s.service | localName | iepIsolated) + ' · ' + (s | iepSessionName)"
         [above]="above()"
       >
         <!-- It leads to the sessions on the page of the IEP. The other ways back are the page above. -->

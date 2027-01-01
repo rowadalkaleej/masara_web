@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, SectionTitle, TextLangDirective } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, SectionTitle, TextLangDirective, Sentence } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { Iep } from '../data-access/models';
 import { IepReview } from '../data-access/review-models';
@@ -41,6 +41,7 @@ import { SectionEntry } from './section-card';
     ReviewViews,
     SectionEntry,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @let r = review();
@@ -63,7 +64,7 @@ import { SectionEntry } from './section-card';
       <dl class="fields">
         @for (d of r.decisions; track d.goal.id) {
           <dt>
-            <bdi>{{ d.goal | iepGoal }}</bdi>
+            <app-sentence [names]="d.goal | iepGoal" />
           </dt>
           <dd>{{ 'iep.reviews.decisions.' + d.decision | transloco }}</dd>
         }

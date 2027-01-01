@@ -1,14 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import {
-  ReviewBadge,
-  StatusBadge,
-  Tag,
-  Translate,
-  translationChanges,
-  TextLangDirective,
-} from '@shared';
+import { ReviewBadge, StatusBadge, Tag, Translate, translationChanges, Sentence } from '@shared';
 import { EntryName } from '../data-access/catalog.api';
 import { EntryCard } from './entry-card';
 import { sectionsText, settingText } from './template-settings';
@@ -23,7 +16,7 @@ export type DefaultOf = 'this range' | { ranges: string };
 @Component({
   selector: 'app-catalog-template-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, EntryCard, ReviewBadge, StatusBadge, Tag, TextLangDirective],
+  imports: [TranslocoPipe, EntryCard, ReviewBadge, StatusBadge, Tag, Sentence],
   template: `
     @let t = template();
     <app-entry-card
@@ -40,7 +33,7 @@ export type DefaultOf = 'this range' | { ranges: string };
       } @else if (defaultOf(); as d) {
         <app-tag tone="information">{{ 'catalog.ageRanges.defaultTemplate' | transloco }}</app-tag>
         @if (d !== 'this range') {
-          &ngsp;<bdi>{{ d.ranges }}</bdi>
+          &ngsp;<app-sentence [names]="d.ranges" />
         }
       } @else {
         <app-status-badge status="active" />

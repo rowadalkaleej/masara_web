@@ -26,12 +26,13 @@ import {
   LoadFailed,
   PageHeader,
   clearApiErrors,
-  listText,
   localName,
   todayIn,
   Skeleton,
   WaitsDirective,
   TextLangDirective,
+  listNames,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -86,6 +87,7 @@ const ITEMS_CHANGED = [
     Skeleton,
     WaitsDirective,
     TextLangDirective,
+    Sentence,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -139,9 +141,7 @@ const ITEMS_CHANGED = [
               <p class="hint medical-categories">
                 @if (medicalCategories(); as names) {
                   {{ 'diagnosis.approval.medicalCategories' | transloco }}:
-                  <strong
-                    ><bdi>{{ names }}</bdi></strong
-                  >.
+                  <strong><app-sentence [names]="names" /></strong>.
                 } @else {
                   {{ 'diagnosis.approval.noMedicalCategories' | transloco }}
                 }
@@ -336,7 +336,7 @@ export class DiagnosisReviewPage implements HasUnsavedChanges {
   protected readonly medicalCategories = computed(() => {
     const lang = this.language.code();
     const names = this.review()?.medicalCategories.map((c) => localName(lang, c.nameAr, c.nameEn));
-    return names?.length ? listText(names, lang) : null;
+    return names?.length ? listNames(names, lang) : null;
   });
 
   constructor() {

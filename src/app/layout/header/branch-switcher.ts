@@ -12,7 +12,7 @@ import {
   isOnlyGuardian,
   openAgain,
 } from '@core';
-import { MenuFocusDirective, TextLangDirective } from '@shared';
+import { MenuFocusDirective, TextLangDirective, joinNames, Sentence } from '@shared';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
@@ -32,6 +32,7 @@ import { MenuFocusDirective, TextLangDirective } from '@shared';
     MenuFocusDirective,
     TranslocoPipe,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (shown()) {
@@ -65,9 +66,7 @@ import { MenuFocusDirective, TextLangDirective } from '@shared';
                   <span class="inactive">{{ 'status.inactive' | transloco }}</span>
                 }
               </span>
-              <span class="roles"
-                ><bdi>{{ roles(branch) }}</bdi></span
-              >
+              <span class="roles"><app-sentence [names]="roles(branch)" /></span>
             </span>
           </button>
         }
@@ -152,7 +151,10 @@ export class BranchSwitcher {
 
   protected roles(branch: MyBranch): string {
     const ar = this.language.code() === 'ar';
-    return branch.roles.map((r) => (ar ? r.nameAr : r.nameEn)).join(ar ? '، ' : ', ');
+    return joinNames(
+      branch.roles.map((r) => (ar ? r.nameAr : r.nameEn)),
+      ar ? '، ' : ', ',
+    );
   }
 
   protected async switchTo(branch: MyBranch): Promise<void> {

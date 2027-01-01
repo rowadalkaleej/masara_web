@@ -12,6 +12,8 @@ import {
   LoadFailed,
   localText,
   TextLangDirective,
+  joinNames,
+  Sentence,
 } from '@shared';
 import { childCards, linesFailed } from '../data-access/child-cards';
 import { HomeData, MyChild, NextSession } from '../data-access/models';
@@ -31,6 +33,7 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
     LoadFailed,
     StudentNamePipe,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
@@ -49,9 +52,7 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
               <h3>
                 <bdi>{{ c | studentName }}</bdi>
               </h3>
-              <span class="sub"
-                ><bdi>{{ placeOf(c) }}</bdi></span
-              >
+              <span class="sub"><app-sentence [names]="placeOf(c)" /></span>
             </span>
           </a>
           @for (line of card.lines; track line.key) {
@@ -196,10 +197,10 @@ export class ChildCards {
   protected placeOf(child: MyChild): string {
     const grade = { ar: child.gradeNameAr, en: child.gradeNameEn };
     const branch = { ar: child.branchNameAr, en: child.branchNameEn };
-    return [grade, branch]
-      .map((name) => localText(this.lang(), name))
-      .filter(Boolean)
-      .join(' · ');
+    return joinNames(
+      [grade, branch].map((name) => localText(this.lang(), name)),
+      ' · ',
+    );
   }
 
   protected serviceOf({ service }: NextSession): string {

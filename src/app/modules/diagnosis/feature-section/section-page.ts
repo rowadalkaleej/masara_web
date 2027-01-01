@@ -31,6 +31,7 @@ import {
   Skeleton,
   WaitsDirective,
   TextLangDirective,
+  named,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -99,7 +100,9 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     <app-page-header
       [title]="
         section()
-          ? ('diagnosis.sections.one' | transloco) + ' · ' + (section()!.discipline | localName)
+          ? ('diagnosis.sections.one' | transloco) +
+            ' · ' +
+            named(section()!.discipline | localName)
           : ('diagnosis.sections.one' | transloco)
       "
       [subtitle]="section()?.student | dxStudentLine"
@@ -359,6 +362,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
   ],
 })
 export class SectionPage implements HasUnsavedChanges {
+  protected readonly named = named;
   private readonly api = inject(SectionsApi);
   private readonly parentItems = inject(ParentItemsApi);
   private readonly badges = inject(NavBadgesService);

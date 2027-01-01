@@ -17,6 +17,7 @@ import {
   LocalNamePipe,
   ReviewBadge,
   TextLangDirective,
+  Sentence,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, SkillItemObjective } from '../data-access/catalog.api';
@@ -51,6 +52,7 @@ export class SkillItemTabs implements DefinitionEntryTabs {
     ReviewBadge,
     MatProgressBar,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (failed()) {
@@ -113,7 +115,7 @@ export class SkillItemTabs implements DefinitionEntryTabs {
               </dd>
             }
             <dt>{{ 'catalog.fields.ageRanges' | transloco }}</dt>
-            <dd>{{ ages(o) }}</dd>
+            <dd><app-sentence [names]="ages(o)" /></dd>
           </dl>
         </article>
       } @empty {

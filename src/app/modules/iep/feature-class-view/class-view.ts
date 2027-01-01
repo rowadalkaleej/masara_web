@@ -10,7 +10,15 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, PageHeader, Tag, Skeleton, TextLangDirective } from '@shared';
+import {
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  Skeleton,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ClassAccommodations } from '../data-access/class-view-models';
 import { IepApi } from '../data-access/iep.api';
@@ -34,6 +42,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
     Tag,
     Skeleton,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header [title]="'iep.classView.title' | transloco" />
@@ -61,7 +70,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
                   @if (a.forAllSubjects) {
                     {{ 'iep.accommodations.allSubjects' | transloco }}
                   } @else {
-                    <bdi>{{ a.subjects | iepNames }}</bdi>
+                    <app-sentence [names]="a.subjects | iepNames" />
                   }
                 </dd>
                 @if (a.note) {

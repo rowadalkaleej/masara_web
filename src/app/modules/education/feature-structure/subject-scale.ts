@@ -25,6 +25,7 @@ import {
   inlineApiErrorKey,
   WaitsDirective,
   TextLangDirective,
+  joinNames,
 } from '@shared';
 import { catchError, of, switchMap } from 'rxjs';
 import { RESULT_LAYOUTS } from '../configs/education-configs';
@@ -361,7 +362,10 @@ export class SubjectScalePage {
   protected readonly subtitle = computed(() => {
     const s = this.scale();
     if (!s) return '';
-    return `${s.subjectCode} · ${this.language.code() === 'ar' ? s.subjectNameAr : s.subjectNameEn}`;
+    return joinNames(
+      [s.subjectCode, this.language.code() === 'ar' ? s.subjectNameAr : s.subjectNameEn],
+      ' · ',
+    );
   });
 
   constructor() {

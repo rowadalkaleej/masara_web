@@ -26,11 +26,12 @@ import {
   LoadFailed,
   PageHeader,
   Translate,
-  listText,
   localName,
   translationChanges,
   unreviewedKey,
   TextLangDirective,
+  listNames,
+  Sentence,
 } from '@shared';
 import { listAll } from '@shared/definitions-ui';
 import {
@@ -85,6 +86,7 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
     MatProgressBar,
     MatSelect,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -160,9 +162,7 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
           >
             <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
             @for (r of ranges(); track r.id) {
-              <mat-option [value]="r.id"
-                ><bdi>{{ r.name }}</bdi></mat-option
-              >
+              <mat-option [value]="r.id"><app-sentence [names]="r.name" /></mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -329,7 +329,7 @@ export class IepTemplatesPage {
           // Without a chosen range the standard one comes first, else the default of the range.
           first: chosen ? ids.includes(chosen) : isStandard,
           ages: ageRangeNames(linked, lang, this.t),
-          defaultOf: names.length ? { ranges: listText(names, lang) } : null,
+          defaultOf: names.length ? { ranges: listNames(names, lang) } : null,
         };
       })
       .filter((row) => row.fits)

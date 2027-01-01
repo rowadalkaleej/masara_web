@@ -1,19 +1,20 @@
 import { listText } from '../i18n/list-text';
+import { listNames, named } from '../ui/sentence/sentence';
 import { localName, localText } from '../pipes/local-name';
 import { DefinitionField, Translate } from './definition-config';
 import { DefinitionTypes, usageKindKey } from './definition-types';
 import { DefinitionSummary } from './definition.models';
 
-/** The names of linked definitions as text, an inactive one marked. */
+/** The names of linked definitions for the `[names]` of `app-sentence`, an inactive one marked. */
 export function linkedNames(
   linked: readonly DefinitionSummary[],
   t: Translate,
   lang: string,
 ): string {
-  return listText(
+  return listNames(
     linked.map((d) => {
       const name = localName(lang, d.nameAr, d.nameEn);
-      return d.isEffectivelyActive ? name : `${name} (${t('status.inactive')})`;
+      return d.isEffectivelyActive ? name : `${named(name)} (${t('status.inactive')})`;
     }),
     lang,
   );

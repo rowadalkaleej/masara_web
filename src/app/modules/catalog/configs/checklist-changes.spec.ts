@@ -1,3 +1,4 @@
+import { unmarked } from '@shared';
 import { itemsInWords, itemsToName } from './checklist-changes';
 
 const WORDS = {
@@ -17,7 +18,7 @@ type Item = ReturnType<typeof item>;
 const told = (from: Item[] | undefined, to: Item[]) =>
   itemsInWords(from && JSON.stringify(from), JSON.stringify(to), WORDS).map(
     ({ label, from: before, to: after }) =>
-      `${label}: ${before === null ? '' : `${before} > `}${after}`,
+      unmarked(`${label}: ${before === null ? '' : `${before} > `}${after}`),
   );
 
 describe('the changes of the items of a checklist', () => {

@@ -1,6 +1,6 @@
 import { AppDatePipe, formatAppDate } from '../../pipes/app-date';
 import { localName } from '../../pipes/local-name';
-import { listText } from '../../i18n/list-text';
+import {} from '../../i18n/list-text';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,6 +25,8 @@ import { translationChanges } from '../../i18n/translation-changes';
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { AuditReferences, NameSource, RecordName } from './record-names';
 import { TextLangDirective } from '../../directives/text-lang.directive';
+import { listNames } from '../sentence/sentence';
+import { Sentence } from '../sentence/sentence';
 
 /**
  * Columns that nobody fills in: ids, normalized copies, stamps, keys of files, and who did something and when, which the
@@ -107,7 +109,10 @@ export interface AuditPage {
   totalCount: number;
 }
 
-/** One changed value of an audit row, ready to show. With no value it came from, `to` says all there is. */
+/**
+ * One changed value of an audit row, ready to show. With no value it came from, `to` says all there is. Several names in a value are those
+ * of `listNames`, and a name in the label is `named`.
+ */
 export interface AuditChange {
   label: string;
   from: string | null;
@@ -136,6 +141,7 @@ export interface AuditSubject {
     RouterLink,
     TranslocoPipe,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (failed()) {
@@ -180,13 +186,13 @@ export interface AuditSubject {
               <ul class="changes">
                 @for (c of changed; track $index) {
                   <li>
-                    <strong>{{ c.label }}</strong>
+                    <strong><app-sentence [text]="c.label" /></strong>
                     <span class="muted">
                       @if (c.from !== null) {
-                        <bdi>{{ c.from }}</bdi>
+                        <app-sentence [names]="c.from" />
                         <mat-icon svgIcon="arrow_forward" />
                       }
-                      <bdi>{{ c.to }}</bdi>
+                      <app-sentence [names]="c.to" />
                     </span>
                   </li>
                 }
@@ -364,7 +370,7 @@ export class AuditTable {
     if (isEmpty(v)) return '—';
     const list = Array.isArray(v) ? v : (idsOf(v) ?? null);
     if (list) {
-      return listText(
+      return listNames(
         list.map((one) => this.value(row, one, column)),
         this.language.code(),
       );

@@ -70,6 +70,8 @@ describe("the guardian's week", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('Tuesday 7 April');
     expect(lines[0]).toContain('Motor skills and Speech therapy');
+    const names = [...p.el.querySelector('summary')!.querySelectorAll('.day + span bdi')];
+    expect(names.map((name) => name.textContent)).toEqual(['Motor skills', 'Speech therapy']);
     expect(lines[0]).toContain('iep.myChildWeek.movedFrom');
     // The rest comes with a tap.
     expect(p.el.querySelector('details')!.open).toBe(false);

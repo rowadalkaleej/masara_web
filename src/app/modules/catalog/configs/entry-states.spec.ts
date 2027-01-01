@@ -202,7 +202,7 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     harness.detectChanges();
     const row = el.querySelector('app-audit-table tbody tr')!.textContent!;
     expect(row).toContain('layla@example.test');
-    const change = [...el.querySelectorAll('app-audit-table .changes bdi')];
+    const change = [...el.querySelectorAll('app-audit-table .changes .muted > app-sentence')];
     expect(change.map((part) => part.textContent)).toEqual(['status.active', 'status.inactive']);
   });
 
@@ -346,13 +346,19 @@ describe('the special education kinds', () => {
     harness.detectChanges();
 
     const rows = [...el.querySelectorAll('app-audit-table .changes li')].map((c) =>
-      [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent),
+      [...c.querySelectorAll('strong, .muted > app-sentence')].map((part) => part.textContent),
     );
     expect(rows).toEqual([
       ['catalog.fields.requiredSpecializations', 's1 ar', 's1 ar وs2 ar'],
       ['catalog.medicalCategories.singular', 'c1 ar', 'c2 ar'],
       ['catalog.fields.usesSeverity', 'definitions.no', 'definitions.yes'],
       ['catalog.fields.subtypes', 'A · أ', 'A · أ وB · ب'],
+    ]);
+    const last = [...el.querySelectorAll('app-audit-table .changes li')].at(-1)!;
+    expect([...last.querySelectorAll('bdi')].map((name) => name.textContent)).toEqual([
+      'أ',
+      'أ',
+      'ب',
     ]);
   });
 });

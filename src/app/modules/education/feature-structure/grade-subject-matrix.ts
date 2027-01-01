@@ -28,6 +28,8 @@ import {
   WaitsDirective,
   TextLangDirective,
   Sentence,
+  joinNames,
+  unmarked,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin, map } from 'rxjs';
@@ -396,7 +398,7 @@ export class GradeSubjectMatrix {
   protected readonly subjects = this.matrix.map((d) => d.subjects);
   protected readonly termText = (t: GradeSubjectTermItem) => this.termName(t);
   protected readonly subjectText = (s: DefinitionSummary) =>
-    `${s.code} · ${localName(this.language.code(), s.nameAr, s.nameEn)}`;
+    joinNames([s.code, localName(this.language.code(), s.nameAr, s.nameEn)], ' · ');
 
   constructor() {
     focusAfterRemoval(this.pending);
@@ -411,7 +413,7 @@ export class GradeSubjectMatrix {
 
   protected termName(t: GradeSubjectTermItem): string {
     const ar = this.language.code() === 'ar';
-    return `${ar ? t.nameAr : t.nameEn} · ${ar ? t.yearNameAr : t.yearNameEn}`;
+    return joinNames(ar ? [t.nameAr, t.yearNameAr] : [t.nameEn, t.yearNameEn], ' · ');
   }
 
   /** "By subject": the grades that teach the chosen subject now, each with a link to its scale (S15). */
@@ -482,7 +484,7 @@ export class GradeSubjectMatrix {
     if (!item || item.periods.every((p) => !p.startTermId && !p.endTermId)) return '';
     const name = (id: string | null) => {
       const t = id ? this.terms.value()?.find((x) => x.id === id) : null;
-      return t ? this.termName(t) : '';
+      return t ? unmarked(this.termName(t)) : '';
     };
     return item.periods
       .map((p) =>
