@@ -1,4 +1,10 @@
-import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from './testing';
+import {
+  canBePressed,
+  expectFocusNotNowOn,
+  expectFocusOn,
+  expectFocusWaitsOn,
+  tryToClose,
+} from './testing';
 
 describe('expectFocusOn', () => {
   function show(html: string) {
@@ -75,6 +81,33 @@ describe('expectFocusWaitsOn', () => {
     expect(() => expectFocusWaitsOn('Remove')).toThrow(
       '"Remove" does not wait: it can be pressed again',
     );
+  });
+});
+
+describe('expectFocusNotNowOn', () => {
+  function focusOn(attributes: string) {
+    const page = document.createElement('div');
+    page.innerHTML = `<button ${attributes}>Save</button><p id="why">Nothing to save</p>`;
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    page.querySelector('button')!.focus();
+  }
+
+  it('takes a button that keeps the focus and says why', () => {
+    focusOn('aria-disabled="true" aria-describedby="why"');
+    expect(() => expectFocusNotNowOn('Save', 'Nothing to save')).not.toThrow();
+  });
+
+  it.each([
+    ['aria-disabled="true"', '"Save" should say "Nothing to save", but says ""'],
+    [
+      'aria-disabled="true" aria-describedby="why why"',
+      '"Save" should say "Nothing to save", but says "Nothing to save Nothing to save"',
+    ],
+    ['aria-describedby="why"', '"Save" does not wait: it can be pressed again'],
+  ])('fails for a button with %s', (attributes, message) => {
+    focusOn(attributes);
+    expect(() => expectFocusNotNowOn('Save', 'Nothing to save')).toThrow(message);
   });
 });
 

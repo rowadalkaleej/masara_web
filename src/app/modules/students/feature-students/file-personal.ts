@@ -70,7 +70,7 @@ import { studentsErrorKey } from '../ui/student-ui';
             <button
               matButton="filled"
               type="submit"
-              [disabled]="form.pristine"
+              [notNow]="form.pristine && 'common.nothingToSave'"
               [appWaits]="saving()"
             >
               {{ 'common.save' | transloco }}

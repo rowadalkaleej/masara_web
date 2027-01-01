@@ -249,9 +249,9 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             matButton="filled"
             type="button"
             class="add"
-            data-after-removal="add"
+            [attr.data-after-removal]="chosen().length ? 'add' : null"
             [appWaits]="links.saving()"
-            [disabled]="!chosen().length"
+            [notNow]="!chosen().length && 'common.nothingChosen'"
             (click)="add()"
           >
             <mat-icon svgIcon="add" /> {{ 'catalog.links.add' | transloco }}

@@ -89,7 +89,7 @@ import { PersonNamePipe } from '../ui/person-name';
             matButton="filled"
             type="button"
             [appWaits]="busy()"
-            [disabled]="!canAdd()"
+            [notNow]="toChoose()"
             (click)="add()"
           >
             {{ 'identity.access.assign' | transloco }}
@@ -267,7 +267,11 @@ export class UserAccessTab implements OnInit {
   protected branchId: string | null = null;
 
   protected readonly needsBranch = () => this.options.role(this.roleId)?.level === 'branch';
-  protected readonly canAdd = () => !!this.roleId && (!this.needsBranch() || !!this.branchId);
+  /** What is still to be chosen before a role can be given. */
+  protected readonly toChoose = () => {
+    if (!this.roleId) return 'identity.access.chooseRole';
+    return this.needsBranch() && !this.branchId && 'identity.access.chooseBranch';
+  };
   private readonly language = inject(LanguageService);
 
   constructor() {

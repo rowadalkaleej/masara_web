@@ -4,6 +4,7 @@
   "unreadOnly": "Unread only",
   "handled": "Handled",
   "markAllRead": "Mark all as read",
+  "nothingUnread": "Nothing is unread",
   "markRead": "Mark as read",
   "empty": "No notifications.",
   "all": "All",

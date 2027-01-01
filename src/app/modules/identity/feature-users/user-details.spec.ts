@@ -5,7 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, provideHttp, provideTheme } from '@core';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusNotNowOn, expectFocusOn } from '@shared/testing';
 import { SessionItem, UserDetails } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { identityRoutes } from '../identity.routes';
@@ -41,7 +41,12 @@ const session = (id: string): SessionItem => ({
 
 describe('the focus on the page of a user', () => {
   async function open() {
-    const granted = new Set<string>([P.usersView, P.usersActivate, P.sessionsManage]);
+    const granted = new Set<string>([
+      P.usersView,
+      P.usersUpdate,
+      P.usersActivate,
+      P.sessionsManage,
+    ]);
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -94,6 +99,7 @@ describe('the focus on the page of a user', () => {
     await settle();
     await answer();
     return {
+      el: harness.fixture.nativeElement as HTMLElement,
       http,
       answer,
       press,
@@ -136,6 +142,18 @@ describe('the focus on the page of a user', () => {
     await answer();
     await sessions();
     expectFocusOn('common.actions');
+  });
+
+  it('stays on "Save" once the details are saved', async () => {
+    const { el, http, press, settle } = await open();
+    const email = el.querySelector<HTMLInputElement>('#email')!;
+    email.value = 'huda2@example.test';
+    email.dispatchEvent(new Event('input'));
+    await settle();
+    await press('common.save');
+    http.expectOne({ method: 'PUT', url: USER }).flush({ ...user, version: 2 });
+    await settle();
+    expectFocusNotNowOn('common.save', 'common.nothingToSave');
   });
 
   it('goes to the next session when one is ended, and after the last one to the title', async () => {

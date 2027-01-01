@@ -3,7 +3,16 @@ import { MatButton } from '@angular/material/button';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { LanguageService, PortalLinks } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, LoadFailed, Loaded, PageHeader, Skeleton, Tag } from '@shared';
+import {
+  AppDatePipe,
+  EmptyState,
+  LoadFailed,
+  Loaded,
+  PageHeader,
+  Skeleton,
+  Tag,
+  WaitsDirective,
+} from '@shared';
 import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 
 /** The signed-in user's notifications (F3, G1): newest first, unread and handled ones marked; opening one marks it
@@ -21,6 +30,7 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
     MatButton,
     MatSlideToggle,
     Tag,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -34,7 +44,8 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
           matButton="outlined"
           type="button"
           (click)="readAll()"
-          [disabled]="!list.value()?.unreadCount"
+          [appWaits]="busy() || list.loading()"
+          [notNow]="whyNoReadAll()"
         >
           {{ 'notifications.markAllRead' | transloco }}
         </button>
@@ -142,6 +153,12 @@ export class MyNotificationsPage {
     0,
   );
 
+  protected readonly busy = signal(false);
+  protected readonly whyNoReadAll = computed(() => {
+    if (this.list.failed()) return 'common.loadFailed';
+    return !this.list.value()?.unreadCount && 'notifications.nothingUnread';
+  });
+
   protected title(n: NotificationItem): string {
     return this.language.code() === 'ar' ? n.titleAr : n.titleEn;
   }
@@ -172,6 +189,13 @@ export class MyNotificationsPage {
   }
 
   protected readAll(): void {
-    this.api.markAllRead().subscribe(() => this.list.reload());
+    this.busy.set(true);
+    this.api.markAllRead().subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.list.reload();
+      },
+      error: () => this.busy.set(false),
+    });
   }
 }

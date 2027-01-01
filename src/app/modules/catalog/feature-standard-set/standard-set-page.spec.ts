@@ -1,5 +1,5 @@
 import { By } from '@angular/platform-browser';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusNotNowOn, expectFocusWaitsOn } from '@shared/testing';
 import { MAINTAINER, READER, openCatalog, summary } from '../testing/open-catalog';
 import { StandardSetPage } from './standard-set-page';
 
@@ -136,9 +136,10 @@ describe('StandardSetPage', () => {
   });
 
   it('adds the picked entries and reads the set again', async () => {
-    const { http, openSkillItems, codes, pick, add, flushSet } = await open(MAINTAINER);
+    const { http, el, openSkillItems, codes, pick, add, flushSet } = await open(MAINTAINER);
     await openSkillItems();
     pick(['i3', 'i4']);
+    el.querySelector<HTMLElement>('button.add')!.focus();
     add();
     for (const id of ['i3', 'i4']) {
       http
@@ -147,6 +148,7 @@ describe('StandardSetPage', () => {
     }
     await flushSet(kinds([entry('i3'), entry('i4')]));
     expect(codes()).toEqual(['I3', 'I4']);
+    expectFocusNotNowOn('catalog.standardSet.add', 'common.nothingChosen');
   });
 
   it('keeps the entries that could not be added in the picker', async () => {
@@ -189,7 +191,7 @@ describe('StandardSetPage', () => {
     await page.flushSet();
     await page.tick();
     page.http.expectNone((r) => r.url === `${API}/skill-items/lookup` && r.params.has('ids'));
-    expect(page.el.querySelector<HTMLButtonElement>('button.add')!.disabled).toBe(true);
+    expect(canBePressed(page.el.querySelector('button.add')!)).toBe(false);
 
     page.el.querySelectorAll<HTMLElement>('[role="tab"]')[0].click();
     await page.tick();

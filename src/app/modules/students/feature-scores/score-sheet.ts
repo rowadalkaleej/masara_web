@@ -261,7 +261,7 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="save()"
-              [disabled]="!dirty()"
+              [notNow]="!dirty() && 'common.nothingToSave'"
               [appWaits]="busy()"
             >
               <mat-icon svgIcon="save" /> {{ 'common.save' | transloco }}

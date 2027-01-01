@@ -251,7 +251,8 @@ describe('the personal data of a student', () => {
     expect(el.querySelector<HTMLInputElement>('#nameAr-first')!.value).toBe('سالم');
     expect(document.activeElement).toBe(el.querySelector('#nameAr-first'));
     expect(el.querySelector<HTMLInputElement>('#idNumber')!.disabled).toBe(true);
-    expect(button('common.save')!.disabled).toBe(true);
+    expect(button('common.save')!.matches(':disabled')).toBe(false);
+    expect(canBePressed(button('common.save')!)).toBe(false);
 
     await type('#birthCity', 'Jeddah');
     await click('common.save');

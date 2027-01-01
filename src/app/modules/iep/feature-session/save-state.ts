@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output } from '@a
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, focusAfterRemoval } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 
 /** Whether all is saved while a session is recorded, and what there is to do when it is not. */
@@ -11,7 +11,7 @@ import { SessionRecordStore } from '../data-access/session-record.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButton, MatIcon, TranslocoPipe, WaitsDirective],
   template: `
-    <span class="saved" [class.failing]="problem()">
+    <span class="saved" tabindex="-1" data-after-removal="title" [class.failing]="problem()">
       <mat-icon class="masara-icon-sm" [svgIcon]="icon()" aria-hidden="true" />
       {{ 'iep.record.saveStates.' + state() | transloco }}
     </span>
@@ -19,11 +19,17 @@ import { SessionRecordStore } from '../data-access/session-record.store';
       <span>{{ key | transloco }}</span>
     }
     @if (store.conflict()) {
-      <button matButton type="button" (click)="toConflict.emit()">
+      <button matButton type="button" data-after-removal="add" (click)="toConflict.emit()">
         {{ 'iep.record.conflict.show' | transloco }}
       </button>
     } @else if (store.failing()) {
-      <button matButton type="button" [appWaits]="store.saving()" (click)="store.tryNow()">
+      <button
+        matButton
+        type="button"
+        data-removes
+        [appWaits]="store.saving()"
+        (click)="store.tryNow()"
+      >
         {{ 'iep.record.saveNow' | transloco }}
       </button>
     }
@@ -48,6 +54,10 @@ export class SaveState {
   protected readonly store = inject(SessionRecordStore);
 
   readonly toConflict = output<void>();
+
+  constructor() {
+    focusAfterRemoval(() => [this.store.failing(), this.store.conflict()]);
+  }
 
   /** Why it does not go on by itself in a moment. */
   protected readonly problem = computed(() => {

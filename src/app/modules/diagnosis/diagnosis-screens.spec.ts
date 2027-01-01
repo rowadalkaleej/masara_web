@@ -558,6 +558,7 @@ describe('diagnosis screens', () => {
     http.expectNone(`${API}/educational-diagnoses/d1/tell-guardian`);
 
     confirmed = true;
+    button('guardian.yes')!.focus();
     button('guardian.yes')!.click();
     await render();
     const request = http.expectOne(`${API}/educational-diagnoses/d1/tell-guardian`);
@@ -572,6 +573,7 @@ describe('diagnosis screens', () => {
     expect(asked).toBe(2);
     expect(button('guardian.yes')).toBeUndefined();
     expect(button('guardian.no')).toBeUndefined();
+    expect(expectFocusOn('diagnosis.guardian.title').tagName).toBe('H2');
   });
 
   it('sends the version with the guardian choice, and loads the diagnosis again on a conflict', async () => {
@@ -615,6 +617,20 @@ describe('diagnosis screens', () => {
     expect(asked).toBe(0);
     expect(button('guardian.no')).toBeUndefined();
     expect(button('guardian.yes')).toBeTruthy();
+  });
+
+  it('gives the focus of "no" to "yes", which stays', async () => {
+    await open('/diagnosis/educational-diagnoses/d1', []);
+    http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
+    await render();
+    button('guardian.no')!.focus();
+    button('guardian.no')!.click();
+    await render();
+    http
+      .expectOne(`${API}/educational-diagnoses/d1/tell-guardian`)
+      .flush({ ...diagnosis, tellGuardian: false, tellGuardianBy: person });
+    await render();
+    expectFocusOn('guardian.yes');
   });
 
   it('saves the consent file with its date, and shows the record', async () => {

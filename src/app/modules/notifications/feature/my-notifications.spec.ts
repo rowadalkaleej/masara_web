@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { EffectiveSettingsService, PortalLinks } from '@core';
+import {
+  canBePressed,
+  expectFocusNotNowOn,
+  expectFocusOn,
+  expectFocusWaitsOn,
+} from '@shared/testing';
 import { Subject, of } from 'rxjs';
 import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 import { MyNotificationsPage } from './my-notifications';
@@ -32,6 +38,7 @@ describe('MyNotificationsPage', () => {
         page: { items: [{ ...item, ...change }], page: 1, pageSize: 20, totalCount: 1 },
       }),
     );
+    const markAllRead = vi.fn(() => read);
     const open = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
       imports: [
@@ -42,7 +49,7 @@ describe('MyNotificationsPage', () => {
         }),
       ],
       providers: [
-        { provide: NotificationsApi, useValue: { mine, markRead } },
+        { provide: NotificationsApi, useValue: { mine, markRead, markAllRead } },
         { provide: PortalLinks, useValue: { open } },
         {
           provide: EffectiveSettingsService,
@@ -59,7 +66,7 @@ describe('MyNotificationsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    return { el, read, markRead, mine, open };
+    return { el, read, markRead, markAllRead, mine, open, settle: () => fixture.whenStable() };
   }
 
   async function openItem(change: Partial<NotificationItem>) {
@@ -110,6 +117,38 @@ describe('MyNotificationsPage', () => {
     TestBed.tick();
     expect(open).not.toHaveBeenCalled();
     expect(mine).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the focus on "Mark all as read", which then has nothing to do', async () => {
+    const { el, read, markAllRead, mine, settle } = await show({});
+    const all = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('notifications.markAllRead'),
+    )!;
+    all.focus();
+    all.click();
+    await settle();
+    expectFocusWaitsOn('notifications.markAllRead');
+    all.click();
+    expect(markAllRead).toHaveBeenCalledTimes(1);
+    mine.mockReturnValue(
+      of({ unreadCount: 0, page: { items: [], page: 1, pageSize: 20, totalCount: 0 } }),
+    );
+    read.next();
+    read.complete();
+    await settle();
+    expectFocusNotNowOn('notifications.markAllRead', 'notifications.nothingUnread');
+  });
+
+  it('can mark all as read again when that failed', async () => {
+    const { el, read, settle } = await show({});
+    const all = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('notifications.markAllRead'),
+    )!;
+    all.focus();
+    all.click();
+    read.error({ status: 503 });
+    await settle();
+    expect(canBePressed(expectFocusOn('notifications.markAllRead'))).toBe(true);
   });
 
   it.each([{ readAt: at }, { handledAt: at }])('has nothing to dismiss once %o', async (change) => {
