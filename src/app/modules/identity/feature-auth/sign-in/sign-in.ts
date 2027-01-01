@@ -43,12 +43,14 @@ import { PAUSED, SignInMessage, signInError } from './sign-in-error';
       }}
     </p>
 
-    @if (message(); as m) {
-      <div class="alert" role="alert">
-        <mat-icon svgIcon="error" />
-        <span>{{ m.key | transloco: m.params }}</span>
-      </div>
-    }
+    <div role="alert">
+      @if (message(); as m) {
+        <div class="alert">
+          <mat-icon svgIcon="error" />
+          <span>{{ m.key | transloco: m.params }}</span>
+        </div>
+      }
+    </div>
 
     <mat-button-toggle-group
       class="method"
