@@ -8,7 +8,16 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, ErrorKey, FormField, PageHeader, Skeleton, WaitsDirective } from '@shared';
+import {
+  EmptyState,
+  ErrorKey,
+  FormField,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { MyChild, TITLE_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
@@ -37,6 +46,8 @@ import { messageControls, textControl } from '../ui/text-control';
     AttachmentPicker,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -45,7 +56,9 @@ import { messageControls, textControl } from '../ui/text-control';
       [above]="[{ labelKey: 'nav.myConversations', link: '/conversations' }]"
     />
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
     @if (children(); as list) {
       @if (list.length) {

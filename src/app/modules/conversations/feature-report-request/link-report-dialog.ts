@@ -20,6 +20,7 @@ import {
   localText,
   WaitsDirective,
   staysOpenWhile,
+  Sentence,
 } from '@shared';
 import { map } from 'rxjs';
 import { PublishedReport, ReportRequestsApi } from '../data-access/report-requests.api';
@@ -53,6 +54,7 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
     ReactiveFormsModule,
     TranslocoPipe,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let texts = 'conversations.reportRequest.answer.dialog.';
@@ -61,7 +63,9 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
       <mat-dialog-content>
         <p class="intro">{{ texts + 'intro' | transloco }}</p>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e.key" [params]="e.params" />
+          </div>
         }
         <app-form-field
           [label]="texts + 'report' | transloco"

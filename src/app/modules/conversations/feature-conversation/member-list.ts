@@ -14,7 +14,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { Observable, map } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson } from '../data-access/models';
@@ -28,7 +35,7 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
 @Component({
   selector: 'app-member-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, MatButton, WaitsDirective],
+  imports: [TranslocoPipe, AppDatePipe, MatButton, WaitsDirective, TextLangDirective, Sentence],
   template: `
     <section class="card" aria-labelledby="members-title">
       <div class="head">
@@ -40,7 +47,9 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
         </button>
       </div>
       @if (error(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+        <div class="alert alert-danger" role="alert">
+          <app-sentence [key]="e.key" [params]="e.params" />
+        </div>
       }
       @if (shown().length) {
         <ul>
@@ -52,8 +61,12 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
                 >
                 <span>{{ 'conversations.members.permissions.' + m.permission | transloco }}</span>
                 <span class="muted added">
-                  {{ 'conversations.members.addedBy' | transloco: { name: m.addedByName } }}
-                  <time dir="ltr" [attr.datetime]="m.addedAt">{{ m.addedAt | appDate }}</time>
+                  <app-sentence
+                    key="conversations.members.addedBy"
+                    [params]="{ name: m.addedByName }"
+                  />&ngsp;<time dir="ltr" [attr.datetime]="m.addedAt">{{
+                    m.addedAt | appDate
+                  }}</time>
                 </span>
                 @if (!m.hasAccess) {
                   <span class="no-access">{{ 'conversations.members.noAccess' | transloco }}</span>

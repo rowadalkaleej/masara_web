@@ -14,6 +14,8 @@ import {
   appDateText,
   translationChanges,
   GuardianNamePipe,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { EMPTY, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -34,6 +36,8 @@ import { showNotFoundOn404 } from '../ui/not-found';
     EmptyState,
     AppDatePipe,
     MatButton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -65,21 +69,22 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <span dir="ltr">{{ row.at | appDate: 'datetime' }}</span>
             }
             @case ('by') {
-              <p>{{ row.by | guardianName }}</p>
+              <p>
+                <bdi>{{ row.by | guardianName }}</bdi>
+              </p>
             }
             @case ('action') {
               <!-- A move names two students, and a report its period. -->
               <p [class.text]="row.fromStudent || row.report">
-                {{
-                  'conversations.audit.actions.' + row.action
-                    | transloco
-                      : {
-                          from: studentName(row.fromStudent),
-                          to: studentName(row.toStudent),
-                          firstDay: day(row.report?.firstDay),
-                          lastDay: day(row.report?.lastDay),
-                        }
-                }}
+                <app-sentence
+                  [key]="'conversations.audit.actions.' + row.action"
+                  [params]="{
+                    from: studentName(row.fromStudent),
+                    to: studentName(row.toStudent),
+                    firstDay: day(row.report?.firstDay),
+                    lastDay: day(row.report?.lastDay),
+                  }"
+                />
               </p>
             }
             @case ('files') {

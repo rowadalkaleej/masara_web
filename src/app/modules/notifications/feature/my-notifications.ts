@@ -12,6 +12,7 @@ import {
   Skeleton,
   Tag,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 
@@ -31,6 +32,7 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
     MatSlideToggle,
     Tag,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

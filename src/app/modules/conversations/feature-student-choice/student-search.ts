@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { FormField, LoadFailed, Loaded, typedIn } from '@shared';
+import { FormField, LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
 import { distinctUntilChanged, map } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { StudentFound } from '../data-access/models';
@@ -30,6 +30,7 @@ const LISTED = 20;
     MatInput,
     MatOption,
     StudentNamePipe,
+    TextLangDirective,
   ],
   template: `
     <app-form-field

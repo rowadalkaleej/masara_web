@@ -23,6 +23,7 @@ import {
   PageHeader,
   childAbove,
   WaitsDirective,
+  Sentence,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
@@ -45,6 +46,7 @@ import { textControl } from '../ui/text-control';
     ReactiveFormsModule,
     TranslocoPipe,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -53,7 +55,9 @@ import { textControl } from '../ui/text-control';
       [above]="above()"
     />
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
     <form class="card" [formGroup]="form" (ngSubmit)="send()" novalidate>
       <app-form-field

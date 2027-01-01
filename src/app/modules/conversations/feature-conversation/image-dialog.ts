@@ -8,6 +8,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 
 export interface ImageDialogData {
   /** The object URL of the loaded image; whoever opens the dialog releases it. */
@@ -26,6 +27,7 @@ export interface ImageDialogData {
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>

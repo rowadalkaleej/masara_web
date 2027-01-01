@@ -26,6 +26,7 @@ import {
   Tag,
   TitleActions,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { filter } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -62,6 +63,7 @@ import { ResponseTimeDialog } from './response-time-dialog';
     MatButton,
     Tag,
     TitleActions,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

@@ -22,6 +22,8 @@ import {
   FormField,
   guardianNames,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ActivityRequest, RequestedActivity, TEXT_MAX_LENGTH } from '../data-access/models';
@@ -50,13 +52,19 @@ import { Attachment } from './attachment';
     MatInput,
     SentTextPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let a = activity();
-    <h3 dir="auto" [id]="'activity-' + a.id">{{ a.objective | sentText }}</h3>
+    <h3 dir="auto" [id]="'activity-' + a.id">
+      <bdi>{{ a.objective | sentText }}</bdi>
+    </h3>
     <p class="instruction">
       <span class="muted">{{ 'conversations.activities.instruction' | transloco }}</span>
-      <span class="text" dir="auto">{{ a.instruction | sentText }}</span>
+      <span class="text" dir="auto"
+        ><bdi>{{ a.instruction | sentText }}</bdi></span
+      >
     </p>
     @if (a.dueOn) {
       <p class="muted">
@@ -64,15 +72,21 @@ import { Attachment } from './attachment';
       </p>
     }
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
     @if (a.done; as done) {
       <div class="done">
         <p class="by" tabindex="-1">
           <mat-icon svgIcon="check_circle" aria-hidden="true" />
           <span>
-            {{ 'conversations.activities.doneBy' | transloco: { name: doneBy() } }}
-            <time dir="ltr" [attr.datetime]="done.at">{{ done.at | appDate: 'datetime' }}</time>
+            <app-sentence
+              key="conversations.activities.doneBy"
+              [params]="{ name: doneBy() }"
+            />&ngsp;<time dir="ltr" [attr.datetime]="done.at">{{
+              done.at | appDate: 'datetime'
+            }}</time>
           </span>
         </p>
         @if (done.note) {

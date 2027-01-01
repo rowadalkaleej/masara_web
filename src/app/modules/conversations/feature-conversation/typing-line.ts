@@ -10,6 +10,7 @@ import {
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
+import { Sentence } from '@shared';
 import { LiveTyping } from '../data-access/live-events';
 import { ConversationReader } from '../data-access/models';
 import { isolated } from '../ui/isolated';
@@ -56,12 +57,12 @@ export class Typists {
 @Component({
   selector: 'app-typing-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, Sentence],
   host: { class: 'muted', '[class.names]': "reader() === 'staff'" },
   template: `
     @if (reader() === 'staff') {
       @if (names(); as n) {
-        {{ 'conversations.typing.names' | transloco: { names: n } }}
+        <app-sentence key="conversations.typing.names" [params]="{ names: n }" />
       }
     } @else if (supervisor()) {
       {{ 'conversations.typing.supervisor' | transloco }}

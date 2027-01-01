@@ -21,6 +21,8 @@ import {
   PageHeader,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, TITLE_MAX_LENGTH } from '../data-access/models';
@@ -60,6 +62,8 @@ function startErrorKey(error: ApiError): ErrorKey {
     StudentNamePipe,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -69,7 +73,9 @@ function startErrorKey(error: ApiError): ErrorKey {
     />
     <app-student-chooser [choice]="choice" />
     @if (choice.error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
     @if (student(); as s) {
       <form class="card" [formGroup]="form" (ngSubmit)="send(s)" novalidate>

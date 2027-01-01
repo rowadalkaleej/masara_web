@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AUTH_ERROR, ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField, WaitsDirective } from '@shared';
+import { ErrorKey, FormField, WaitsDirective, Sentence } from '@shared';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
 import { ReportRequestsApi } from '../data-access/report-requests.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -35,6 +35,7 @@ import { applyFormErrors, silentErrorKey } from '../ui/error-key';
     ReactiveFormsModule,
     TranslocoPipe,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.reportRequest.ask.title' | transloco }}</h2>
@@ -42,7 +43,9 @@ import { applyFormErrors, silentErrorKey } from '../ui/error-key';
       <mat-dialog-content>
         <p class="intro">{{ 'conversations.reportRequest.ask.intro' | transloco }}</p>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e.key" [params]="e.params" />
+          </div>
         }
         <app-form-field
           [label]="'conversations.reportRequest.ask.note' | transloco"

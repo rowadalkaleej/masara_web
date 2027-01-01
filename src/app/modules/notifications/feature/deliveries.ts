@@ -27,6 +27,7 @@ import {
   TagTone,
   inlineApiErrorKey,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { DeliveryItem, NotificationsApi } from '../data-access/notifications.api';
 
@@ -54,6 +55,7 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
     MatSelect,
     MatOption,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -139,7 +141,7 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
               }
             }
             @default {
-              {{ row[column.field] }}
+              <bdi>{{ row[column.field] }}</bdi>
             }
           }
         </ng-template>

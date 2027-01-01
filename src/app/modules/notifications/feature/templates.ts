@@ -23,6 +23,7 @@ import {
   UNSAVED,
   inlineApiErrorKey,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifications.api';
 
@@ -48,6 +49,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     MatOption,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
