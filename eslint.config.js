@@ -55,6 +55,30 @@ const noNameWithoutLang = {
   message:
     'A screen reader reads a name here with the voice of the page. Import TextLangDirective (@shared), which marks each <bdi> with its language.',
 };
+// A pipe that gives one name, and one that gives several, which are marked for `app-sentence`.
+const NAME_PIPE =
+  '/^(localName|localPair|localText|studentName|personName|guardianName|dxName|dxStudentLine|iepPerson|iepStudentName|iepStudentLine|iepText)$/';
+const NAMES_PIPE = '/^(iepNames|iepGoal|iepTerm|iepReportTitle|iepStudentNames)$/';
+/** What an interpolation shows, wherever it stands in a template, without what goes into another pipe or a function there. */
+const shown = (pipe, place = '') =>
+  `BoundText${place}:not(Element:has(> TextAttribute[name="class"][value=/visually-hidden/]) *) Interpolation BindingPipe[name=${pipe}]:not(BindingPipe > .args):not(BindingPipe > .args *):not(Call > .args):not(Call > .args *)`;
+const noBareNames = [
+  {
+    selector: shown(NAME_PIPE, ':not(Element[name="bdi"] *)'),
+    message:
+      'A name can be in the other language than the page. Put it into a <bdi> of its own, which TextLangDirective marks.',
+  },
+  {
+    selector: shown(NAMES_PIPE),
+    message:
+      'Each of these names needs a mark of its own. Use <app-sentence [names]="…" />, or [text] for a whole text.',
+  },
+  {
+    selector: `BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=${NAME_PIPE}], BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=${NAMES_PIPE}]`,
+    message:
+      'A name in a sentence needs a mark of its own. Use <app-sentence key="…" [params]="{ name: … }" />.',
+  },
+];
 const noMenuWithoutFocus = {
   selector:
     "Property[key.name='imports'] > ArrayExpression:has(> Identifier[name=/^MatMenu(Trigger|Module)$/]):not(:has(> Identifier[name='MenuFocusDirective']))",
@@ -234,18 +258,7 @@ module.exports = defineConfig([
           message:
             'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
         },
-        {
-          selector:
-            'Element:not([name="bdi"]):not(:has(> TextAttribute[name="class"][value=/visually-hidden/])) > BoundText > ASTWithSource > Interpolation > BindingPipe[name=/^(localName|localPair|studentName|personName|guardianName|dxName|iepPerson|iepStudentName|iepNames|iepReportTitle)$/]',
-          message:
-            'A name can be in the other language than the page. Put it into a <bdi> of its own, which TextLangDirective marks.',
-        },
-        {
-          selector:
-            'BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=/^(localName|localPair|studentName|personName|guardianName|dxName|iepPerson|iepStudentName|iepNames|iepReportTitle)$/]',
-          message:
-            'A name in a sentence needs a mark of its own. Use <app-sentence key="…" [params]="{ name: … }" />.',
-        },
+        ...noBareNames,
         noDisabledWhileWaiting,
       ],
     },
