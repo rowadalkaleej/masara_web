@@ -504,6 +504,34 @@ mat-dialog-content > app-form-field + app-form-field {
   margin-block-start: 16px;
 }
 
+/* An iPhone zooms in on a field that gets the focus and whose text is smaller than 16 px, and does not zoom out again. So every
+   field has that size where one types with a finger. A page that sets a size of its own does not change it. */
+@media (pointer: coarse) {
+  html {
+    @include mat.form-field-overrides(
+      (
+        container-text-size: 16px,
+      )
+    );
+    @include mat.select-overrides(
+      (
+        trigger-text-size: 16px,
+      )
+    );
+    @include mat.paginator-overrides(
+      (
+        select-trigger-text-size: 16px,
+      )
+    );
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* A browser keeps room for its arrows at the right of a number, which is the start of the field in Arabic. The arrow keys still work. */
 input[type='number'] {
   appearance: textfield;
