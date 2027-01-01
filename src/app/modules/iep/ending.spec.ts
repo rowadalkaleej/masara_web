@@ -888,7 +888,7 @@ describe('an IEP that ended', () => {
 
   it('has nothing to change and nothing that asks for work', async () => {
     const page = await openPlan(full);
-    const plan = page.el.querySelector<HTMLElement>('app-iep-plan')!;
+    const plan = page.el.querySelector<HTMLElement>('app-iep-page')!;
     // What is left opens a file, says who did or who printed it, makes a progress report, or changes what the guardian sees.
     const buttons = [...plan.querySelectorAll('button:not(nav button)')].map(words);
     const left = /class\.pdf|common\.files|print\.log|iep\.guardianView|^iep\.reports\.create$/;
@@ -925,7 +925,7 @@ describe('an IEP that ended', () => {
         consultation: { ...noSections.consultation, section: shown },
       },
     });
-    const plan = page.el.querySelector('app-iep-plan')!;
+    const plan = page.el.querySelector('app-iep-page')!;
     expect(plan.textContent).not.toMatch(/iep\.[\w.-]+\.(empty|none|fromActive)\b/);
     for (const part of [
       'app-services-part',

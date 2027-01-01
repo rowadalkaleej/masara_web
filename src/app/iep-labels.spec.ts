@@ -794,7 +794,7 @@ describe('the IEP screens, with the real translations', () => {
       services: { ...read.services, medicalSupport: { staffNote: 'Has an inhaler' } },
     });
     await page.tick();
-    const plan = page.el.querySelector('app-iep-plan')!;
+    const plan = page.el.querySelector('app-iep-page')!;
     expect(plan.textContent).toContain('Has an inhaler');
     expect(plan.textContent).not.toMatch(given.name);
   });
@@ -1487,7 +1487,7 @@ describe('the IEP screens, with the real translations', () => {
       const page = await open('/iep/ieps/i1', given);
       page.http.expectOne(IEP).flush(iep);
       await page.tick();
-      const plan = page.el.querySelector('app-iep-plan')!;
+      const plan = page.el.querySelector('app-iep-page')!;
       for (const text of given.texts[i]) expect(words(plan)).toContain(text);
       expect(plan.textContent).not.toMatch(RAW);
       // Nothing is still to come.
