@@ -98,9 +98,15 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
         [aria-describedby]="describedBy()"
         (input)="type(text.value)"
         (dateChange)="pick($event.value)"
+        (focus)="isPressed = false"
         (blur)="leave($event)"
       />
-      <mat-datepicker-toggle matSuffix [for]="calendar" (focusout)="leave($event)">
+      <mat-datepicker-toggle
+        matSuffix
+        [for]="calendar"
+        (pointerdown)="isPressed = true"
+        (focusout)="leave($event)"
+      >
         <mat-icon matDatepickerToggleIcon svgIcon="calendar_month" />
       </mat-datepicker-toggle>
     </mat-form-field>
@@ -163,6 +169,8 @@ export class DateField
   private readonly picker = viewChild.required<MatDatepickerInput<string>>(MatDatepickerInput);
   private drawn = false;
   protected readonly header = CalendarHeader;
+  /** The button of the calendar. In Safari the text loses the focus to nothing then, because a button does not take it. */
+  protected isPressed = false;
 
   /** What the form last wrote here. What is typed does not come back through it, or it would be rewritten under the cursor. */
   protected readonly written = signal<string | null>(null);
@@ -294,6 +302,7 @@ export class DateField
 
   /** Going from the text to its calendar is not leaving the field. */
   protected leave({ relatedTarget }: FocusEvent): void {
+    if (this.isPressed && !relatedTarget) return;
     if (relatedTarget instanceof Node && this.host.nativeElement.contains(relatedTarget)) return;
     this.touched();
   }
