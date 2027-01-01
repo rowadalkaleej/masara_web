@@ -230,12 +230,24 @@ export class ParentsList {
         </ul>
       </section>
     } @else if (missing()) {
+      <app-page-header
+        [title]="'students.parents.title' | transloco"
+        [above]="[{ labelKey: 'students.parents.title', link: '/students/parents' }]"
+      />
       <p class="card">{{ 'students.parents.notFound' | transloco }}</p>
     } @else if (failed()) {
+      <app-page-header
+        [title]="'students.parents.title' | transloco"
+        [above]="[{ labelKey: 'students.parents.title', link: '/students/parents' }]"
+      />
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
       <app-skeleton kind="form" />
     } @else {
+      <app-page-header
+        [title]="'students.parents.title' | transloco"
+        [above]="[{ labelKey: 'students.parents.title', link: '/students/parents' }]"
+      />
       <app-empty-state [title]="'students.noBranch' | transloco" />
     }
   `,

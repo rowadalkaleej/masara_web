@@ -130,12 +130,16 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
   ],
   template: `
     @if (notFound()) {
+      <app-page-header [title]="'students.list.title' | transloco" [above]="above" />
       <div class="card">
         <p>{{ 'students.file.notFound' | transloco }}</p>
         <a routerLink="/students">{{ 'students.list.title' | transloco }}</a>
       </div>
     }
     @if (file.failed()) {
+      @if (!student()) {
+        <app-page-header [title]="'students.list.title' | transloco" [above]="above" />
+      }
       <app-load-failed (retry)="file.reload()" />
     }
     @if (student(); as s) {

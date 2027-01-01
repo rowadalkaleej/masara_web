@@ -287,6 +287,10 @@ import { UserAccessTab } from './user-access';
         </mat-tab>
       </mat-tab-group>
     } @else if (failed()) {
+      <app-page-header
+        [title]="'nav.users' | transloco"
+        [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+      />
       <app-load-failed (retry)="load()" />
     } @else {
       <app-skeleton kind="form" />

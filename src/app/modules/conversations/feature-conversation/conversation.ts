@@ -326,6 +326,7 @@ const SHOWN_PART = 0.5;
         </p>
       }
     } @else if (failed()) {
+      <app-page-header [title]="list().labelKey | transloco" [above]="[list()]" />
       <div class="card">
         <p>{{ 'conversations.conversation.failed' | addressed | transloco }}</p>
         <button matButton="outlined" type="button" (click)="refresh()">
@@ -481,16 +482,19 @@ export class ConversationPage {
   });
 
   /** The list it stands in for this reader: their own, the inbox of the branch, or those they were added to. */
-  protected readonly above = computed<PageAbove[]>(() => {
-    const reader = this.reader();
-    if (!reader) return [];
-    if (reader === 'guardian') return [{ labelKey: 'nav.myConversations', link: '/conversations' }];
+  protected readonly list = computed(() => {
+    const conversation = this.conversation();
+    const isGuardian = conversation
+      ? this.reader() === 'guardian'
+      : this.auth.portal() === 'guardian';
+    if (isGuardian) return { labelKey: 'nav.myConversations', link: '/conversations' };
     const isAdded =
-      this.conversation()?.canClose === undefined && this.branches.holdsRole(CARE_TEAM_ROLES);
+      conversation?.canClose === undefined && this.branches.holdsRole(CARE_TEAM_ROLES);
     return isAdded
-      ? [{ labelKey: 'nav.addedConversations', link: '/conversations/added' }]
-      : [{ labelKey: 'nav.branchInbox', link: '/conversations/inbox' }];
+      ? { labelKey: 'nav.addedConversations', link: '/conversations/added' }
+      : { labelKey: 'nav.branchInbox', link: '/conversations/inbox' };
   });
+  protected readonly above = computed<PageAbove[]>(() => (this.reader() ? [this.list()] : []));
 
   /** Its report was withdrawn. It is only read then, and nothing opens it again. */
   protected readonly isWithdrawn = computed(

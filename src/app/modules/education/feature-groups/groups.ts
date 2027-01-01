@@ -882,10 +882,12 @@ export class GroupForm implements OnInit {
         </section>
       }
     } @else if (failed()) {
+      <app-page-header [title]="'education.groups.title' | transloco" [above]="above" />
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
       <app-skeleton kind="form" />
     } @else {
+      <app-page-header [title]="'education.groups.title' | transloco" [above]="above" />
       <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,

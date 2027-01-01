@@ -688,10 +688,12 @@ export class TeacherForm {
         </section>
       }
     } @else if (failed()) {
+      <app-page-header [title]="'education.teachers.title' | transloco" [above]="above" />
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
       <app-skeleton kind="form" />
     } @else {
+      <app-page-header [title]="'education.teachers.title' | transloco" [above]="above" />
       <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,

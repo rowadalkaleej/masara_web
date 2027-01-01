@@ -296,6 +296,7 @@ export class AcademicYears {
         </section>
       }
     } @else if (year.failed()) {
+      <app-page-header [title]="'education.years.title' | transloco" [above]="above" />
       <app-load-failed (retry)="year.reload()" />
     } @else {
       <app-skeleton kind="form" />

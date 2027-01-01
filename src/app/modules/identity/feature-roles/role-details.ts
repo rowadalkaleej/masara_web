@@ -144,6 +144,10 @@ import { PermissionMatrix } from '../ui/permission-matrix';
         </mat-tab>
       </mat-tab-group>
     } @else if (failed()) {
+      <app-page-header
+        [title]="'nav.roles' | transloco"
+        [above]="[{ labelKey: 'nav.roles', link: '/identity/roles' }]"
+      />
       <app-load-failed (retry)="load()" />
     } @else {
       <app-skeleton kind="form" />

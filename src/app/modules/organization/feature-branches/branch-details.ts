@@ -68,6 +68,7 @@ const AUDIT_VIEW = 'audit.view';
   ],
   template: `
     @if (notFound()) {
+      <app-page-header [title]="'organization.branches.title' | transloco" [above]="above" />
       <app-empty-state [title]="'organization.errors.organization.branches.not_found' | transloco">
         <a matButton="outlined" routerLink="/organization/branches">{{
           'organization.details.back' | transloco
@@ -197,6 +198,7 @@ const AUDIT_VIEW = 'audit.view';
         }
       </mat-tab-group>
     } @else if (failed()) {
+      <app-page-header [title]="'organization.branches.title' | transloco" [above]="above" />
       <app-load-failed (retry)="load()" />
     } @else {
       <app-skeleton kind="form" />

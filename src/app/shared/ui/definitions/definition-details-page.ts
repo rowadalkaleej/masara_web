@@ -397,6 +397,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         }
       </mat-tab-group>
     } @else if (failed()) {
+      <app-page-header [title]="config().i18n + '.title' | transloco" [above]="above()" />
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
       <app-skeleton kind="form" />

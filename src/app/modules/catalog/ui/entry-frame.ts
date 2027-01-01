@@ -88,6 +88,7 @@ export const ENTRY_STYLES = `
     @let p = page();
     @let i18n = p.config().i18n;
     @if (p.failed()) {
+      <app-page-header [title]="i18n + '.title' | transloco" [above]="above()" />
       <app-load-failed (retry)="p.load()" />
     } @else if (!p.ready()) {
       <app-skeleton kind="form" />
