@@ -56,6 +56,7 @@ import { PortalSwitcher } from './portal-switcher';
           matButton
           type="button"
           class="lang"
+          [attr.lang]="language.code() === 'ar' ? 'en' : 'ar'"
           [attr.aria-label]="'layout.switchLanguage' | transloco"
           (click)="language.toggle()"
         >
