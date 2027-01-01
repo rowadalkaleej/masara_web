@@ -229,5 +229,9 @@ describe('DateField', () => {
     expect(field('from').value).toBe('01/03/20');
     await leave('from');
     expect(alerts()).toEqual(['Enter a valid date, like 31/12/2026.']);
+    const described = field('from').getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(described)?.textContent).toBe(
+      'Enter a valid date, like \u206631/12/2026\u2069.',
+    );
   });
 });

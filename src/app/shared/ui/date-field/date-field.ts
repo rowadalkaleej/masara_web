@@ -109,7 +109,7 @@ const OWN_ERRORS = ['date', 'dateMin', 'dateMax'];
       <div class="hijri" [id]="inputId() + '-hijri'">{{ day | hijri }}</div>
     }
     @if (ownError(); as e) {
-      <div class="error" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="error" role="alert" [id]="errorId()">{{ e.key | transloco: e.params }}</div>
     }
   `,
   styles: `
@@ -191,11 +191,9 @@ export class DateField
   protected readonly ownError = computed(() =>
     this.field?.control() ? null : controlErrorKey(this.state().errors),
   );
+  protected readonly errorId = computed(() => `${this.inputId()}-error`);
   protected readonly describedBy = computed(() =>
-    [
-      this.hijriOf() && `${this.inputId()}-hijri`,
-      !this.state().errors && this.field?.hint() && `${this.inputId()}-hint`,
-    ]
+    [this.hijriOf() && `${this.inputId()}-hijri`, this.ownError() && this.errorId()]
       .filter(Boolean)
       .join(' '),
   );
