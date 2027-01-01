@@ -12,7 +12,7 @@ import { EffectiveSettingsService, LanguageService, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import ar from '../../../../../public/i18n/ar.json';
 import en from '../../../../../public/i18n/en.json';
-import { canBePressed, expectFocusNotNowOn } from '../../testing';
+import { canBePressed, expectFocusNotNowOn, expectFocusOn } from '../../testing';
 import { FormField } from '../form-field/form-field';
 import { DateField } from './date-field';
 
@@ -235,6 +235,8 @@ describe('DateField', () => {
     await fixture.whenStable();
     const arrow = (name: string) =>
       document.querySelector<HTMLElement>(`app-calendar-header [aria-label="${name}"]`)!;
+    // The calendar gives the focus to its day a moment after it opens, and would take it from the arrow. The day goes away with its month.
+    await vi.waitFor(() => expectFocusOn('10'));
     arrow('Next month').focus();
     expectFocusNotNowOn('Next month', 'Nothing later can be chosen');
     arrow('Previous month').focus();
