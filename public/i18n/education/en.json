@@ -340,7 +340,7 @@
     "singular": "Teacher",
     "subtitle": "Teachers of the active branch, their subjects and grades.",
     "new": "New teacher",
-    "search": "Search name, English name, employee code or email",
+    "search": "Search by name, employee code or email",
     "empty": "No teachers in this branch yet.",
     "running": "Assignments",
     "newHint": "Creates the user account with the Teacher role in this branch. If the email already belongs to a user, the role is added to that user instead.",

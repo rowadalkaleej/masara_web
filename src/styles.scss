@@ -504,6 +504,21 @@ mat-dialog-content > app-form-field + app-form-field {
   margin-block-start: 16px;
 }
 
+/* A field cuts off what stands out of its line, and in Arabic that is the dots of ي and the hamza of إ. So its line is higher than that
+   of other text, and the margin takes that back. WebKit also cuts a line to fit a fixed height, so a field of its own style
+   gets its height from the line, and it cuts off a hint by itself. */
+.mat-mdc-form-field input.mat-mdc-input-element {
+  line-height: 29px;
+  margin-block: -4px;
+}
+.mat-mdc-select-value {
+  padding-block: 4px;
+  margin-block: -4px;
+}
+input::placeholder {
+  overflow: clip visible;
+}
+
 /* An iPhone zooms in on a field that gets the focus and whose text is smaller than 16 px, and does not zoom out again. So every
    field has that size where one types with a finger. A page that sets a size of its own does not change it. */
 @media (pointer: coarse) {
