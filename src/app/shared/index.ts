@@ -3,6 +3,7 @@ export * from './data/loaded';
 export * from './data/whole-days';
 export * from './directives/has-permission.directive';
 export * from './directives/menu-focus.directive';
+export * from './directives/text-lang.directive';
 export * from './directives/waits.directive';
 export * from './guards/unsaved-changes.guard';
 export * from './ui/page-header/page-header';

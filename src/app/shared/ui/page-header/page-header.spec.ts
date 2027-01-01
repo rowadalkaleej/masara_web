@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService } from '@core';
+import { AuthService, LanguageService } from '@core';
 import { PageAbove, PageHeader } from './page-header';
 
 describe('PageHeader', () => {
   it('isolates the direction of the title and the subtitle', () => {
+    TestBed.configureTestingModule({ imports: [TranslocoTestingModule.forRoot({})] });
     const fixture = TestBed.createComponent(PageHeader);
     fixture.componentRef.setInput('title', 'Can he come?');
     fixture.componentRef.setInput('subtitle', 'Layan (Lulu)');
@@ -19,7 +20,7 @@ describe('PageHeader', () => {
     expect(el.querySelector('nav')).toBeNull();
   });
 
-  function open(above: PageAbove[], permissions: string[] = []): HTMLElement {
+  function open(above: PageAbove[], permissions: string[] = [], inputs = {}): HTMLElement {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -37,12 +38,35 @@ describe('PageHeader', () => {
         },
       ],
     });
+    void TestBed.inject(LanguageService).use('en');
     const fixture = TestBed.createComponent(PageHeader);
-    fixture.componentRef.setInput('title', 'Edit');
-    fixture.componentRef.setInput('above', above);
+    for (const [name, value] of Object.entries({ title: 'Edit', above, ...inputs })) {
+      fixture.componentRef.setInput(name, value);
+    }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('marks a name in the other language, in the title, below it and in a page above', () => {
+    const el = open(
+      [
+        { labelKey: 'nav.users', link: '/a' },
+        { label: 'سارة', link: '/b' },
+      ],
+      [],
+      {
+        title: 'منى سعد',
+        subtitle: 'سارة العتيبي',
+      },
+    );
+    const langs = [...el.querySelectorAll('bdi')].map((b) => [b.textContent, b.lang]);
+    expect(langs).toEqual([
+      ['Users', ''],
+      ['سارة', 'ar'],
+      ['منى سعد', 'ar'],
+      ['سارة العتيبي', 'ar'],
+    ]);
+  });
 
   const pages: PageAbove[] = [
     { labelKey: 'nav.users', link: '/identity/users', anyOf: ['users.view'] },

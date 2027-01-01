@@ -118,6 +118,7 @@ export interface YearDialogData {
                 formControlName="descriptionAr"
                 rows="2"
                 dir="rtl"
+                lang="ar"
               ></textarea>
             </mat-form-field>
           </app-form-field>
@@ -133,6 +134,7 @@ export interface YearDialogData {
                 formControlName="descriptionEn"
                 rows="2"
                 dir="ltr"
+                lang="en"
               ></textarea>
             </mat-form-field>
           </app-form-field>

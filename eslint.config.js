@@ -215,6 +215,12 @@ module.exports = defineConfig([
           message:
             'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
         },
+        {
+          selector:
+            'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
+          message:
+            'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
+        },
         noDisabledWhileWaiting,
       ],
     },

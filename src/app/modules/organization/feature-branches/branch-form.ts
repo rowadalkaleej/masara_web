@@ -106,7 +106,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
           [control]="form.controls.nameAr"
         >
           <mat-form-field
-            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl"
+            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
           /></mat-form-field>
         </app-form-field>
         <app-form-field
@@ -116,7 +116,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
           [control]="form.controls.nameEn"
         >
           <mat-form-field
-            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr"
+            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
           /></mat-form-field>
         </app-form-field>
         <app-form-field

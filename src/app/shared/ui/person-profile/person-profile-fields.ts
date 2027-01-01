@@ -104,6 +104,7 @@ export function resetPersonProfile(
             id="profile-fullNameEn"
             formControlName="fullNameEn"
             dir="ltr"
+            lang="en"
             autocomplete="off"
         /></mat-form-field>
       </app-form-field>

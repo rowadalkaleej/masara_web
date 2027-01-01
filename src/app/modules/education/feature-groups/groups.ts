@@ -607,6 +607,7 @@ export class GroupsList {
               rows="2"
               formControlName="descriptionAr"
               dir="rtl"
+              lang="ar"
             ></textarea>
           </mat-form-field>
         </app-form-field>
@@ -622,6 +623,7 @@ export class GroupsList {
               rows="2"
               formControlName="descriptionEn"
               dir="ltr"
+              lang="en"
             ></textarea>
           </mat-form-field>
         </app-form-field>

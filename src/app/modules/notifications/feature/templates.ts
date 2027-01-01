@@ -112,7 +112,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
               [control]="form.controls.titleAr"
             >
               <mat-form-field
-                ><input matInput id="tpl-titleAr" formControlName="titleAr" dir="rtl"
+                ><input matInput id="tpl-titleAr" formControlName="titleAr" dir="rtl" lang="ar"
               /></mat-form-field>
             </app-form-field>
             <app-form-field
@@ -121,7 +121,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
               [control]="form.controls.titleEn"
             >
               <mat-form-field
-                ><input matInput id="tpl-titleEn" formControlName="titleEn" dir="ltr"
+                ><input matInput id="tpl-titleEn" formControlName="titleEn" dir="ltr" lang="en"
               /></mat-form-field>
             </app-form-field>
           </div>
@@ -138,6 +138,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
                 rows="3"
                 formControlName="bodyAr"
                 dir="rtl"
+                lang="ar"
               ></textarea>
             </mat-form-field>
           </app-form-field>
@@ -154,6 +155,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
                 rows="3"
                 formControlName="bodyEn"
                 dir="ltr"
+                lang="en"
               ></textarea>
             </mat-form-field>
           </app-form-field>

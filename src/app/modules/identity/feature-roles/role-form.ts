@@ -49,7 +49,7 @@ import { inlineErrorKey } from '../ui/errors';
           [control]="form.controls.nameAr"
         >
           <mat-form-field
-            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl"
+            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
           /></mat-form-field>
         </app-form-field>
         <app-form-field
@@ -59,7 +59,7 @@ import { inlineErrorKey } from '../ui/errors';
           [control]="form.controls.nameEn"
         >
           <mat-form-field
-            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr"
+            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
           /></mat-form-field>
         </app-form-field>
         <app-form-field

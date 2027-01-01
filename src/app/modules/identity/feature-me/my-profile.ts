@@ -115,7 +115,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
           [control]="form.controls.fullNameEn"
         >
           <mat-form-field
-            ><input matInput id="fullNameEn" formControlName="fullNameEn" dir="ltr"
+            ><input matInput id="fullNameEn" formControlName="fullNameEn" dir="ltr" lang="en"
           /></mat-form-field>
         </app-form-field>
         <app-form-field
