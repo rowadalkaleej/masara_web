@@ -194,11 +194,12 @@ export class ChildCards {
 
   /** An applicant has no grade yet. */
   protected placeOf(child: MyChild): string {
-    const [grade, branch] =
-      this.lang() === 'ar'
-        ? [child.gradeNameAr, child.branchNameAr]
-        : [child.gradeNameEn, child.branchNameEn];
-    return [grade, branch].filter(Boolean).join(' · ');
+    const grade = { ar: child.gradeNameAr, en: child.gradeNameEn };
+    const branch = { ar: child.branchNameAr, en: child.branchNameEn };
+    return [grade, branch]
+      .map((name) => localText(this.lang(), name))
+      .filter(Boolean)
+      .join(' · ');
   }
 
   protected serviceOf({ service }: NextSession): string {

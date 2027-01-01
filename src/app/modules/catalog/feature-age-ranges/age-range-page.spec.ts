@@ -1,3 +1,4 @@
+import { AgeRangePage } from './age-range-page';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
@@ -169,7 +170,9 @@ describe('the page of an Age range', () => {
     // The other reads were given up with it.
     expect(page.http.match(() => true).every((r) => r.cancelled)).toBe(true);
     await page.tick();
-    page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    const again = page.el.querySelector<HTMLElement>('app-load-failed button')!;
+    again.focus();
+    again.click();
     await page.tick();
     page.http
       .expectOne((r) => r.url === API)
@@ -177,7 +180,7 @@ describe('the page of an Age range', () => {
     page.http.expectOne(`${API}/r1/links`).flush(NO_LINKS);
     page.http.expectOne(`${API}/r1`).flush(saved(0, 36));
     await page.tick();
-    expect(page.el.querySelector('h1')!.textContent).toContain('r1 ar');
+    expect(expectFocusOn('r1 ar').tagName).toBe('H1');
   });
 
   it('says that the next range moves with the end, and saves', async () => {
@@ -295,10 +298,32 @@ describe('the page of an Age range', () => {
     const end = () => page.el.querySelector<HTMLInputElement>('#attr-endMonths')!.value;
     expect(end()).toBe('40');
     expect(page.el.textContent).toContain('definitions.form.conflict');
-    page.el.querySelector<HTMLElement>('.reload')!.click();
+    const reload = page.el.querySelector<HTMLElement>('.reload')!;
+    reload.focus();
+    reload.click();
     await page.flush({ details: saved(0, 30, { version: 8 }) });
     expect(end()).toBe('30');
+    expect(expectFocusOn('r1 ar').tagName).toBe('H1');
     expect(page.el.textContent).not.toContain('definitions.form.conflict');
+  });
+
+  it('opens "Page not found" when it was deleted meanwhile, without asking about what was typed', async () => {
+    const page = await edit();
+    page.type('attr-endMonths', '40');
+    page.submit();
+    page.put().flush({ code: 'common.concurrency_conflict' }, CONFLICT);
+    await page.tick();
+    const open = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    page.el.querySelector<HTMLElement>('.reload')!.click();
+    await page.tick();
+    page.http.expectOne(`${API}/r1`).flush(null, { status: 404, statusText: 'Not Found' });
+    await page.tick();
+    expect(open).toHaveBeenCalledExactlyOnceWith('/not-found', { skipLocationChange: true });
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+    const shown = page.el.querySelector('app-age-range-page');
+    expect(shown).not.toBeNull();
+    const { componentInstance } = page.harness.routeDebugElement!;
+    expect((componentInstance as AgeRangePage).hasUnsavedChanges()).toBe(false);
   });
 
   it('puts every value back on cancel, and then asks nothing on leaving', async () => {

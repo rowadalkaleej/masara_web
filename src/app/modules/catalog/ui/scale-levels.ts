@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -196,6 +206,7 @@ export class ScaleLevelsField implements OnInit {
   readonly field = input<unknown>();
   readonly form = input<unknown>();
 
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly levels = signal<ScaleLevel[]>([]);
   protected readonly touched = signal(false);
   protected readonly error = computed(() =>
@@ -221,8 +232,8 @@ export class ScaleLevelsField implements OnInit {
       const e = scaleLevelsError(this.levels());
       return e ? { api: { field: 'levels', code: e } } : null;
     });
-    // A reload (concurrency conflict) puts new levels on the control.
-    control.valueChanges.subscribe((v) => {
+    // Also shows levels that the form puts on the control while the field stands.
+    control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
       if (Array.isArray(v) && v !== this.current) {
         this.levels.set((v as ScaleLevel[]).map((l) => ({ ...l })));
       }
@@ -263,7 +274,7 @@ export class ScaleLevelsField implements OnInit {
     const control = this.control();
     control.setValue(this.current);
     if (isChange) control.markAsDirty();
-    control.updateValueAndValidity();
+    control.updateValueAndValidity({ emitEvent: false });
   }
 }
 

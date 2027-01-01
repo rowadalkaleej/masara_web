@@ -89,7 +89,7 @@ export function bySection(items: readonly ParentItem[]) {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (sections().length && !chosen().size) {
-        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+        <span class="muted" aria-hidden="true">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
       <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
@@ -98,8 +98,8 @@ export function bySection(items: readonly ParentItem[]) {
         <button
           matButton="filled"
           type="button"
-          [disabled]="!chosen().size"
           [appWaits]="busy()"
+          [notNow]="!chosen().size && 'diagnosis.chooseOne'"
           (click)="save()"
         >
           {{ 'diagnosis.parentItems.save' | transloco }}

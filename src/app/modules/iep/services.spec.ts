@@ -539,6 +539,19 @@ describe('another provider', () => {
 });
 
 describe('a support service on the IEP', () => {
+  it('searches the staff again when that failed, and puts the focus back in the field', async () => {
+    const page = await openPlan(withServices({ supportServices: [social] }, active));
+    await page.click(page.button('iep.edit', card(page, 'support')));
+    page.http
+      .expectOne((r) => r.url === STAFF)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    await page.click(page.button('common.retry', card(page, 'support')));
+    expect(document.activeElement).toBe(document.querySelector('#staff-w1'));
+    await answerStaff(page, [sara, ali]);
+    expect(page.button('common.retry', card(page, 'support'))).toBeUndefined();
+  });
+
   it('is edited, with another responsible person from the staff of the branch', async () => {
     const page = await openPlan(withServices({ supportServices: [social] }, active));
     await page.click(page.button('iep.edit', card(page, 'support')));

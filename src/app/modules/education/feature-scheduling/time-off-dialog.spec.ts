@@ -236,6 +236,7 @@ describe('TimeOffDialog', () => {
     expect(alertsIn(el)[0]).toContain('education.scheduling.timeOff.searchFailed');
     expect(people()).toHaveLength(0);
     await press('education.scheduling.retry');
+    expect(document.activeElement).toBe(el.querySelector(PERSON));
     expect(alertsIn(el)).toEqual([]);
     expect(absencePeople).toHaveBeenCalledTimes(2);
   });

@@ -83,6 +83,7 @@
     "note": "Choose an active user. This does not grant any role: give the Branch Manager role on the user's access page.",
     "none": "No manager",
     "change": "Change manager",
+    "choose": "Choose a user first",
     "clear": "Remove manager",
     "noRole": "{{name}} does not hold the Branch Manager role in this branch.",
     "openAccess": "Open their access"

@@ -29,13 +29,13 @@ const item: NotificationItem = {
 const at = '2026-12-21T07:00:00Z';
 
 describe('MyNotificationsPage', () => {
-  async function show(change: Partial<NotificationItem>) {
+  async function show(change: Partial<NotificationItem>, totalCount = 1) {
     const read = new Subject<void>();
     const markRead = vi.fn(() => read);
-    const mine = vi.fn(() =>
+    const mine = vi.fn<NotificationsApi['mine']>(() =>
       of({
         unreadCount: 1,
-        page: { items: [{ ...item, ...change }], page: 1, pageSize: 20, totalCount: 1 },
+        page: { items: [{ ...item, ...change }], page: 1, pageSize: 20, totalCount },
       }),
     );
     const markAllRead = vi.fn(() => read);
@@ -154,6 +154,26 @@ describe('MyNotificationsPage', () => {
   it.each([{ readAt: at }, { handledAt: at }])('has nothing to dismiss once %o', async (change) => {
     const { el } = await show(change);
     expect(el.querySelectorAll('li button')).toHaveLength(1);
+  });
+
+  it('leaves the focus on "Next" on the last page and on "Previous" on the first', async () => {
+    const { el, mine, settle } = await show({}, 30);
+    const press = async (name: string) => {
+      const button = [...el.querySelectorAll<HTMLElement>('.pager button')].find((b) =>
+        b.textContent!.includes(name),
+      )!;
+      button.focus();
+      button.click();
+      await settle();
+    };
+    await press('notifications.next');
+    expect(mine).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    expectFocusNotNowOn('notifications.next', 'notifications.lastPage');
+    await press('notifications.previous');
+    expect(mine).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+    expectFocusNotNowOn('notifications.previous', 'notifications.firstPage');
+    await press('notifications.previous');
+    expect(mine).toHaveBeenCalledTimes(3);
   });
 
   it('opens the link of one that was read before', async () => {

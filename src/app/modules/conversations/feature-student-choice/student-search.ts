@@ -40,6 +40,7 @@ const LISTED = 20;
     >
       <mat-form-field>
         <input
+          #input
           matInput
           id="request-student"
           dir="auto"
@@ -73,7 +74,7 @@ const LISTED = 20;
       </mat-form-field>
     </app-form-field>
     @if (students.failed()) {
-      <app-load-failed (retry)="students.reload()" />
+      <app-load-failed (retry)="input.focus(); students.reload()" />
     }
   `,
   styles: `

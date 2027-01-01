@@ -5,7 +5,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, provideHttp } from '@core';
-import { tryToClose } from '@shared/testing';
+import { tryToClose, canBePressed, expectFocusNotNowOn } from '@shared/testing';
 import { ManagerDialog } from './manager-dialog';
 
 describe('the dialog of the manager of a branch', () => {
@@ -29,6 +29,16 @@ describe('the dialog of the manager of a branch', () => {
     const settle = () => TestBed.inject(ApplicationRef).whenStable();
     await settle();
     const dialog = () => document.querySelector('app-manager-dialog');
+    const save = dialog()!.querySelector<HTMLElement>('button[matbutton=filled]')!;
+    expect(canBePressed(save)).toBe(true);
+    const field = dialog()!.querySelector<HTMLInputElement>('#manager')!;
+    field.value = 'Om';
+    field.dispatchEvent(new Event('input'));
+    await settle();
+    save.focus();
+    save.click();
+    await settle();
+    expectFocusNotNowOn('common.save', 'organization.manager.choose');
     dialog()!.querySelector<HTMLElement>('.clear')!.click();
     await settle();
     tryToClose();

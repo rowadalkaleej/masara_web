@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NavBadgesService, SpecialEducationScope, SpecialEducationScopeService } from '@core';
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, expectFocusNotNowOn } from '@shared/testing';
 import { SectionDetails } from './data-access/section-models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
@@ -550,7 +550,11 @@ describe('the item list of a section', () => {
     const dialog = document.querySelector<HTMLElement>('app-add-items-dialog')!;
     expect(dialog.textContent).toContain('diagnosis.chooseOne');
     const add = button('diagnosis.sections.items.addChosen', dialog)!;
-    expect(add.disabled).toBe(true);
+    add.focus();
+    add.click();
+    http.expectNone(`${SECTION}/items`);
+    await render();
+    expectFocusNotNowOn('diagnosis.sections.items.addChosen', 'diagnosis.chooseOne');
     dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     await render();
     expect(dialog.textContent).not.toContain('diagnosis.chooseOne');

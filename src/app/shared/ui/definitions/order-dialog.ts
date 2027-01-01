@@ -17,6 +17,7 @@ import {
 } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '../../directives/waits.directive';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { TextLangDirective } from '../../directives/text-lang.directive';
 
@@ -54,6 +55,7 @@ export interface OrderDialogData {
     TranslocoPipe,
     LocalNamePipe,
     TextLangDirective,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -91,7 +93,13 @@ export interface OrderDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button matButton="filled" type="button" [disabled]="!changed()" (click)="save()">
+      <button
+        matButton="filled"
+        type="button"
+        [appWaits]="false"
+        [notNow]="!changed() && 'common.nothingToSave'"
+        (click)="save()"
+      >
         {{ 'definitions.order.save' | transloco }}
       </button>
     </mat-dialog-actions>

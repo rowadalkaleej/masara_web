@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -67,6 +76,7 @@ export class MasteryField implements OnInit {
   /** Passed by the definition form to every custom field; unused here. */
   readonly field = input<unknown>();
   readonly form = input<unknown>();
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly ar = signal('');
   protected readonly en = signal('');
   private rest: MasteryCriteria = {};
@@ -79,9 +89,11 @@ export class MasteryField implements OnInit {
       this.en.set(m.text?.en ?? '');
     };
     show(this.control().value);
-    this.control().valueChanges.subscribe((v) => {
-      if (v !== this.last) show(v);
-    });
+    this.control()
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((v) => {
+        if (v !== this.last) show(v);
+      });
   }
 
   private last: unknown;

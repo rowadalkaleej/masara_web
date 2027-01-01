@@ -59,6 +59,21 @@ const FORMS = [
     title: 'organization.branches.editTitle',
     record: { id: 'x1', code: 'RUH', ...names, city: 'Riyadh', logoVersion: null },
   },
+  {
+    of: 'a checklist',
+    address: '/catalog/checklists/x1/edit',
+    api: '/api/v1/catalog/checklists/x1',
+    title: 'definitions.form.edit',
+    record: {
+      ...{ id: 'x1', code: 'C1', ...names },
+      attributes: {
+        discipline: 'slt',
+        masteryRule: { percent: 80, sessions: 3, consecutive: true },
+      },
+      ...{ references: {}, links: {}, currentVersion: 1, currentVersionIsUsed: false },
+      sections: [],
+    },
+  },
 ];
 const UNAVAILABLE = { status: 503, statusText: 'Service Unavailable' };
 const CONFLICT = { status: 409, statusText: 'Conflict' };
@@ -111,6 +126,7 @@ describe.each(FORMS)('the form that changes $of', ({ address, api, title, record
         field.dispatchEvent(new Event('input'));
         await settle();
       },
+      sent: (method: string) => http.expectOne((r) => r.url === api && r.method === method).request,
       press: async (text: string) => {
         const button = [...el.querySelectorAll('button')].find((b) =>
           b.textContent.includes(text),
@@ -161,21 +177,27 @@ describe.each(FORMS)('the form that changes $of', ({ address, api, title, record
   });
 
   it('goes away when somebody else has saved the record and it cannot be read again', async () => {
-    // The form of a role says so and keeps what was typed.
-    if (api.includes('/roles/')) return;
-    const { el, answer, name, type, press } = await open();
+    const { el, answer, name, type, press, sent } = await open();
     await answer(record);
     await type('Typed');
     await press('common.save');
     await answer({ code: 'common.concurrency_conflict' }, CONFLICT, 'PUT');
-    // A definition asks first, because what was typed is lost.
-    if (el.textContent.includes('definitions.form.reload')) await press('definitions.form.reload');
+    // Most ask first, because what was typed is lost.
+    if (el.querySelector('.reload')) {
+      expect(name()).toBe('Typed');
+      await press('.reload');
+    }
     expect(el.querySelector('form')).toBeNull();
     await answer(null, UNAVAILABLE);
     expect(el.querySelector('form')).toBeNull();
     expect(expectFocusOn(title).tagName).toBe('H1');
     await press('common.retry');
-    await answer(record);
+    await answer({ ...record, version: 4 });
     expect(name()).toBe('Name');
+    expect(el.querySelector('form [role=alert]')).toBeNull();
+
+    await type('Again');
+    await press('common.save');
+    expect(sent('PUT').headers.get('If-Match')).toBe('"4"');
   });
 });

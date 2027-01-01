@@ -476,6 +476,7 @@ describe('the care team of a student', () => {
       (await requestTo(CANDIDATES)).flush(null, { status: 503, statusText: 'Unavailable' });
       await render();
       button('common.retry', dialog)!.click();
+      expect(document.activeElement).toBe(dialog.querySelector('input[type=search]'));
       (await requestTo(CANDIDATES)).flush([huda]);
       await render();
       expect(names('matching')).toEqual(['هدى']);

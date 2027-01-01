@@ -1,3 +1,4 @@
+import { expectFocusNotNowOn } from '@shared/testing';
 import { TestBed } from '@angular/core/testing';
 import { openEducation } from '../feature-teachers/testing';
 
@@ -116,10 +117,12 @@ describe('the list of groups', () => {
   it('offers no archived year, neither to filter by nor to copy groups to', async () => {
     const { el, tick } = await openList({}, [group]);
     /** What the list that opened last offers. */
-    const offered = () => {
-      const list = [...document.querySelectorAll('[role=listbox]')].at(-1)!;
-      return [...list.querySelectorAll('mat-option')].map((option) => option.textContent.trim());
-    };
+    const options = () => [
+      ...[...document.querySelectorAll('[role=listbox]')]
+        .at(-1)!
+        .querySelectorAll<HTMLElement>('mat-option'),
+    ];
+    const offered = () => options().map((option) => option.textContent.trim());
     const field = (label: string, root: ParentNode) =>
       root.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
     field('education.fields.academicYear', el).click();
@@ -135,6 +138,24 @@ describe('the list of groups', () => {
     field('education.groups.targetYear', document).click();
     await tick();
     expect(offered()).toEqual(['Year 1449', 'Year 1448', 'Year 1447']);
+
+    // The copy says what is still to choose.
+    const copy = document.querySelector<HTMLElement>(
+      'app-copy-groups-dialog button[matbutton=filled]',
+    )!;
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      button.click();
+      await tick();
+    };
+    await press(copy);
+    expectFocusNotNowOn('education.groups.copy', 'education.groups.chooseTargetYear');
+    await press(options()[0]);
+    await press(
+      document.querySelector<HTMLElement>('app-copy-groups-dialog input[type=checkbox]')!,
+    );
+    await press(copy);
+    expectFocusNotNowOn('education.groups.copy', 'common.nothingChosen');
   });
 
   /** The list without the names of one part, which `mark` stands for. */

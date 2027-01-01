@@ -51,6 +51,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
     >
       <mat-form-field>
         <input
+          #input
           matInput
           [id]="searchId()"
           type="search"
@@ -63,7 +64,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
     </app-form-field>
     <div #list class="list" [style.min-block-size]="height()">
       @if (candidates.failed()) {
-        <app-load-failed class="block" (retry)="candidates.reload()" />
+        <app-load-failed class="block" (retry)="input.focus(); candidates.reload()" />
       } @else if (candidates.value(); as found) {
         @if (!offered().length) {
           <p class="muted" role="status">
