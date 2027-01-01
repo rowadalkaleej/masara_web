@@ -77,23 +77,66 @@ async function scenario(context, language, name, body) {
 
 const SCENARIOS = {
   // To compare with: a page of nothing but this, so that what is not read here is not the fault of the app.
+  // To compare with: a page of nothing but this, so that what is not read here is not the fault of the app.
   'an alert alone': async ({ page, step }) => {
     await page.evaluate(() => {
       document.head.innerHTML = '<title>Alone</title>';
-      document.body.innerHTML = '<main><button id="a">First</button><button id="b">Second</button><div id="here"></div><div id="there" role="alert"></div></main>';
-      const add = (role, text) => {
+      document.body.innerHTML = '<main><button id="a">Press</button><p id="d" hidden>Loading</p><div id="here"></div></main>';
+      window.add = (text) => {
         const e = document.createElement('div');
-        e.setAttribute('role', role);
+        e.setAttribute('role', 'alert');
         e.textContent = text;
-        document.getElementById('here').append(e);
+        document.getElementById('here').replaceChildren(e);
       };
-      document.getElementById('a').onclick = () => setTimeout(() => add('alert', 'An alert that is new'), 300);
-      document.getElementById('b').onclick = () => setTimeout(() => (document.getElementById('there').textContent = 'An alert that was empty'), 300);
     });
-    await step('the first button', () => page.locator('#a').focus());
-    await step('a new alert', () => sr.press('Enter'), { quiet: 3500, max: 12000 });
-    await step('the second button', () => page.locator('#b').focus());
-    await step('an alert that was empty', () => sr.press('Enter'), { quiet: 3500, max: 12000 });
+    const button = page.locator('#a');
+    await step('the button', () => button.focus());
+    for (const ms of [0, 50, 100, 200, 300]) {
+      await page.evaluate((ms) => (document.getElementById('a').onclick = () => (ms ? setTimeout(() => window.add(`After ${ms}`), ms) : window.add(`After ${ms}`))), ms);
+      await step(`an alert after ${ms} ms`, () => sr.press('Enter'), { quiet: 3000, max: 9000 });
+    }
+    await page.evaluate(() => {
+      const a = document.getElementById('a');
+      a.onclick = () => {
+        a.setAttribute('aria-disabled', 'true');
+        a.setAttribute('aria-describedby', 'd');
+        setTimeout(() => {
+          a.removeAttribute('aria-disabled');
+          a.removeAttribute('aria-describedby');
+          window.add('After waiting');
+        }, 300);
+      };
+    });
+    await step('an alert after 300 ms, of a button that waits', () => sr.press('Enter'), { quiet: 3000, max: 9000 });
+  },
+  'alerts of the app': async ({ page, step, t }) => {
+    for (const delay of [150, 400, 1500]) {
+      api.signedIn = false;
+      api.delay = 150;
+      await page.goto('/auth/sign-in');
+      await page.locator('#password').waitFor();
+      api.delay = delay;
+      await page.locator('#email').fill('sara@example.test');
+      await page.locator('#password').fill('wrong');
+      await page.locator('button[type=submit]').focus();
+      await sr.settle();
+      await step(`a wrong password, answered after ${delay} ms`, () => sr.press('Enter'), { quiet: 3500, max: 12000 });
+    }
+    api.signedIn = true;
+    api.delay = 150;
+    await page.goto('/students/st1');
+    const more = page.locator('app-page-header button').last();
+    await more.waitFor();
+    api.delay = 2000;
+    await more.focus();
+    await sr.press('Enter');
+    await sr.settle();
+    await sr.press('Enter');
+    await sr.settle();
+    await sr.press('ArrowDown');
+    await sr.settle();
+    await step('a status that is refused after 2000 ms', () => sr.press('Enter'), { quiet: 4500, max: 14000 });
+    api.delay = 150;
   },
   'sign in': async ({ page, step, read }) => {
     api.signedIn = false;
