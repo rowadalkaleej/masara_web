@@ -1,4 +1,5 @@
 import { HttpEventType } from '@angular/common/http';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { IepSessionRecord } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import {
@@ -325,6 +326,14 @@ describe('the files that a session needs', () => {
 });
 
 describe('removing a file', () => {
+  /** What was written stays until the answer is there. */
+  async function cancelWaits(page: OpenedSession) {
+    button(page, 'common.cancel', card(page))!.focus();
+    expectFocusWaitsOn('common.cancel');
+    await page.click(button(page, 'common.cancel', card(page))!);
+    expect(card(page).querySelector('.form')).not.toBeNull();
+  }
+
   it('goes at once before the signature, after a question', async () => {
     const files = [sessionFile('f1', { canRemove: true })];
     const page = await openSession({ ...adding, files });
@@ -356,6 +365,7 @@ describe('removing a file', () => {
     await page.click(button(page, `${T}propose`, card(page).querySelector('.form')!)!);
     const sent = page.http.expectOne(`${FILES}/f1/remove`);
     expect(sent.request.body).toEqual({ reason: 'The wrong child is in it' });
+    await cancelWaits(page);
     sent.flush(signed({ files: [sessionFile('f1')], fileRemovals: [removal] }));
     await page.render();
     expect(words(rows(page)[0])).toContain(`${T}removalWaits`);
@@ -447,6 +457,7 @@ describe('removing a file', () => {
     await page.click(button(page, `${T}keep`)!);
     const sent = page.http.expectOne(`${SESSION}/file-removals/m1/reject`);
     expect(sent.request.body).toEqual({ reason: 'It is the right one' });
+    await cancelWaits(page);
     sent.flush(...refusedWith('iep.session_files.removal_not_waiting'));
     await page.render();
     expect(alertIn(rows(page)[0])).toBe('iep.errors.session_files.removal_not_waiting');

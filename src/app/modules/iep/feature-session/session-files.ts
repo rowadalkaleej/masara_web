@@ -127,7 +127,12 @@ import { FileUploads } from './file-uploads';
                           [required]="true"
                         />
                         <div class="actions">
-                          <button matButton="outlined" type="button" (click)="place.close()">
+                          <button
+                            matButton="outlined"
+                            type="button"
+                            [appWaits]="!!store.busy()"
+                            (click)="place.close()"
+                          >
                             {{ 'common.cancel' | transloco }}
                           </button>
                           <button matButton="filled" type="submit" [appWaits]="!!store.busy()">
@@ -171,7 +176,12 @@ import { FileUploads } from './file-uploads';
                     [required]="true"
                   />
                   <div class="actions">
-                    <button matButton="outlined" type="button" (click)="place.close()">
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      [appWaits]="!!store.busy()"
+                      (click)="place.close()"
+                    >
                       {{ 'common.cancel' | transloco }}
                     </button>
                     <button matButton="filled" type="submit" [appWaits]="!!store.busy()">

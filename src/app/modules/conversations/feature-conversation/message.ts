@@ -116,7 +116,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
             </mat-form-field>
           </app-form-field>
           <div class="form-actions">
-            <button matButton="outlined" type="button" (click)="closeEdit()">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="closeEdit()">
               {{ 'common.cancel' | transloco }}
             </button>
             <button matButton="filled" type="submit" [appWaits]="busy()">

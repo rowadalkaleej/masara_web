@@ -121,6 +121,19 @@ describe('A message in a conversation', () => {
       expect(edit).not.toHaveBeenCalled();
     });
 
+    it('keeps the form while the edit is sent, with "Cancel" waiting too', async () => {
+      const edit = vi.fn(() => new Subject());
+      const { messages, press, type, settle } = await open('u1', { api: { edit } });
+      await press(EDIT);
+      type('.messages textarea', 'Better');
+      messages()[0].querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+      buttonIn(messages()[0], 'common.cancel')!.focus();
+      expectFocusWaitsOn('common.cancel');
+      await press('common.cancel');
+      expect(messages()[0].querySelector('textarea')!.value).toBe('Better');
+    });
+
     it('needs a text when editing, except beside files', async () => {
       stubObjectUrls();
       const edit = vi.fn(() => new Subject());
