@@ -1,0 +1,80 @@
+import { AHMED, EVERY_BROWSER, countTitles, expect, holdRequests, signIn, test } from './support';
+
+test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
+  test('of a record that could not be read shows no fields, and can be tried again', async ({
+    page,
+  }) => {
+    await signIn(page, AHMED);
+    await page.goto('/organization/branches');
+    await page.getByRole('row').nth(1).getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/branches\/[\w-]{36}$/);
+    const id = page.url().split('/').pop()!;
+
+    const reads = await holdRequests(page, new RegExp(`/organization/branches/${id}$`), 'GET');
+    await page.goto(`/organization/branches/${id}/edit`);
+    const main = page.locator('main');
+    await expect(main.locator('app-skeleton')).toBeVisible();
+    await expect(main.locator('form')).toHaveCount(0);
+    reads.refuse();
+    const again = main.getByRole('button', { name: 'Try again' });
+    await expect(again).toBeVisible();
+    await expect(main.locator('form')).toHaveCount(0);
+    await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
+
+    const read = await countTitles(page);
+    await again.press('Enter');
+    await expect(main.locator('#code')).not.toHaveValue('');
+    await expect(main.getByRole('heading', { level: 1 })).toBeFocused();
+    expect(await read()).toHaveLength(1);
+  });
+
+  test('keeps the focus on "Save" with nothing to save, and says an error at once after "saved"', async ({
+    page,
+  }) => {
+    await signIn(page, AHMED);
+    await page.goto('/me');
+    const name = page.locator('#fullName');
+    const save = page.locator('main form').getByRole('button', { name: 'Save', exact: true });
+    await expect(name).not.toHaveValue('');
+    const before = await name.inputValue();
+    /** What is saved stays as it was, for the other tests. */
+    const type = async () => {
+      await name.fill(`${before} x`);
+      await name.fill(before);
+      await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    };
+    let sent = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT') sent++;
+    });
+    const messages = page.locator('mat-snack-bar-container');
+
+    await type();
+    await save.press('Enter');
+    await expect(messages).toContainText('Profile saved.');
+    await expect(save).toBeFocused();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription('Nothing to save');
+    await save.press('Enter');
+    await name.press('Enter');
+    await page.waitForTimeout(300);
+    expect(sent).toBe(1);
+
+    await type();
+    await save.press('Enter');
+    await expect.poll(() => sent).toBe(2);
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await type();
+    await page.route(/\/identity\/me$/, (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({ status: 503, json: { code: 'test.unavailable' } })
+        : route.fallback(),
+    );
+    await save.press('Enter');
+    // Sooner than a "saved" one goes away by itself, which takes 4 seconds, and there are two of them.
+    await expect(messages).toContainText('The service is unavailable', { timeout: 1500 });
+    await expect(messages).toHaveCount(1);
+    await expect(save).toBeFocused();
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+  });
+});
