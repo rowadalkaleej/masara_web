@@ -156,3 +156,4 @@ end repeat`;
   nextRow = () => this.command('moveDown');
   nextColumn = () => this.command('moveToNext');
 }
+

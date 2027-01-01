@@ -76,6 +76,25 @@ async function scenario(context, language, name, body) {
 }
 
 const SCENARIOS = {
+  // To compare with: a page of nothing but this, so that what is not read here is not the fault of the app.
+  'an alert alone': async ({ page, step }) => {
+    await page.evaluate(() => {
+      document.head.innerHTML = '<title>Alone</title>';
+      document.body.innerHTML = '<main><button id="a">First</button><button id="b">Second</button><div id="here"></div><div id="there" role="alert"></div></main>';
+      const add = (role, text) => {
+        const e = document.createElement('div');
+        e.setAttribute('role', role);
+        e.textContent = text;
+        document.getElementById('here').append(e);
+      };
+      document.getElementById('a').onclick = () => setTimeout(() => add('alert', 'An alert that is new'), 300);
+      document.getElementById('b').onclick = () => setTimeout(() => (document.getElementById('there').textContent = 'An alert that was empty'), 300);
+    });
+    await step('the first button', () => page.locator('#a').focus());
+    await step('a new alert', () => sr.press('Enter'), { quiet: 3500, max: 12000 });
+    await step('the second button', () => page.locator('#b').focus());
+    await step('an alert that was empty', () => sr.press('Enter'), { quiet: 3500, max: 12000 });
+  },
   'sign in': async ({ page, step, read }) => {
     api.signedIn = false;
     await step('the page opens', async () => {
