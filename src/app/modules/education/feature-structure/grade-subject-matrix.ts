@@ -26,6 +26,10 @@ import {
   inlineApiErrorKey,
   localName,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
+  joinNames,
+  unmarked,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin, map } from 'rxjs';
@@ -60,6 +64,8 @@ type Mode = 'grade' | 'subject';
     MatButtonToggle,
     ListSelect,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -124,7 +130,10 @@ type Mode = 'grade' | 'subject';
     <p class="muted hint">
       {{ 'education.gradeSubjects.programHint' | transloco }}
       @if (term(); as t) {
-        {{ 'education.gradeSubjects.termHint' | transloco: { term: termName(t) } }}
+        &ngsp;<app-sentence
+          key="education.gradeSubjects.termHint"
+          [params]="{ term: termName(t) }"
+        />
       }
     </p>
     @if (data(); as d) {
@@ -141,7 +150,9 @@ type Mode = 'grade' | 'subject';
               @for (s of shown(d.subjects); track s.id) {
                 <th scope="col">
                   <span dir="ltr" class="mono">{{ s.code }}</span>
-                  <div class="sub">{{ s | localName }}</div>
+                  <div class="sub">
+                    <bdi>{{ s | localName }}</bdi>
+                  </div>
                 </th>
               }
             </tr>
@@ -150,12 +161,14 @@ type Mode = 'grade' | 'subject';
             @for (group of d.groups; track group.stage.id) {
               <tr class="stage">
                 <th class="sticky" scope="rowgroup" [attr.colspan]="shown(d.subjects).length + 1">
-                  {{ group.stage | localName }}
+                  <bdi>{{ group.stage | localName }}</bdi>
                 </th>
               </tr>
               @for (g of group.grades; track g.id; let r = $index) {
                 <tr>
-                  <th class="sticky" scope="row">{{ g | localName }}</th>
+                  <th class="sticky" scope="row">
+                    <bdi>{{ g | localName }}</bdi>
+                  </th>
                   @for (s of shown(d.subjects); track s.id; let c = $index) {
                     <td>
                       <button
@@ -196,7 +209,9 @@ type Mode = 'grade' | 'subject';
           <ul>
             @for (link of scaleLinks(d); track link.id) {
               <li>
-                <a [routerLink]="[link.id, 'scale']">{{ link.grade | localName }}</a>
+                <a [routerLink]="[link.id, 'scale']"
+                  ><bdi>{{ link.grade | localName }}</bdi></a
+                >
               </li>
             } @empty {
               <li class="muted">{{ 'education.scale.none' | transloco }}</li>
@@ -383,7 +398,7 @@ export class GradeSubjectMatrix {
   protected readonly subjects = this.matrix.map((d) => d.subjects);
   protected readonly termText = (t: GradeSubjectTermItem) => this.termName(t);
   protected readonly subjectText = (s: DefinitionSummary) =>
-    `${s.code} · ${localName(this.language.code(), s.nameAr, s.nameEn)}`;
+    joinNames([s.code, localName(this.language.code(), s.nameAr, s.nameEn)], ' · ');
 
   constructor() {
     focusAfterRemoval(this.pending);
@@ -398,7 +413,7 @@ export class GradeSubjectMatrix {
 
   protected termName(t: GradeSubjectTermItem): string {
     const ar = this.language.code() === 'ar';
-    return `${ar ? t.nameAr : t.nameEn} · ${ar ? t.yearNameAr : t.yearNameEn}`;
+    return joinNames(ar ? [t.nameAr, t.yearNameAr] : [t.nameEn, t.yearNameEn], ' · ');
   }
 
   /** "By subject": the grades that teach the chosen subject now, each with a link to its scale (S15). */
@@ -469,7 +484,7 @@ export class GradeSubjectMatrix {
     if (!item || item.periods.every((p) => !p.startTermId && !p.endTermId)) return '';
     const name = (id: string | null) => {
       const t = id ? this.terms.value()?.find((x) => x.id === id) : null;
-      return t ? this.termName(t) : '';
+      return t ? unmarked(this.termName(t)) : '';
     };
     return item.periods
       .map((p) =>

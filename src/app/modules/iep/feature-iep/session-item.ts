@@ -12,7 +12,15 @@ import {
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, Tag, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LocalNamePipe,
+  Tag,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepSession, SessionPlace } from '../data-access/session-models';
 import { SessionsStore } from '../data-access/sessions.store';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
@@ -51,13 +59,19 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     SessionMark,
     Tag,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let s = session();
     @if (place() === 'week') {
-      <strong #name tabindex="-1">{{ s.service | localName }}</strong>
+      <strong #name tabindex="-1"
+        ><bdi>{{ s.service | localName }}</bdi></strong
+      >
       <app-session-link [session]="s" />
-      <span class="muted">{{ s.provider | iepPerson }} · {{ s.minutes | iepMinutes }}</span>
+      <span class="muted"
+        ><bdi>{{ s.provider | iepPerson }}</bdi> · {{ s.minutes | iepMinutes }}</span
+      >
     } @else {
       <span #name tabindex="-1">
         <app-session-link [session]="s" />
@@ -74,7 +88,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     }
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">
-        {{ e.key | transloco: (e | iepRefusalParams) }}
+        <app-sentence [key]="e.key" [params]="e | iepRefusalParams" />
       </div>
     }
     @if (isOpen()) {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, TextLangDirective } from '@shared';
 import { TermItem } from '../data-access/models';
 import { DayRangePipe } from './day';
 
@@ -11,7 +11,7 @@ import { DayRangePipe } from './day';
 @Component({
   selector: 'app-term-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, DayRangePipe, LocalNamePipe],
+  imports: [TranslocoPipe, DayRangePipe, LocalNamePipe, TextLangDirective],
   template: `
     <div class="timeline" aria-hidden="true">
       @for (lane of lanes(); track $index) {
@@ -24,7 +24,7 @@ import { DayRangePipe } from './day';
               [style.inline-size.%]="t.width"
               [title]="t.term | localName"
             >
-              {{ t.term | localName }}
+              <bdi>{{ t.term | localName }}</bdi>
             </div>
           }
         </div>
@@ -36,7 +36,7 @@ import { DayRangePipe } from './day';
     <ul class="sr-list">
       @for (t of terms(); track t.id) {
         <li>
-          {{ t | localName }}: {{ t.startDate | dayRange: t.endDate }} ({{
+          <bdi>{{ t | localName }}</bdi>: {{ t.startDate | dayRange: t.endDate }} ({{
             'education.terms.kinds.' + t.kind | transloco
           }})
         </li>

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { SectionDetails, SectionItem } from '../data-access/section-models';
 import { DecisionText } from './decision-text';
 import { ItemAnswer, ItemTarget } from '../ui/item-answer';
@@ -19,7 +19,15 @@ function byPriority(items: readonly SectionItem[]): SectionItem[] {
 @Component({
   selector: 'app-section-proposals',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, DecisionText, ItemAnswer, ItemTarget, Tag],
+  imports: [
+    TranslocoPipe,
+    LocalNamePipe,
+    DecisionText,
+    ItemAnswer,
+    ItemTarget,
+    Tag,
+    TextLangDirective,
+  ],
   template: `
     <section class="card">
       <h2 class="card-title">
@@ -29,7 +37,9 @@ function byPriority(items: readonly SectionItem[]): SectionItem[] {
         @for (i of rows(); track i.id) {
           <li class="proposal">
             <div class="head">
-              <span class="name">{{ i | localName }}</span>
+              <span class="name"
+                ><bdi>{{ i | localName }}</bdi></span
+              >
               @if (i.isWeakPoint) {
                 <app-tag tone="information">{{
                   'diagnosis.sections.weakPoints.one' | transloco
@@ -39,7 +49,7 @@ function byPriority(items: readonly SectionItem[]): SectionItem[] {
               }
             </div>
             <p class="muted">
-              {{ i.skillArea | localName }} ·
+              <bdi>{{ i.skillArea | localName }}</bdi> ·
               <app-item-answer [item]="i" [meanings]="section().ratingMeanings" />
               @if (i.type === 'Quantity') {
                 · <app-item-target [item]="i" />

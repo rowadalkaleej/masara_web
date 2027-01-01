@@ -14,7 +14,16 @@ import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
-import { FormField, PageHeader, applyApiErrors, localPhone, WaitsDirective } from '@shared';
+import {
+  EditedRecord,
+  FormField,
+  LoadFailed,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+  applyApiErrors,
+  localPhone,
+} from '@shared';
 import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from '../ui/errors';
@@ -42,6 +51,8 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
     MatInput,
     MatButton,
     WaitsDirective,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -52,114 +63,124 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
       [above]="above"
     />
 
-    @if (branchId()) {
-      <div class="card">
-        <app-logo-upload
-          [src]="logoUrl()"
-          [editable]="true"
-          [busy]="logoBusy()"
-          [error]="logoError()"
-          (upload)="uploadLogo($event)"
-          (remove)="removeLogo()"
-        />
-      </div>
-    }
-
-    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @if (formError(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    @switch (record.state()) {
+      @case ('loading') {
+        <app-skeleton kind="form" />
       }
-      <div class="form-grid">
-        <app-form-field
-          [label]="'organization.fields.code' | transloco"
-          for="code"
-          [required]="true"
-          [control]="form.controls.code"
-          [hint]="
-            (branchId() ? 'organization.branches.codeFixed' : 'organization.branches.codeHint')
-              | transloco
-          "
-        >
-          <mat-form-field>
-            <input
-              matInput
-              id="code"
-              formControlName="code"
-              dir="ltr"
-              autocomplete="off"
-              (input)="upperCaseCode()"
+      @case ('failed') {
+        <app-load-failed data-removes (retry)="record.load()" />
+      }
+      @default {
+        @if (branchId()) {
+          <div class="card">
+            <app-logo-upload
+              [src]="logoUrl()"
+              [editable]="true"
+              [busy]="logoBusy()"
+              [error]="logoError()"
+              (upload)="uploadLogo($event)"
+              (remove)="removeLogo()"
             />
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.city' | transloco"
-          for="city"
-          [required]="true"
-          [control]="form.controls.city"
-        >
-          <mat-form-field><input matInput id="city" formControlName="city" /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.nameAr' | transloco"
-          for="nameAr"
-          [required]="true"
-          [control]="form.controls.nameAr"
-        >
-          <mat-form-field
-            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.nameEn' | transloco"
-          for="nameEn"
-          [required]="true"
-          [control]="form.controls.nameEn"
-        >
-          <mat-form-field
-            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.email' | transloco"
-          for="email"
-          [control]="form.controls.email"
-        >
-          <mat-form-field
-            ><input matInput id="email" type="email" formControlName="email" dir="ltr"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.phone' | transloco"
-          for="phoneNumber"
-          [control]="form.controls.phoneNumber"
-        >
-          <mat-form-field
-            ><input matInput id="phoneNumber" formControlName="phoneNumber" dir="ltr"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'organization.fields.address' | transloco"
-          for="address"
-          [control]="form.controls.address"
-        >
-          <mat-form-field>
-            <textarea matInput id="address" formControlName="address" rows="2"></textarea>
-          </mat-form-field>
-        </app-form-field>
-      </div>
-      <div class="form-actions">
-        <a
-          matButton
-          [routerLink]="
-            branchId() ? ['/organization/branches', branchId()] : '/organization/branches'
-          "
-          >{{ 'common.cancel' | transloco }}</a
-        >
-        <button matButton="filled" type="submit" [appWaits]="saving() || loading()">
-          {{ 'common.save' | transloco }}
-        </button>
-      </div>
-    </form>
+          </div>
+        }
+
+        <form class="card" data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
+          @if (formError(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          }
+          <div class="form-grid">
+            <app-form-field
+              [label]="'organization.fields.code' | transloco"
+              for="code"
+              [required]="true"
+              [control]="form.controls.code"
+              [hint]="
+                (branchId() ? 'organization.branches.codeFixed' : 'organization.branches.codeHint')
+                  | transloco
+              "
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="code"
+                  formControlName="code"
+                  dir="ltr"
+                  autocomplete="off"
+                  (input)="upperCaseCode()"
+                />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.city' | transloco"
+              for="city"
+              [required]="true"
+              [control]="form.controls.city"
+            >
+              <mat-form-field><input matInput id="city" formControlName="city" /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.nameAr' | transloco"
+              for="nameAr"
+              [required]="true"
+              [control]="form.controls.nameAr"
+            >
+              <mat-form-field
+                ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.nameEn' | transloco"
+              for="nameEn"
+              [required]="true"
+              [control]="form.controls.nameEn"
+            >
+              <mat-form-field
+                ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.email' | transloco"
+              for="email"
+              [control]="form.controls.email"
+            >
+              <mat-form-field
+                ><input matInput id="email" type="email" formControlName="email" dir="ltr"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.phone' | transloco"
+              for="phoneNumber"
+              [control]="form.controls.phoneNumber"
+            >
+              <mat-form-field
+                ><input matInput id="phoneNumber" formControlName="phoneNumber" dir="ltr"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'organization.fields.address' | transloco"
+              for="address"
+              [control]="form.controls.address"
+            >
+              <mat-form-field>
+                <textarea matInput id="address" formControlName="address" rows="2"></textarea>
+              </mat-form-field>
+            </app-form-field>
+          </div>
+          <div class="form-actions">
+            <a
+              matButton
+              [routerLink]="
+                branchId() ? ['/organization/branches', branchId()] : '/organization/branches'
+              "
+              >{{ 'common.cancel' | transloco }}</a
+            >
+            <button matButton="filled" type="submit" [appWaits]="saving()">
+              {{ 'common.save' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    }
   `,
 })
 export class BranchForm implements OnInit {
@@ -172,12 +193,15 @@ export class BranchForm implements OnInit {
   readonly branchId = input<string>();
 
   protected readonly saving = signal(false);
-  protected readonly loading = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly logoUrl = signal<string | null>(null);
   protected readonly logoBusy = signal(false);
   protected readonly logoError = signal<string | null>(null);
   private version = 0;
+  protected readonly record = new EditedRecord(
+    () => this.api.branch(this.branchId()!),
+    (b) => this.show(b),
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: ['', [Validators.required, Validators.pattern(BRANCH_CODE_PATTERN)]],
@@ -198,14 +222,11 @@ export class BranchForm implements OnInit {
   }
 
   ngOnInit(): void {
-    const id = this.branchId();
-    if (!id) {
+    if (!this.branchId()) {
       return;
     }
-    // Nothing can be typed until the branch has loaded: loading resets the form (review fix W2).
-    this.form.disable();
-    this.loading.set(true);
-    this.api.branch(id).subscribe((b) => this.show(b));
+    this.form.controls.code.disable();
+    this.record.load();
   }
 
   protected upperCaseCode(): void {
@@ -252,7 +273,7 @@ export class BranchForm implements OnInit {
         } else if (error.code === 'organization.branches.code_taken') {
           this.form.controls.code.setErrors({ api: { field: 'code', code: error.code } });
         } else if (error.code === 'common.concurrency_conflict' && id) {
-          this.api.branch(id).subscribe((b) => this.show(b));
+          this.record.load();
         } else {
           this.formError.set(inlineErrorKey(error));
         }
@@ -301,9 +322,6 @@ export class BranchForm implements OnInit {
       phoneNumber: localPhone(b.phoneNumber),
       address: b.address ?? '',
     });
-    this.form.enable();
-    this.form.controls.code.disable();
-    this.loading.set(false);
     this.loadLogo(b);
   }
 

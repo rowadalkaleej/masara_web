@@ -11,7 +11,13 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  FormField,
+  applyDefinitionErrors,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EducationApi } from '../data-access/education.api';
 import { SpecialistItem } from '../data-access/models';
@@ -42,6 +48,7 @@ export type SpecialistDialogResult = 'saved' | 'gone';
     MatDialogClose,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>

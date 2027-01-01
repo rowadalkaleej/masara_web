@@ -12,6 +12,7 @@ import {
   FileOpeningsDialog,
   saveAs,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFile } from '../data-access/models';
@@ -31,6 +32,7 @@ import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (record().files; as files) {
@@ -70,17 +72,19 @@ import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-
                   {{ 'diagnosis.files.fromGuardian' | transloco }}
                 </div>
                 <div class="muted">
-                  {{ 'diagnosis.uploads.sentBy' | transloco }} {{ g.uploadedBy | dxName }} ·
+                  {{ 'diagnosis.uploads.sentBy' | transloco }}
+                  <bdi>{{ g.uploadedBy | dxName }}</bdi> ·
                   <bdi>{{ g.uploadedAt | appDate: 'datetime' }}</bdi>
                 </div>
                 <div class="muted">
-                  {{ 'diagnosis.uploads.acceptedBy' | transloco }} {{ g.acceptedBy | dxName }} ·
+                  {{ 'diagnosis.uploads.acceptedBy' | transloco }}
+                  <bdi>{{ g.acceptedBy | dxName }}</bdi> ·
                   <bdi>{{ g.acceptedAt | appDate: 'datetime' }}</bdi>
                 </div>
               } @else {
                 <div class="muted">
                   {{ 'diagnosis.files.kinds.' + f.kind | transloco }} ·
-                  {{ f.attachedBy | dxName }} ·
+                  <bdi>{{ f.attachedBy | dxName }}</bdi> ·
                   <bdi>{{ f.attachedAt | appDate: 'datetime' }}</bdi>
                 </div>
               }

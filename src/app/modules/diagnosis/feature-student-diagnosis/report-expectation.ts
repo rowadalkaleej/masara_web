@@ -19,6 +19,7 @@ import {
   focusAfterRemoval,
   todayIn,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, ReportExpectation } from '../data-access/models';
@@ -40,6 +41,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
     FormField,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let r = record();

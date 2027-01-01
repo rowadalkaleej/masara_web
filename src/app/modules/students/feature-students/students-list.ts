@@ -19,6 +19,7 @@ import {
   PageHeader,
   PageQuery,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { STUDENT_STATUSES, StudentStatus } from '../data-access/models';
@@ -54,6 +55,7 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
     MatInput,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -128,6 +130,7 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
       }
     </div>
     <app-data-table
+      [name]="'students.list.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
@@ -141,22 +144,24 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.id">{{ row | studentName }}</a>
+            <a [routerLink]="row.id"
+              ><bdi>{{ row | studentName }}</bdi></a
+            >
           }
           @case ('studentNumber') {
             <span dir="ltr" class="mono">{{ row.studentNumber }}</span>
           }
           @case ('grade') {
-            {{ row | localPair: 'grade' }}
+            <bdi>{{ row | localPair: 'grade' }}</bdi>
           }
           @case ('group') {
-            {{ row | localPair: 'group' }}
+            <bdi>{{ row | localPair: 'group' }}</bdi>
           }
           @case ('status') {
             <app-status-tag [status]="row.status" />
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>

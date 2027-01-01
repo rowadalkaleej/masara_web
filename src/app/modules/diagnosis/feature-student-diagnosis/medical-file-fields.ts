@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FilePicker, FormField } from '@shared';
+import { FilePicker, FormField, TextLangDirective } from '@shared';
 import { MEDICAL_FILE_ACCEPT, MEDICAL_FILE_KINDS, MedicalFileKind } from '../data-access/models';
 import { medicalFileError } from '../ui/diagnosis-ui';
 
@@ -39,6 +39,7 @@ export function medicalFileForm(): MedicalFileForm {
     MatSelect,
     MatOption,
     FilePicker,
+    TextLangDirective,
   ],
   template: `
     <div class="form-grid" [formGroup]="form()">

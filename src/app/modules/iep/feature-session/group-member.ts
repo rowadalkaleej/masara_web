@@ -16,7 +16,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, listText, localText } from '@shared';
+import { HasUnsavedChanges, listText, localText, TextLangDirective } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { SessionFilesStore } from '../data-access/session-files.store';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -49,6 +49,7 @@ import { SessionNotShown } from './session-not-shown';
     SessionNotShown,
     SessionStatusTag,
     TranslocoPipe,
+    TextLangDirective,
   ],
   providers: [
     SessionRecordStore,

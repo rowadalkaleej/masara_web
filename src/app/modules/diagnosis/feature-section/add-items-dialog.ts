@@ -11,7 +11,13 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  LoadFailed,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { CatalogName } from '../data-access/models';
 import { ItemOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -32,6 +38,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     MatCheckbox,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.items.add' | transloco }}</h2>
@@ -42,13 +49,15 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
       @if (options()) {
         <p class="muted">{{ 'diagnosis.sections.items.addHint' | transloco }}</p>
         @for (a of areas(); track a.area.id) {
-          <h3>{{ a.area | localName }}</h3>
+          <h3>
+            <bdi>{{ a.area | localName }}</bdi>
+          </h3>
           @for (o of a.options; track o.skillItemId) {
             <div>
               <mat-checkbox
                 [checked]="chosen().has(o.skillItemId)"
                 (change)="choose(o.skillItemId, $event.checked)"
-                >{{ o | localName }}</mat-checkbox
+                ><bdi>{{ o | localName }}</bdi></mat-checkbox
               >
             </div>
           }
@@ -63,7 +72,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (options()?.length && !chosen().size) {
-        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+        <span class="muted" aria-hidden="true">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
       <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
@@ -72,8 +81,8 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
         <button
           matButton="filled"
           type="button"
-          [disabled]="!chosen().size"
           [appWaits]="busy()"
+          [notNow]="!chosen().size && 'diagnosis.chooseOne'"
           (click)="add()"
         >
           {{ 'diagnosis.sections.items.addChosen' | transloco }}

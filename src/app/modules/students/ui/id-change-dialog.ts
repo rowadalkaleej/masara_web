@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, WaitsDirective, staysOpenWhile } from '@shared';
+import { FormField, WaitsDirective, staysOpenWhile, TextLangDirective } from '@shared';
 import { ID_TYPES, IdType, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { studentsErrorKey } from './student-ui';
@@ -41,6 +41,7 @@ import { studentsErrorKey } from './student-ui';
     MatOption,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.idChange.title' | transloco }}</h2>

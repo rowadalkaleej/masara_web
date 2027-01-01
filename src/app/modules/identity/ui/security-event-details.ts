@@ -1,4 +1,4 @@
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
@@ -25,6 +25,7 @@ import { SecurityEventItem } from '../data-access/models';
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'identity.events.types.' + event.type | transloco }}</h2>
@@ -35,9 +36,13 @@ import { SecurityEventItem } from '../data-access/models';
           <bdi dir="ltr">{{ event.occurredAt | appDate: 'datetime-seconds' }}</bdi>
         </dd>
         <dt>{{ 'identity.events.actor' | transloco }}</dt>
-        <dd>{{ event.actorName ?? ('identity.events.system' | transloco) }}</dd>
+        <dd>
+          <bdi>{{ event.actorName ?? ('identity.events.system' | transloco) }}</bdi>
+        </dd>
         <dt>{{ 'identity.events.target' | transloco }}</dt>
-        <dd>{{ event.targetName ?? event.targetEmail ?? '—' }}</dd>
+        <dd>
+          <bdi>{{ event.targetName ?? event.targetEmail ?? '—' }}</bdi>
+        </dd>
         <dt>{{ 'identity.events.scope' | transloco }}</dt>
         <dd>{{ event.scopeType ? ('level.' + event.scopeType | transloco) : '—' }}</dd>
         <dt>{{ 'identity.events.ip' | transloco }}</dt>

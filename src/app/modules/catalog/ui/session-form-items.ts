@@ -17,7 +17,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, Translate, focusAfterRemoval, listText } from '@shared';
+import { Tag, Translate, focusAfterRemoval, listText, TextLangDirective } from '@shared';
 import {
   FILE_KINDS,
   QUESTION_TIMINGS,
@@ -95,6 +95,7 @@ abstract class ItemsField<T> implements OnInit {
     const control = this.control();
     this.rows.set(control.value ?? []);
     control.setValidators(() => this.check(control.value ?? []));
+    control.updateValueAndValidity({ emitEvent: false });
     control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value !== this.written) this.rows.set(value ?? []);
     });
@@ -145,6 +146,7 @@ abstract class ItemsField<T> implements OnInit {
     MatSelect,
     MatOption,
     MatCheckbox,
+    TextLangDirective,
   ],
   template: `
     @for (q of rows(); track $index; let i = $index; let last = $last) {
@@ -157,7 +159,9 @@ abstract class ItemsField<T> implements OnInit {
         [class.invalid]="invalidRow() === i"
       >
         <div class="head">
-          <strong>{{ name }}</strong>
+          <strong
+            ><bdi>{{ name }}</bdi></strong
+          >
           <span>
             <button
               matIconButton
@@ -317,15 +321,14 @@ export class SessionQuestionsField extends ItemsField<SessionQuestion> {
 @Component({
   selector: 'app-session-attachments-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, TextLangDirective],
   template: `
     @if (rows().length) {
       <ul>
         @for (a of rows(); track $index; let i = $index) {
           @let name = 'catalog.values.fileKinds.' + a.fileKind | transloco;
           <li class="attachment">
-            {{ name }}
-            <button
+            <bdi>{{ name }}</bdi>&ngsp;<button
               matIconButton
               type="button"
               data-removes

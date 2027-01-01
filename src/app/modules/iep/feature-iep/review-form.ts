@@ -10,6 +10,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
+import { Sentence } from '@shared';
 import { Iep, NOTE_MAX } from '../data-access/models';
 import {
   IepReview,
@@ -36,6 +37,7 @@ type Decisions = Readonly<Record<string, ReviewDecision>>;
     MatRadioButton,
     MatRadioGroup,
     WrittenField,
+    Sentence,
   ],
   template: `
     @let id = review()?.id ?? 'new';
@@ -52,7 +54,7 @@ type Decisions = Readonly<Record<string, ReviewDecision>>;
         @for (goal of goals(); track goal.id) {
           @let labelId = 'decision-' + id + '-' + goal.id;
           <div class="goal">
-            <bdi [id]="labelId">{{ goal | iepGoal }}</bdi>
+            <app-sentence [id]="labelId" [names]="goal | iepGoal" />
             <mat-radio-group
               [aria-labelledby]="labelId"
               [value]="c.decisions.value[goal.id]"
@@ -100,7 +102,7 @@ type Decisions = Readonly<Record<string, ReviewDecision>>;
       gap: 0 16px;
       padding-block: 4px;
     }
-    .goal bdi {
+    .goal app-sentence {
       flex: 0 1 16rem;
       overflow-wrap: anywhere;
     }

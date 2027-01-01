@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { EffectiveSettingsService, PortalLinks } from '@core';
+import {
+  canBePressed,
+  expectFocusNotNowOn,
+  expectFocusOn,
+  expectFocusWaitsOn,
+} from '@shared/testing';
 import { Subject, of } from 'rxjs';
 import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 import { MyNotificationsPage } from './my-notifications';
@@ -23,15 +29,16 @@ const item: NotificationItem = {
 const at = '2026-12-21T07:00:00Z';
 
 describe('MyNotificationsPage', () => {
-  async function show(change: Partial<NotificationItem>) {
+  async function show(change: Partial<NotificationItem>, totalCount = 1) {
     const read = new Subject<void>();
     const markRead = vi.fn(() => read);
-    const mine = vi.fn(() =>
+    const mine = vi.fn<NotificationsApi['mine']>(() =>
       of({
         unreadCount: 1,
-        page: { items: [{ ...item, ...change }], page: 1, pageSize: 20, totalCount: 1 },
+        page: { items: [{ ...item, ...change }], page: 1, pageSize: 20, totalCount },
       }),
     );
+    const markAllRead = vi.fn(() => read);
     const open = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
       imports: [
@@ -42,7 +49,7 @@ describe('MyNotificationsPage', () => {
         }),
       ],
       providers: [
-        { provide: NotificationsApi, useValue: { mine, markRead } },
+        { provide: NotificationsApi, useValue: { mine, markRead, markAllRead } },
         { provide: PortalLinks, useValue: { open } },
         {
           provide: EffectiveSettingsService,
@@ -59,7 +66,7 @@ describe('MyNotificationsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    return { el, read, markRead, mine, open };
+    return { el, read, markRead, markAllRead, mine, open, settle: () => fixture.whenStable() };
   }
 
   async function openItem(change: Partial<NotificationItem>) {
@@ -112,9 +119,61 @@ describe('MyNotificationsPage', () => {
     expect(mine).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves the focus on "Mark all as read", which then has nothing to do', async () => {
+    const { el, read, markAllRead, mine, settle } = await show({});
+    const all = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('notifications.markAllRead'),
+    )!;
+    all.focus();
+    all.click();
+    await settle();
+    expectFocusWaitsOn('notifications.markAllRead');
+    all.click();
+    expect(markAllRead).toHaveBeenCalledTimes(1);
+    mine.mockReturnValue(
+      of({ unreadCount: 0, page: { items: [], page: 1, pageSize: 20, totalCount: 0 } }),
+    );
+    read.next();
+    read.complete();
+    await settle();
+    expectFocusNotNowOn('notifications.markAllRead', 'notifications.nothingUnread');
+  });
+
+  it('can mark all as read again when that failed', async () => {
+    const { el, read, settle } = await show({});
+    const all = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('notifications.markAllRead'),
+    )!;
+    all.focus();
+    all.click();
+    read.error({ status: 503 });
+    await settle();
+    expect(canBePressed(expectFocusOn('notifications.markAllRead'))).toBe(true);
+  });
+
   it.each([{ readAt: at }, { handledAt: at }])('has nothing to dismiss once %o', async (change) => {
     const { el } = await show(change);
     expect(el.querySelectorAll('li button')).toHaveLength(1);
+  });
+
+  it('leaves the focus on "Next" on the last page and on "Previous" on the first', async () => {
+    const { el, mine, settle } = await show({}, 30);
+    const press = async (name: string) => {
+      const button = [...el.querySelectorAll<HTMLElement>('.pager button')].find((b) =>
+        b.textContent!.includes(name),
+      )!;
+      button.focus();
+      button.click();
+      await settle();
+    };
+    await press('notifications.next');
+    expect(mine).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    expectFocusNotNowOn('notifications.next', 'notifications.lastPage');
+    await press('notifications.previous');
+    expect(mine).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+    expectFocusNotNowOn('notifications.previous', 'notifications.firstPage');
+    await press('notifications.previous');
+    expect(mine).toHaveBeenCalledTimes(3);
   });
 
   it('opens the link of one that was read before', async () => {

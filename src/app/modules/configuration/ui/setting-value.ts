@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { SettingValue, SettingValueType } from '../data-access/models';
 
 /** Translation key and parameters for a value shown as text (enum and language values are translated). */
@@ -31,11 +32,13 @@ export function valueKey(
 @Component({
   selector: 'app-setting-value',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, TextLangDirective],
   template: `
     @if (shown(); as v) {
       @if (v.raw !== undefined) {
-        <span class="raw" dir="ltr">{{ v.raw }}</span>
+        <span class="raw" dir="ltr"
+          ><bdi>{{ v.raw }}</bdi></span
+        >
       } @else {
         <span [class.muted]="isEmpty()">{{ v.key | transloco }}</span>
       }

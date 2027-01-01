@@ -12,6 +12,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
 import { AppDatePipe } from '../../pipes/app-date';
 import { localName } from '../../pipes/local-name';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 export interface FileOpening {
   openedBy: { fullName: string; fullNameEn: string | null };
@@ -47,6 +48,7 @@ export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey ?? 'common.files.openings.title' | transloco }}</h2>
@@ -64,7 +66,9 @@ export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32
           <ul>
             @for (o of list; track $index) {
               <li>
-                <span>{{ nameOf(o) }}</span>
+                <span
+                  ><bdi>{{ nameOf(o) }}</bdi></span
+                >
                 <bdi class="muted">{{ o.openedAt | appDate: 'datetime' }}</bdi>
               </li>
             }

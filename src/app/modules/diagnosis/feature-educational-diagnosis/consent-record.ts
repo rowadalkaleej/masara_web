@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FileAccess, StoredFile } from '@shared';
+import { AppDatePipe, FileAccess, StoredFile, TextLangDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Consent } from '../data-access/models';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -9,7 +9,7 @@ import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-consent-record',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, StoredFile],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, StoredFile, TextLangDirective],
   template: `
     <dl class="fields">
       <dt>{{ 'diagnosis.consent.date' | transloco }}</dt>
@@ -18,7 +18,7 @@ import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
       <dd><app-stored-file [file]="file()" /></dd>
       <dt>{{ 'diagnosis.consent.recordedBy' | transloco }}</dt>
       <dd>
-        {{ consent().recordedBy | dxName }} ·
+        <bdi>{{ consent().recordedBy | dxName }}</bdi> ·
         <bdi>{{ consent().recordedAt | appDate: 'datetime' }}</bdi>
       </dd>
       @if (replacedAt(); as at) {

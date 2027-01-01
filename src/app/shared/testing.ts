@@ -31,6 +31,17 @@ export function expectFocusWaitsOn(name: string): void {
   }
 }
 
+/**
+ * The button that has the focus has nothing to do now. It keeps the focus, as one that waits, and says why once: a screen
+ * reader reads the reason after the name. Test helper only.
+ */
+export function expectFocusNotNowOn(name: string, reason: string): void {
+  expectFocusWaitsOn(name);
+  const ids = document.activeElement!.getAttribute('aria-describedby')?.split(' ') ?? [];
+  const said = ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+  if (said !== reason) throw new Error(`"${name}" should say "${reason}", but says "${said}"`);
+}
+
 /** Neither `disabled` nor waiting: `disabled` alone says nothing of a button that waits. Test helper only. */
 export const canBePressed = (button: Element): boolean =>
   !button.matches(':disabled, [aria-disabled="true"]');

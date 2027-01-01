@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective, Sentence } from '@shared';
 import { StartRefusal } from '../data-access/start-refusal';
 import { isolated } from './iep-ui';
 
@@ -8,7 +9,7 @@ import { isolated } from './iep-ui';
 @Component({
   selector: 'app-start-refusal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, TextLangDirective, Sentence],
   template: `
     @let r = refusal();
     <div class="alert alert-danger" role="alert">
@@ -16,9 +17,9 @@ import { isolated } from './iep-ui';
         @if (student(); as name) {
           <strong
             ><bdi>{{ name }}</bdi></strong
-          ><br />
+          ><br />&ngsp;
         }
-        {{ r.key | transloco: { room: roomOf(r) } }}
+        <app-sentence [key]="r.key" [params]="{ room: roomOf(r) }" />
       </p>
       @if (r.runningSessionId; as id) {
         <a [routerLink]="['/iep/sessions', id]" [state]="from()">{{

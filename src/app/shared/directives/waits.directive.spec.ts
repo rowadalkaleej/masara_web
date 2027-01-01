@@ -43,9 +43,25 @@ import { WaitsDirective } from './waits.directive';
     >
       <span>Sami</span>
     </button>
+    <form (submit)="$event.preventDefault(); open('save')">
+      <input id="name" />
+      <button matButton id="save" type="submit" [appWaits]="reading()" [notNow]="reason()">
+        <span>Save</span>
+      </button>
+    </form>
+    <button
+      id="plain-save"
+      type="button"
+      [appWaits]="reading()"
+      [notNow]="reason()"
+      (click)="open('plain-save')"
+    >
+      <span>Save</span>
+    </button>
   `,
 })
 class Page {
+  readonly reason = signal<string | false>(false);
   readonly reading = signal(false);
   readonly refused = signal(false);
   readonly opened: string[] = [];
@@ -58,7 +74,7 @@ async function openPage(id: string, isPhone = false) {
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
-        langs: { en: { common: { loading: 'Loading…' } } },
+        langs: { en: { common: { loading: 'Loading…', nothingToSave: 'Nothing to save' } } },
         translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
       }),
     ],
@@ -77,6 +93,10 @@ async function openPage(id: string, isPhone = false) {
     },
     refuse: async (refused: boolean) => {
       fixture.componentInstance.refused.set(refused);
+      await fixture.whenStable();
+    },
+    hasNothingToDo: async (reason: string | false) => {
+      fixture.componentInstance.reason.set(reason);
       await fixture.whenStable();
     },
     description: () =>
@@ -145,6 +165,48 @@ describe.each(['own', 'plain-own'])('a button that has a `disabled` of its own: 
     expect(opened).toEqual([]);
 
     await read(false);
+    button.click();
+    expect(opened).toEqual([id]);
+  });
+});
+
+describe.each(['save', 'plain-save'])('a button that has nothing to do now: %s', (id) => {
+  const NOTHING = 'common.nothingToSave';
+
+  it('keeps the focus, does nothing and says why', async () => {
+    const { button, opened, hasNothingToDo, description } = await openPage(id);
+    button.focus();
+    await hasNothingToDo(NOTHING);
+    button.querySelector('span')!.click();
+    expect(opened).toEqual([]);
+    expect(document.activeElement).toBe(button);
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    // Once, and not in its name.
+    expect(button.getAttribute('aria-describedby')!.split(' ')).toHaveLength(1);
+    expect(description()).toBe('Nothing to save');
+    expect(button.textContent.trim()).toBe('Save');
+  });
+
+  it('shows why when it is pressed, for who cannot point at it', async () => {
+    const { button, hasNothingToDo } = await openPage(id);
+    const shown = () => document.querySelector('mat-tooltip-component')?.textContent.trim();
+    await hasNothingToDo(NOTHING);
+    expect(shown()).toBeUndefined();
+    button.click();
+    await vi.waitFor(() => expect(shown()).toBe('Nothing to save'));
+  });
+
+  it('says that it loads while it also waits, and works once there is something to do', async () => {
+    const { button, opened, read, hasNothingToDo, description } = await openPage(id);
+    await hasNothingToDo(NOTHING);
+    await read(true);
+    expect(description()).toBe('Loading…');
+    await read(false);
+    expect(description()).toBe('Nothing to save');
+    await hasNothingToDo(false);
+    expect(description()).toBeUndefined();
+    expect(button.getAttribute('aria-disabled')).toBeNull();
     button.click();
     expect(opened).toEqual([id]);
   });

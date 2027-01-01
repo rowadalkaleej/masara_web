@@ -12,6 +12,7 @@ import {
   PageHeader,
   localName,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -30,6 +31,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
     EmptyState,
     LoadFailed,
     LocalNamePipe,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -41,6 +43,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
       <app-load-failed (retry)="reload()" />
     } @else {
       <app-data-table
+        [name]="'education.withoutSpecialization.title' | transloco"
         dataKey="userId"
         [columns]="columns()"
         [items]="staff()"

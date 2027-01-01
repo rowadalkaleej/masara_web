@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import { loadReportRequest } from '@modules/conversations';
-import { AppDatePipe, LoadFailed, Loaded, Tag } from '@shared';
+import { AppDatePipe, LoadFailed, Loaded, Tag, Sentence } from '@shared';
 import { ReportsApi } from '../data-access/reports.api';
 import { IepIsolatedPipe, leadTo } from '../ui/iep-ui';
 import { IepReportTitlePipe } from '../ui/report-title';
@@ -35,6 +35,7 @@ import { IepReportTitlePipe } from '../ui/report-title';
     RouterLink,
     Tag,
     TranslocoPipe,
+    Sentence,
   ],
   providers: [provideTranslocoScope('iep')],
   template: `
@@ -61,9 +62,9 @@ import { IepReportTitlePipe } from '../ui/report-title';
         <ul>
           @for (r of list; track r.id) {
             <li>
-              <a [routerLink]="['/my-children', studentId(), 'reports', r.id]">{{
-                r | iepReportTitle
-              }}</a>
+              <a [routerLink]="['/my-children', studentId(), 'reports', r.id]"
+                ><app-sentence [text]="r | iepReportTitle"
+              /></a>
               @if (!r.isOpened) {
                 <app-tag tone="information">{{
                   (r.updatedOn ? 'iep.reports.updated' : 'iep.reports.new') | transloco

@@ -45,6 +45,8 @@ import {
   PageAbove,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -133,6 +135,8 @@ const SHOWN_PART = 0.5;
     TypingLine,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (conversation(); as c) {
@@ -152,7 +156,9 @@ const SHOWN_PART = 0.5;
       }
       @if (actionError(); as e) {
         @let why = e.key | addressed;
-        <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
+        <div class="alert alert-danger" role="alert">
+          <app-sentence [key]="why" [params]="e.params" />
+        </div>
       }
       @if (c.isHidden) {
         <p class="card hidden">
@@ -278,7 +284,9 @@ const SHOWN_PART = 0.5;
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {
             @let why = e.key | addressed;
-            <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
+            <div class="alert alert-danger" role="alert">
+              <app-sentence [key]="why" [params]="e.params" />
+            </div>
           }
           @if (c.status === 'Closed' && reader() === 'guardian') {
             <p class="reopens muted">

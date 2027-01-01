@@ -13,6 +13,8 @@ import {
   LoadFailed,
   LocalNamePipe,
   Tag,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { listAll } from '@shared/definitions-ui';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
@@ -49,6 +51,8 @@ type End = 'startMonths' | 'endMonths';
     MatButton,
     MatFormField,
     MatInput,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-entry-frame [page]="this" [subtitle]="savedAges()">
@@ -110,16 +114,19 @@ type End = 'startMonths' | 'endMonths';
                   @if (move(); as m) {
                     @if (m.error) {
                       <p class="refused" tabindex="-1">
-                        {{ m.error | transloco: (m.other ? { overlaps: m.other } : {}) }}
+                        <app-sentence
+                          [key]="m.error"
+                          [params]="m.other ? { overlaps: m.other } : {}"
+                        />
                       </p>
                     } @else {
                       <p>
                         {{ 'catalog.ageRanges.newAges' | transloco: { ages: spanText(ages) } }}
                         @if (m.next; as next) {
-                          {{
-                            'catalog.ageRanges.nextFollows'
-                              | transloco: { name: (next | localName), age: age(ages.end) }
-                          }}
+                          &ngsp;<app-sentence
+                            key="catalog.ageRanges.nextFollows"
+                            [params]="{ name: (next | localName), age: age(ages.end) }"
+                          />
                         }
                       </p>
                     }
@@ -178,8 +185,8 @@ type End = 'startMonths' | 'endMonths';
                   @for (e of k.entries; track e.id) {
                     <li>
                       <a [routerLink]="[k.route, e.id]"
-                        ><span class="mono" dir="ltr">{{ e.code }}</span>
-                        <bdi>{{ e | localName }}</bdi></a
+                        ><span class="mono" dir="ltr">{{ e.code }}</span
+                        >&ngsp;<bdi>{{ e | localName }}</bdi></a
                       >
                       @if (!e.isEffectivelyActive) {
                         <app-tag>{{ 'status.inactive' | transloco }}</app-tag>

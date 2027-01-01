@@ -13,6 +13,7 @@ import {
   applyDefinitionErrors,
   focusAfterRemoval,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { concat, concatMap, last, of, switchMap, toArray } from 'rxjs';
 import { PreviousSchoolInput, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
@@ -60,6 +61,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -91,7 +93,9 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <ul class="plain">
           @for (g of guardians(); track $index) {
             <li class="row">
-              <strong>{{ g.displayName }}</strong>
+              <strong
+                ><bdi>{{ g.displayName }}</bdi></strong
+              >
               <app-tag tone="neutral">{{
                 'students.relations.' + g.link.relation | transloco
               }}</app-tag>
@@ -162,7 +166,9 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <ul class="plain">
           @for (s of schools(); track $index) {
             <li class="row">
-              <strong>{{ s.schoolName }}</strong>
+              <strong
+                ><bdi>{{ s.schoolName }}</bdi></strong
+              >
               <span class="muted">{{ s.year ?? '—' }} · {{ s.average ?? '—' }}</span>
               <button
                 matIconButton
@@ -216,7 +222,9 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
       <mat-step [label]="'students.register.steps.review' | transloco">
         <dl class="fields">
           <dt>{{ 'students.fields.name' | transloco }}</dt>
-          <dd>{{ previewName() }}</dd>
+          <dd>
+            <bdi>{{ previewName() }}</bdi>
+          </dd>
           <dt>{{ 'students.fields.studentNumber' | transloco }}</dt>
           <dd class="mono">
             <bdi dir="ltr">{{ prefix }}{{ student.controls.idNumber.value }}</bdi>

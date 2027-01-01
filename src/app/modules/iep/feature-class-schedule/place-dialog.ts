@@ -11,7 +11,15 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { ScheduleService } from '../data-access/class-schedule-models';
 import { coloursOf } from '../data-access/class-schedule-view';
 import { ClassScheduleApi } from '../data-access/class-schedule.api';
@@ -48,6 +56,8 @@ import { FreeCell } from './week-register';
     NgTemplateOutlet,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -59,7 +69,7 @@ import { FreeCell } from './week-register';
       <p>{{ data.day | iepDay: 'dayAndMonth' }}</p>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">
-          {{ e.key | transloco: (e | iepRefusalParams) }}
+          <app-sentence [key]="e.key" [params]="e | iepRefusalParams" />
         </div>
       }
       @if (choices.failed()) {
@@ -113,8 +123,12 @@ import { FreeCell } from './week-register';
               [appWaits]="saving()"
               (click)="place(o.service)"
             >
-              <strong>{{ o.service.service | localName }}</strong>
-              <span>{{ o.service.substitute ?? o.service.teacher | iepPerson }}</span>
+              <strong
+                ><bdi>{{ o.service.service | localName }}</bdi></strong
+              >
+              <span
+                ><bdi>{{ o.service.substitute ?? o.service.teacher | iepPerson }}</bdi></span
+              >
               @if (o.why) {
                 <span>{{ o.why | transloco }}</span>
               }

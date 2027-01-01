@@ -30,6 +30,7 @@ import {
   PageHeader,
   Skeleton,
   focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingLevel, SettingRow, SettingsTarget } from '../data-access/models';
@@ -64,6 +65,7 @@ import { CONFIGURATION_ABOVE } from '../ui/pages-above';
     MatSelect,
     MatOption,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -100,7 +102,7 @@ import { CONFIGURATION_ABOVE } from '../ui/pages-above';
             >
               @for (b of branches(); track b.id) {
                 <mat-option [value]="b.id"
-                  ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+                  ><span dir="ltr">{{ b.code }}</span> · <bdi>{{ b | localName }}</bdi></mat-option
                 >
               }
             </mat-select>

@@ -19,7 +19,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField, WaitsDirective, staysOpenWhile } from '@shared';
+import { ErrorKey, FormField, WaitsDirective, staysOpenWhile, Sentence } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover } from '../ui/focus';
@@ -57,6 +57,7 @@ function emptyOrFromOne(control: AbstractControl<string>): ValidationErrors | nu
     MatInput,
     MatButton,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.responseTime.title' | transloco }}</h2>
@@ -64,7 +65,9 @@ function emptyOrFromOne(control: AbstractControl<string>): ValidationErrors | nu
       <mat-dialog-content>
         <p class="about muted">{{ 'conversations.responseTime.wholeSchool' | transloco }}</p>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e.key" [params]="e.params" />
+          </div>
         }
         @if (state() === 'loaded') {
           <app-form-field

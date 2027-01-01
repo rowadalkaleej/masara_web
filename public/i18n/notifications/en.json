@@ -4,6 +4,7 @@
   "unreadOnly": "Unread only",
   "handled": "Handled",
   "markAllRead": "Mark all as read",
+  "nothingUnread": "No unread notifications",
   "markRead": "Mark as read",
   "empty": "No notifications.",
   "all": "All",
@@ -11,6 +12,8 @@
   "pages": "Pages",
   "previous": "Previous",
   "next": "Next",
+  "firstPage": "This is the first page",
+  "lastPage": "This is the last page",
   "pageOf": "Page {{page}} of {{pages}}",
   "draftNotice": "No SMS, WhatsApp or email provider is subscribed yet: those messages are written to the server log only.",
   "channels": {

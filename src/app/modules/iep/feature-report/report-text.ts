@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag, WaitsDirective } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, Tag, WaitsDirective, TextLangDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport, ReportDecision } from '../data-access/report-models';
 import { ReportStore, TypedText } from '../data-access/report.store';
@@ -35,6 +35,7 @@ import { IepPersonPipe } from '../ui/iep-ui';
     TranslocoPipe,
     WrittenField,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let title = 'iep.report.' + kind() + '.title' | transloco;
@@ -87,7 +88,7 @@ import { IepPersonPipe } from '../ui/iep-ui';
       </p>
       @if (by(); as b) {
         <p class="muted">
-          {{ b.by | iepPerson }} · <bdi>{{ b.at | appDate: 'datetime' }}</bdi>
+          <bdi>{{ b.by | iepPerson }}</bdi> · <bdi>{{ b.at | appDate: 'datetime' }}</bdi>
         </p>
       }
       @if (canEdit()) {

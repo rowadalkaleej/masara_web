@@ -18,6 +18,8 @@ import {
   WaitsDirective,
   localName,
   translationChanges,
+  TextLangDirective,
+  named,
 } from '@shared';
 import { map } from 'rxjs';
 import { GroupOption, YearOption, YearResults } from '../data-access/models';
@@ -58,6 +60,7 @@ interface Row {
     DataTable,
     EmptyState,
     LoadFailed,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -101,6 +104,7 @@ interface Row {
       <app-load-failed (retry)="rows.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.approval.title' | transloco"
         [columns]="columns()"
         [items]="rows.value() ?? []"
         [loading]="rows.loading()"
@@ -111,9 +115,11 @@ interface Row {
           @switch (column.field) {
             @case ('name') {
               @if (r.canOpenFile) {
-                <a [routerLink]="['/students', r.id]">{{ r | studentName }}</a>
+                <a [routerLink]="['/students', r.id]"
+                  ><bdi>{{ r | studentName }}</bdi></a
+                >
               } @else {
-                {{ r | studentName }}
+                <bdi>{{ r | studentName }}</bdi>
               }
             }
             @case ('average') {
@@ -121,7 +127,7 @@ interface Row {
             }
             @case ('generalGrade') {
               @if (r.year.result?.generalGrade ?? r.year.calculated.generalGrade; as g) {
-                {{ g | localName }}
+                <bdi>{{ g | localName }}</bdi>
               } @else {
                 —
               }
@@ -192,7 +198,7 @@ export class ResultsApproval {
     return ({ nameAr, nameEn, status }: YearOption) => {
       const name = localName(code, nameAr, nameEn);
       return status === 'Archived'
-        ? this.transloco.translate<string>('students.approval.archivedYear', { name })
+        ? this.transloco.translate<string>('students.approval.archivedYear', { name: named(name) })
         : name;
     };
   });
@@ -220,7 +226,10 @@ export class ResultsApproval {
       const name = localName(code, nameAr, nameEn);
       const n = counts.get(id);
       return n
-        ? this.transloco.translate<string>('students.approval.groupWaiting', { name, n })
+        ? this.transloco.translate<string>('students.approval.groupWaiting', {
+            name: named(name),
+            n,
+          })
         : name;
     };
   });

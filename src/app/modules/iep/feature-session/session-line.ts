@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { Sentence } from '@shared';
 import { IepSession } from '../data-access/session-models';
 import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 
@@ -7,14 +7,14 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-objectives-of',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, IepPersonPipe, TranslocoPipe],
+  imports: [IepIsolatedPipe, IepPersonPipe, Sentence],
   template: `
     @let s = session();
     @if (s.substitute && s.isMine) {
-      {{
-        'iep.record.substitute.objectivesOf'
-          | transloco: { name: (s.provider | iepPerson | iepIsolated) }
-      }}
+      <app-sentence
+        key="iep.record.substitute.objectivesOf"
+        [params]="{ name: (s.provider | iepPerson | iepIsolated) }"
+      />
     }
   `,
 })

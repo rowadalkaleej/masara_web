@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { translationChanges } from '@shared';
+import { translationChanges, TextLangDirective, Sentence } from '@shared';
 import { GuardianObjectiveStatus, GuardianProvider } from '../data-access/guardian-models';
 import {
   OpenReportAbout,
@@ -39,13 +39,15 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
     SkillSteps,
     SupervisorSays,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let c = content();
     @if (about().iepReopenedOn; as on) {
       <app-reopened-note [on]="on" [newOneComes]="about().newFinalReportComes" />
     }
-    <h2 class="headline">{{ headline() }}</h2>
+    <h2 class="headline"><app-sentence [text]="headline()" /></h2>
     <app-report-period class="period" [content]="c" [about]="about()" />
     @if (c.message; as message) {
       <app-supervisor-says class="message" [text]="message" [supervisor]="supervisor()" />
@@ -117,7 +119,7 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
           <ul class="sessions">
             @for (line of sessions(); track $index) {
               <li>
-                {{ line.text }}
+                <app-sentence [text]="line.text" />&ngsp;
                 @if (line.reasons.length) {
                   <ul class="reasons">
                     @for (reason of line.reasons; track $index) {

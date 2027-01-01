@@ -29,6 +29,7 @@ import {
   LocalNamePipe,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
 } from '@shared';
 import { IepSession, NotHeldReason } from '../data-access/session-models';
 import { StartRefusal, blockedOf } from '../data-access/start-refusal';
@@ -72,6 +73,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
     StartRefusalAlert,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
   ],
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => TodaySheet) }],
   template: `
@@ -90,7 +92,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
         @if (!isGroup()) {
           <dt>{{ 'iep.today.service' | transloco }}</dt>
           <dd>
-            {{ s.service | localName }} · {{ s | iepSessionName }}
+            <bdi>{{ s.service | localName }}</bdi> · {{ s | iepSessionName }}
             <app-in-place-of [session]="s" />
           </dd>
           <dt>{{ 'iep.record.plannedMinutes' | transloco }}</dt>
@@ -115,8 +117,8 @@ export type TodaySheetResult = 'started' | 'notHeld';
                 ><bdi>{{ one.student | iepStudentName }}</bdi></strong
               >
               <span
-                >{{ one.session.service | localName }} · {{ one.session | iepSessionName }} ·
-                {{ one.session.minutes | iepMinutes }}</span
+                ><bdi>{{ one.session.service | localName }}</bdi> ·
+                {{ one.session | iepSessionName }} · {{ one.session.minutes | iepMinutes }}</span
               >
               <app-in-place-of [session]="one.session" />
               <ng-container

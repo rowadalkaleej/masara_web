@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { AppDatePipe, Tag } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective } from '@shared';
 import { GuardianPresence } from '../data-access/models';
 
 /** For the Supervisors: which guardians are online now, when the others last were, and who never was. */
 @Component({
   selector: 'app-presence-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, Tag],
+  imports: [TranslocoPipe, AppDatePipe, Tag, TextLangDirective],
   template: `
     @for (p of shown(); track p.userId) {
       <p>

@@ -28,6 +28,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   closesByButtonOnly,
+  TextLangDirective,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -58,6 +59,7 @@ const ACADEMIC = 'ACD';
     MatDialogContent,
     MatDialogTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -73,7 +75,9 @@ const ACADEMIC = 'ACD';
           <h3>{{ 'iep.objectives.covers' | transloco }}</h3>
           <ul>
             @for (p of points; track p.id) {
-              <li>{{ p | localName }}</li>
+              <li>
+                <bdi>{{ p | localName }}</bdi>
+              </li>
             }
           </ul>
         } @else {

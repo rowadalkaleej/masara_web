@@ -90,7 +90,10 @@ test('moving the end of an age range moves the start of the next one', async ({
 
   await button(page, 'Edit').click();
   await end.fill(`${END}`);
-  const overlap = page.getByRole('status').getByText(`overlap the range "${second.name}".`);
+  // The message itself, which takes the focus, and not the sentence in it.
+  const overlap = page
+    .getByRole('status')
+    .locator('p', { hasText: `overlap the range "${second.name}".` });
   await expect(overlap).toBeVisible();
   // The API has the last word, and the reason gets the focus.
   await button(page, 'Save').click();

@@ -22,6 +22,8 @@ import {
   Skeleton,
   TitleActions,
   WaitsDirective,
+  focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -71,6 +73,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     Skeleton,
     TitleActions,
     WaitsDirective,
+    TextLangDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -102,7 +105,10 @@ import { WeakPointLineCard } from './weak-point-line-card';
         <dl class="fields">
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
-            <a [routerLink]="['/diagnosis/students', d.student.id]">{{ d.student | dxName }}</a> ·
+            <a [routerLink]="['/diagnosis/students', d.student.id]"
+              ><bdi>{{ d.student | dxName }}</bdi></a
+            >
+            ·
             <bdi dir="ltr">{{ d.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.educational.purpose' | transloco }}</dt>
@@ -112,7 +118,9 @@ import { WeakPointLineCard } from './weak-point-line-card';
             <app-educational-state [state]="d.state" />
           </dd>
           <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
-          <dd>{{ d.startedBy | dxName }}</dd>
+          <dd>
+            <bdi>{{ d.startedBy | dxName }}</bdi>
+          </dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
           <dd>
             <bdi>{{ d.startedAt | appDate: 'datetime' }}</bdi>
@@ -125,7 +133,9 @@ import { WeakPointLineCard } from './weak-point-line-card';
           }
           @if (d.cancelledAt) {
             <dt>{{ 'diagnosis.educational.cancel.by' | transloco }}</dt>
-            <dd>{{ d.cancelledBy | dxName }}</dd>
+            <dd>
+              <bdi>{{ d.cancelledBy | dxName }}</bdi>
+            </dd>
             <dt>{{ 'diagnosis.educational.cancel.at' | transloco }}</dt>
             <dd>
               <bdi>{{ d.cancelledAt | appDate: 'datetime' }}</bdi>
@@ -199,7 +209,14 @@ import { WeakPointLineCard } from './weak-point-line-card';
       />
 
       <section class="card block">
-        <h2 class="card-title">{{ 'diagnosis.guardian.title' | transloco }}</h2>
+        <h2
+          class="card-title"
+          tabindex="-1"
+          data-after-removal="title"
+          data-removal-list="guardian"
+        >
+          {{ 'diagnosis.guardian.title' | transloco }}
+        </h2>
         @if (guardianError(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
@@ -208,18 +225,31 @@ import { WeakPointLineCard } from './weak-point-line-card';
         </p>
         @if (d.tellGuardian !== null) {
           <p class="muted chosen">
-            {{ 'diagnosis.guardian.chosenBy' | transloco }} {{ d.tellGuardianBy | dxName }} ·
+            {{ 'diagnosis.guardian.chosenBy' | transloco }}
+            <bdi>{{ d.tellGuardianBy | dxName }}</bdi> ·
             <bdi>{{ d.tellGuardianAt | appDate: 'datetime' }}</bdi>
           </p>
         }
         @if (d.canEdit && d.tellGuardian !== true) {
           <div class="form-actions">
             @if (d.tellGuardian === null) {
-              <button matButton="outlined" type="button" [appWaits]="busy()" (click)="tell(false)">
+              <button
+                matButton="outlined"
+                type="button"
+                data-removes="guardian"
+                [appWaits]="busy()"
+                (click)="tell(false)"
+              >
                 {{ 'diagnosis.guardian.no' | transloco }}
               </button>
             }
-            <button matButton="filled" type="button" [appWaits]="busy()" (click)="tell(true)">
+            <button
+              matButton="filled"
+              type="button"
+              data-removes="guardian"
+              [appWaits]="busy()"
+              (click)="tell(true)"
+            >
               {{ 'diagnosis.guardian.yes' | transloco }}
             </button>
           </div>
@@ -280,6 +310,8 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
   private readonly consent = viewChild(ConsentCard);
 
   constructor() {
+    // Here for the card of what is newly linked too, which goes as a whole once nothing is left in it.
+    focusAfterRemoval(this.diagnosis);
     toObservable(this.id)
       .pipe(
         switchMap((id) => {

@@ -24,6 +24,8 @@ import {
   GuardianNamePipe,
   guardianNames,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -61,6 +63,8 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     MatButton,
     Attachment,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let m = message();
@@ -173,13 +177,19 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     }
     @if (error(); as e) {
       @let why = e.key | addressed;
-      <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="why" [params]="e.params" />
+      </div>
     }
     @if (showReaders()) {
       @for (r of m.readBy; track r.userId) {
         <p class="read muted">
-          {{ 'conversations.message.readBy' | transloco: { name: nameOf(r) } }}
-          <time dir="ltr" [attr.datetime]="r.readAt">{{ r.readAt | appDate: 'datetime' }}</time>
+          <app-sentence
+            key="conversations.message.readBy"
+            [params]="{ name: nameOf(r) }"
+          />&ngsp;<time dir="ltr" [attr.datetime]="r.readAt">{{
+            r.readAt | appDate: 'datetime'
+          }}</time>
         </p>
       }
     }

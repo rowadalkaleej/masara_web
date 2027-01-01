@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, TextLangDirective } from '@shared';
 import { MedicalDiagnosisItem } from '../data-access/models';
 import { DX_STYLES } from './diagnosis-ui';
 
@@ -27,15 +27,19 @@ type Details = Pick<
 @Component({
   selector: 'app-medical-diagnosis-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe],
+  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe, TextLangDirective],
   template: `
     @let r = record();
     <dl class="fields">
       <dt>{{ 'diagnosis.medical.fields.category' | transloco }}</dt>
-      <dd>{{ r.category | localName }}</dd>
+      <dd>
+        <bdi>{{ r.category | localName }}</bdi>
+      </dd>
       @if (r.subtype) {
         <dt>{{ 'diagnosis.medical.fields.subtype' | transloco }}</dt>
-        <dd>{{ r.subtype | localName }}</dd>
+        <dd>
+          <bdi>{{ r.subtype | localName }}</bdi>
+        </dd>
       }
       @if (r.severity) {
         <dt>{{ 'diagnosis.medical.fields.severity' | transloco }}</dt>

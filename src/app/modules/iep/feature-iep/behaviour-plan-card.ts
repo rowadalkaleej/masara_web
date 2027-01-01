@@ -13,7 +13,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, TextLangDirective, Sentence } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -52,6 +52,7 @@ const TEXTS = ['behaviour', 'replacementBehaviour', 'whatToDo'] as const;
     MatSelect,
     MemberSelect,
     WrittenField,
+    TextLangDirective,
   ],
   template: `
     @let id = entry()?.id ?? 'new';
@@ -137,7 +138,9 @@ const TEXTS = ['behaviour', 'replacementBehaviour', 'whatToDo'] as const;
           >
             <mat-option [value]="null">{{ 'iep.behaviour.noObjective' | transloco }}</mat-option>
             @for (o of objectives(); track o.id) {
-              <mat-option [value]="o.id">{{ o.performance | iepText }}</mat-option>
+              <mat-option [value]="o.id"
+                ><bdi>{{ o.performance | iepText }}</bdi></mat-option
+              >
             }
           </mat-select>
         </mat-form-field>
@@ -251,6 +254,8 @@ export class BehaviourForm extends SectionForm {
     NamedObjectiveView,
     SectionCard,
     SectionEntry,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let i = iep();
@@ -285,15 +290,19 @@ export class BehaviourForm extends SectionForm {
               <bdi>{{ b.replacementBehaviour }}</bdi>
             </dd>
             <dt>{{ 'iep.behaviour.strategies' | transloco }}</dt>
-            <dd>{{ b.strategies | iepNames }}</dd>
+            <dd>
+              <app-sentence [names]="b.strategies | iepNames" />
+            </dd>
             <dt>{{ 'iep.behaviour.whatToDo' | transloco }}</dt>
             <dd class="text">
               <bdi>{{ b.whatToDo }}</bdi>
             </dd>
             <dt>{{ 'iep.behaviour.responsible' | transloco }}</dt>
             <dd>
-              {{ b.responsible | iepPerson }}
-              <app-access-mark [person]="b.responsible" [members]="i.careTeam" />
+              <bdi>{{ b.responsible | iepPerson }}</bdi>&ngsp;<app-access-mark
+                [person]="b.responsible"
+                [members]="i.careTeam"
+              />
             </dd>
             @if (b.objective; as objective) {
               <dt>{{ 'iep.behaviour.objective' | transloco }}</dt>

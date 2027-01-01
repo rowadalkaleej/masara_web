@@ -5,7 +5,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
-import { FormField, PageHeader, WaitsDirective } from '@shared';
+import { EditedRecord, FormField, LoadFailed, PageHeader, Skeleton, WaitsDirective } from '@shared';
 import { MyContact } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -34,6 +34,8 @@ import {
     MatInput,
     MatButton,
     WaitsDirective,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -41,111 +43,136 @@ import {
       [subtitle]="'students.myContact.subtitle' | transloco"
     />
 
-    <section class="card" aria-labelledby="phone-title">
-      <h2 id="phone-title" class="card-title">{{ 'students.myContact.phoneTitle' | transloco }}</h2>
-      <p class="muted">
-        {{ 'students.myContact.currentPhone' | transloco }}:
-        <span dir="ltr" class="mono">{{ contact()?.phone ?? '—' }}</span>
-      </p>
-      @if (phoneError(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    @switch (record.state()) {
+      @case ('loading') {
+        <app-skeleton kind="form" />
       }
-      <form class="row" [formGroup]="phoneForm" (ngSubmit)="phoneStep()" novalidate>
-        <app-form-field
-          [label]="'students.myContact.newPhone' | transloco"
-          for="new-phone"
-          [required]="true"
-          [control]="phoneForm.controls.phone"
-        >
-          <mat-form-field>
-            <input matInput id="new-phone" formControlName="phone" dir="ltr" autocomplete="tel" />
-          </mat-form-field>
-        </app-form-field>
-        @if (codeSent()) {
-          <app-form-field
-            [label]="'students.myContact.code' | transloco"
-            for="phone-code"
-            [required]="true"
-            [hint]="'students.myContact.codeHint' | transloco"
-            [control]="phoneForm.controls.code"
-          >
-            <mat-form-field>
-              <input
-                matInput
-                id="phone-code"
-                formControlName="code"
-                dir="ltr"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-              />
-            </mat-form-field>
-          </app-form-field>
-        }
-        <button matButton="tonal" type="submit" [appWaits]="busy()">
-          {{
-            (codeSent() ? 'students.myContact.changePhone' : 'students.myContact.sendCode')
-              | transloco
-          }}
-        </button>
-      </form>
-    </section>
+      @case ('failed') {
+        <app-load-failed data-removes (retry)="record.load()" />
+      }
+      @default {
+        <section class="card" aria-labelledby="phone-title">
+          <h2 id="phone-title" class="card-title">
+            {{ 'students.myContact.phoneTitle' | transloco }}
+          </h2>
+          <p class="muted">
+            {{ 'students.myContact.currentPhone' | transloco }}:
+            <span dir="ltr" class="mono">{{ contact()?.phone ?? '—' }}</span>
+          </p>
+          @if (phoneError(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          }
+          <form class="row" [formGroup]="phoneForm" (ngSubmit)="phoneStep()" novalidate>
+            <app-form-field
+              [label]="'students.myContact.newPhone' | transloco"
+              for="new-phone"
+              [required]="true"
+              [control]="phoneForm.controls.phone"
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="new-phone"
+                  formControlName="phone"
+                  dir="ltr"
+                  autocomplete="tel"
+                />
+              </mat-form-field>
+            </app-form-field>
+            @if (codeSent()) {
+              <app-form-field
+                [label]="'students.myContact.code' | transloco"
+                for="phone-code"
+                [required]="true"
+                [hint]="'students.myContact.codeHint' | transloco"
+                [control]="phoneForm.controls.code"
+              >
+                <mat-form-field>
+                  <input
+                    matInput
+                    id="phone-code"
+                    formControlName="code"
+                    dir="ltr"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                  />
+                </mat-form-field>
+              </app-form-field>
+            }
+            <button matButton="tonal" type="submit" [appWaits]="busy()">
+              {{
+                (codeSent() ? 'students.myContact.changePhone' : 'students.myContact.sendCode')
+                  | transloco
+              }}
+            </button>
+          </form>
+        </section>
 
-    <form
-      class="card"
-      [formGroup]="form"
-      (ngSubmit)="save()"
-      novalidate
-      aria-labelledby="contact-title"
-    >
-      <h2 id="contact-title" class="card-title">
-        {{ 'students.myContact.contactTitle' | transloco }}
-      </h2>
-      @if (error(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
-      }
-      <div class="form-grid">
-        <app-form-field
-          [label]="'students.guardians.email' | transloco"
-          for="my-email"
-          [required]="true"
-          [hint]="
-            contact()?.emailConfirmed === false
-              ? ('students.myContact.emailUnconfirmed' | transloco)
-              : ''
-          "
-          [control]="form.controls.email"
+        <form
+          class="card"
+          data-removes
+          [formGroup]="form"
+          (ngSubmit)="save()"
+          novalidate
+          aria-labelledby="contact-title"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="my-email"
-              type="email"
-              formControlName="email"
-              dir="ltr"
-              autocomplete="email"
-            />
-          </mat-form-field>
-        </app-form-field>
-        @for (f of phones; track f) {
-          <app-form-field
-            [label]="'students.guardians.' + f | transloco"
-            [for]="'my-' + f"
-            [control]="form.controls[f]"
-          >
-            <mat-form-field>
-              <input matInput [id]="'my-' + f" [formControlName]="f" dir="ltr" autocomplete="off" />
-            </mat-form-field>
-          </app-form-field>
-        }
-      </div>
-      <h3>{{ 'students.address.title' | transloco }}</h3>
-      <app-address-fields [group]="form.controls.address" prefix="my-address" />
-      <div class="actions">
-        <button matButton="filled" type="submit" [disabled]="!contact()" [appWaits]="busy()">
-          {{ 'common.save' | transloco }}
-        </button>
-      </div>
-    </form>
+          <h2 id="contact-title" class="card-title">
+            {{ 'students.myContact.contactTitle' | transloco }}
+          </h2>
+          @if (error(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          }
+          <div class="form-grid">
+            <app-form-field
+              [label]="'students.guardians.email' | transloco"
+              for="my-email"
+              [required]="true"
+              [hint]="
+                contact()?.emailConfirmed === false
+                  ? ('students.myContact.emailUnconfirmed' | transloco)
+                  : ''
+              "
+              [control]="form.controls.email"
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="my-email"
+                  type="email"
+                  formControlName="email"
+                  dir="ltr"
+                  autocomplete="email"
+                />
+              </mat-form-field>
+            </app-form-field>
+            @for (f of phones; track f) {
+              <app-form-field
+                [label]="'students.guardians.' + f | transloco"
+                [for]="'my-' + f"
+                [control]="form.controls[f]"
+              >
+                <mat-form-field>
+                  <input
+                    matInput
+                    [id]="'my-' + f"
+                    [formControlName]="f"
+                    dir="ltr"
+                    autocomplete="off"
+                  />
+                </mat-form-field>
+              </app-form-field>
+            }
+          </div>
+          <h3>{{ 'students.address.title' | transloco }}</h3>
+          <app-address-fields [group]="form.controls.address" prefix="my-address" />
+          <div class="actions">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
+              {{ 'common.save' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    }
   `,
   styles: `
     h3 {
@@ -198,11 +225,13 @@ export class MyContactPage {
     code: new FormControl('', { nonNullable: true }),
   });
 
+  protected readonly record = new EditedRecord(
+    () => this.api.myContact(),
+    (c) => this.show(c),
+  );
+
   constructor() {
-    this.api.myContact().subscribe({
-      next: (c) => this.show(c),
-      error: (e: ApiError) => this.error.set(studentsErrorKey(e)),
-    });
+    this.record.load();
   }
 
   protected save(): void {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, TextLangDirective } from '@shared';
 import { IepStudent } from '../data-access/models';
 import { OverviewReason } from '../data-access/overview-models';
 import { IepCountPipe } from '../ui/count-text';
@@ -22,6 +22,7 @@ import { reasonLink } from './reason-link';
     RouterLink,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let r = reason();

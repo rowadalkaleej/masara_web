@@ -10,7 +10,13 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  LoadFailed,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { ChecklistOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -29,6 +35,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     MatDialogClose,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.checklists.add' | transloco }}</h2>
@@ -43,7 +50,9 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
             @for (o of list; track o.checklistId) {
               <li>
                 <div class="about">
-                  <strong>{{ o | localName }}</strong>
+                  <strong
+                    ><bdi>{{ o | localName }}</bdi></strong
+                  >
                   <div class="muted">
                     {{
                       'diagnosis.sections.checklists.version' | transloco: { n: o.versionNumber }

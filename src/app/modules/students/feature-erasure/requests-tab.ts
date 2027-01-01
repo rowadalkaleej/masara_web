@@ -17,6 +17,7 @@ import {
   LocalPhonePipe,
   Tag,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
@@ -64,6 +65,7 @@ function queryOf(params: ParamMap) {
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <div class="toolbar">
@@ -89,6 +91,7 @@ function queryOf(params: ParamMap) {
       <app-load-failed (retry)="requests.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.erasure.tabs.requests' | transloco"
         [columns]="columns()"
         [items]="requests.value()?.items ?? []"
         [totalCount]="requests.value()?.totalCount ?? 0"

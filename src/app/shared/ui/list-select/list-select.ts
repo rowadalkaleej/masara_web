@@ -20,6 +20,8 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadedView } from '../../data/loaded';
 import { localName } from '../../pipes/local-name';
+import { TextLangDirective } from '../../directives/text-lang.directive';
+import { Sentence } from '../sentence/sentence';
 
 /**
  * Chooses one entry of a list that is read from the API; the value is the entry's id. A `mat-select` without options
@@ -31,7 +33,17 @@ import { localName } from '../../pipes/local-name';
 @Component({
   selector: 'app-list-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormField, MatSuffix, MatSelect, MatOption, MatIcon, MatIconButton, TranslocoPipe],
+  imports: [
+    MatFormField,
+    MatSuffix,
+    MatSelect,
+    MatOption,
+    MatIcon,
+    MatIconButton,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let notice = noticeKey() ? (noticeKey() | transloco) : '';
     <mat-form-field subscriptSizing="dynamic">
@@ -56,9 +68,9 @@ import { localName } from '../../pipes/local-name';
              By index, so that the first entry takes over the option of the notice: when the active option of an open list
              goes away, the arrow keys skip the first entry. -->
         @for (item of options(); track $index) {
-          <mat-option [value]="item ? idOf()(item) : undefined" [disabled]="!item">{{
-            item ? textOf()(item) : notice
-          }}</mat-option>
+          <mat-option [value]="item ? idOf()(item) : undefined" [disabled]="!item"
+            ><app-sentence [names]="item ? textOf()(item) : notice"
+          /></mat-option>
         }
       </mat-select>
       @if (failed()) {
@@ -101,6 +113,7 @@ export class ListSelect<T> implements ControlValueAccessor, DoCheck {
   /** What to say when the list has no entries. */
   readonly emptyKey = input('common.nothingToChoose');
   readonly idOf = input<(item: T) => string>((item) => (item as { id: string }).id);
+  /** What an entry is called. Words beside its name, or a second name, stay apart from it with `named`. */
   readonly textOf = input<(item: T) => string>((item) => {
     const { nameAr, nameEn } = item as { nameAr: string; nameEn: string };
     return localName(this.language.code(), nameAr, nameEn);

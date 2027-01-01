@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, Tag } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective, Sentence } from '@shared';
 import { IepSessionRecord } from '../data-access/session-models';
 import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 import { ResultText } from '../ui/result-text';
@@ -24,6 +24,8 @@ import { QuestionList } from './session-questions';
     ResultText,
     Tag,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let s = session();
@@ -83,14 +85,13 @@ import { QuestionList } from './session-questions';
         @for (act of acts(); track act.key) {
           <dt>{{ 'iep.record.' + act.key | transloco }}</dt>
           <dd>
-            {{
-              'iep.record.byAt'
-                | transloco
-                  : {
-                      name: (act.by | iepPerson | iepIsolated),
-                      at: (act.at | appDate: 'datetime' | iepIsolated),
-                    }
-            }}
+            <app-sentence
+              key="iep.record.byAt"
+              [params]="{
+                name: (act.by | iepPerson | iepIsolated),
+                at: (act.at | appDate: 'datetime' | iepIsolated),
+              }"
+            />
           </dd>
         }
       </dl>

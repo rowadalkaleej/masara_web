@@ -15,6 +15,7 @@ import { Observable } from 'rxjs';
 import { FILE_OPENINGS_DIALOG, FileOpening, FileOpeningsDialog } from './file-openings-dialog';
 import { saveAs } from './scan-file';
 import { WaitsDirective } from '../../directives/waits.directive';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /** How a stored file is reached. */
 export interface FileAccess {
@@ -33,7 +34,7 @@ export interface FileAccess {
 @Component({
   selector: 'app-stored-file',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, WaitsDirective],
+  imports: [TranslocoPipe, MatButton, WaitsDirective, TextLangDirective],
   template: `
     @let f = file();
     <button type="button" class="link-button" [appWaits]="downloading()" (click)="download()">

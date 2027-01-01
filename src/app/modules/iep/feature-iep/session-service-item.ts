@@ -12,7 +12,14 @@ import {
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag, translationChanges, WaitsDirective } from '@shared';
+import {
+  HasUnsavedChanges,
+  LocalNamePipe,
+  Tag,
+  translationChanges,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
@@ -49,12 +56,13 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
     Tag,
     TakeOverForm,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let s = service();
     @let shown = form();
     <h3 #heading tabindex="-1" [id]="titleId()">
-      {{ s.service | localName }}
+      <bdi>{{ s.service | localName }}</bdi>&ngsp;
       @if (s.hasEnded) {
         <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
       }
@@ -62,7 +70,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
     <dl class="fields">
       <dt>{{ 'iep.services.provider' | transloco }}</dt>
       <dd>
-        {{ s.provider | iepPerson }}
+        <bdi>{{ s.provider | iepPerson }}</bdi>&ngsp;
         @if (!s.hasEnded) {
           <app-access-mark [person]="s.provider" [members]="members()" />
         }

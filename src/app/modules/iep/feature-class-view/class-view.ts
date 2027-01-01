@@ -10,7 +10,15 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, PageHeader, Tag, Skeleton } from '@shared';
+import {
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  Skeleton,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ClassAccommodations } from '../data-access/class-view-models';
 import { IepApi } from '../data-access/iep.api';
@@ -33,6 +41,8 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
     PageHeader,
     Tag,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header [title]="'iep.classView.title' | transloco" />
@@ -45,7 +55,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
           @for (a of s.accommodations; track a.accommodation.id) {
             <div class="accommodation">
               <h3>
-                {{ a.accommodation | localName }}
+                <bdi>{{ a.accommodation | localName }}</bdi>&ngsp;
                 @if (a.mark) {
                   <app-tag tone="information">{{
                     'iep.classView.marks.' + a.mark | transloco
@@ -60,7 +70,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
                   @if (a.forAllSubjects) {
                     {{ 'iep.accommodations.allSubjects' | transloco }}
                   } @else {
-                    {{ a.subjects | iepNames }}
+                    <app-sentence [names]="a.subjects | iepNames" />
                   }
                 </dd>
                 @if (a.note) {

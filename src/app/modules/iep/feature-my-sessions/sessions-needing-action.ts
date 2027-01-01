@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '../ui/session-text';
@@ -27,6 +27,7 @@ import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '..
     SessionStatusTag,
     Tag,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @if (pages.items()?.length || pages.failed()) {
@@ -37,7 +38,10 @@ import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '..
             <li>
               <a [routerLink]="['/iep/sessions', n.session.id]">
                 <bdi>{{ n.student | iepStudentName }}</bdi>
-                <span>{{ n.session.service | localName }} · {{ n.session | iepSessionName }}</span>
+                <span
+                  ><bdi>{{ n.session.service | localName }}</bdi> ·
+                  {{ n.session | iepSessionName }}</span
+                >
               </a>
               <span class="state">
                 @if (n.session.needsRecording) {

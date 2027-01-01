@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, WaitsDirective } from '@shared';
+import { LocalNamePipe, Tag, WaitsDirective, TextLangDirective } from '@shared';
 import { ComponentMark, SubjectResult, YearResults } from '../data-access/models';
 import { LocalPairPipe } from './student-ui';
 import { StatusTag } from './status-tag';
@@ -32,12 +32,15 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @for (y of years(); track y.enrolmentId) {
       <section class="card year">
         <header class="year-head">
-          <h3>{{ y | localPair: 'grade' }}</h3>
+          <h3>
+            <bdi>{{ y | localPair: 'grade' }}</bdi>
+          </h3>
           @if (y.result; as r) {
             <app-status-tag [status]="r.publishedAt ? 'Published' : r.status" />
           }
@@ -70,11 +73,15 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                   <th scope="col">{{ 'students.results.subject' | transloco }}</th>
                   @if (layout === 'MasteryLevels') {
                     @for (t of y.terms; track t.id) {
-                      <th scope="col">{{ t | localName }}</th>
+                      <th scope="col">
+                        <bdi>{{ t | localName }}</bdi>
+                      </th>
                     }
                   } @else {
                     @for (t of y.terms; track t.id) {
-                      <th scope="col">{{ t | localName }}</th>
+                      <th scope="col">
+                        <bdi>{{ t | localName }}</bdi>
+                      </th>
                     }
                     <th scope="col" class="num">{{ 'students.results.mark' | transloco }}</th>
                     @if (layout === 'TermAverages') {
@@ -94,18 +101,20 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                 @for (s of subjectsOf(y, layout); track s.gradeSubjectId) {
                   <tr>
                     <th scope="row">
-                      {{ s.subjectNameAr }}<span class="en" dir="ltr">{{ s.subjectNameEn }}</span>
+                      <bdi>{{ s.subjectNameAr }}</bdi><span class="en" dir="ltr"
+                        ><bdi>{{ s.subjectNameEn }}</bdi></span
+                      >
                     </th>
                     @if (layout === 'MasteryLevels') {
                       @for (t of y.terms; track t.id) {
                         <td>
                           @for (l of levelsIn(s, t.sequence); track l.period) {
                             <span class="level">
-                              {{
+                              <bdi>{{
                                 l.nameAr
                                   ? ({ nameAr: l.nameAr, nameEn: l.nameEn ?? l.nameAr } | localName)
                                   : '—'
-                              }}
+                              }}</bdi>&ngsp;
                               @if (!l.published && showStatus()) {
                                 <app-status-tag [status]="l.status" />
                               }
@@ -179,7 +188,7 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
           <dt>{{ 'students.results.generalGrade' | transloco }}</dt>
           <dd>
             @if (y.result?.generalGrade ?? y.calculated.generalGrade; as g) {
-              {{ g | localName }}
+              <bdi>{{ g | localName }}</bdi>
             } @else {
               —
             }

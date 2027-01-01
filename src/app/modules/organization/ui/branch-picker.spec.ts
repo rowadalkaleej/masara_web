@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG } from '@core';
 import { BranchPicker } from './branch-picker';
-import { PICKER_DEBOUNCE_MS } from './user-picker';
+
+/** How long typing must pause before the API is asked. */
+const PICKER_DEBOUNCE_MS = 250;
 
 describe('BranchPicker', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -37,6 +39,7 @@ describe('BranchPicker', () => {
         input.dispatchEvent(new Event('focusin'));
         input.value = value;
         input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
         vi.advanceTimersByTime(pause);
         fixture.detectChanges();
       },
@@ -55,19 +58,23 @@ describe('BranchPicker', () => {
   it('says that there is no match only once that was answered', () => {
     const { type, asked, show, options } = setup();
     type('', 0);
-    expect(options()).toEqual(['common.loading']);
+    expect(options()).toEqual(['common.searching']);
+    asked().flush(page());
     type('riy', PICKER_DEBOUNCE_MS);
-    expect(options()).toEqual(['common.loading']);
+    expect(options()).toEqual(['common.searching']);
     const req = asked();
     expect(req.request.params.get('search')).toBe('riy');
     expect(req.request.params.get('status')).toBe('active');
     req.flush(page());
     show();
     expect(options()).toEqual(['organization.pickers.noMatch']);
+    type('ri', 0);
+    expect(options()).toEqual(['common.searching']);
   });
 
   it('says that the search failed, never that there is no match, and searches again', () => {
     const { el, input, type, asked, show, options } = setup();
+    asked().flush(page());
     type('riy', PICKER_DEBOUNCE_MS);
     asked().flush(null, { status: 503, statusText: 'Unavailable' });
     show();

@@ -458,7 +458,7 @@ test.describe('in Arabic', () => {
     );
     await signIn(page, AHMED);
     await page.goto('/notifications');
-    const button = page.locator('app-page-header button:disabled');
+    const button = page.locator('app-page-header button[aria-disabled="true"]');
     await expect(button).toBeVisible();
     const contrast = await button.evaluate((el) => {
       const canvas = document.createElement('canvas').getContext('2d', {

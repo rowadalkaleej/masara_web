@@ -17,7 +17,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, Tag } from '@shared';
+import { FormField, Tag, TextLangDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { RecordEditing } from '../data-access/record-editing';
 import { HELP_GIVEN, HelpGiven, SessionObjective } from '../data-access/session-models';
@@ -57,6 +57,7 @@ const SCORES = [
     RefusedResultText,
     Tag,
     TypedResult,
+    TextLangDirective,
   ],
   template: `
     @let o = objective();

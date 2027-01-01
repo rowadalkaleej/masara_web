@@ -9,7 +9,7 @@ import {
 } from '@angular/material/dialog';
 import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed } from '@shared';
+import { AppDatePipe, LoadFailed, TextLangDirective, Sentence } from '@shared';
 import { LoggedPlan, ScheduleChange } from '../data-access/class-schedule-models';
 import { ClassScheduleApi } from '../data-access/class-schedule.api';
 import { PagesShown } from '../data-access/pages-shown';
@@ -41,6 +41,8 @@ import { IepSessionNamePipe } from '../ui/session-text';
     MatDialogContent,
     MatDialogTitle,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -53,14 +55,13 @@ import { IepSessionNamePipe } from '../ui/session-text';
             <li>
               @if (c.orderedDay) {
                 <p>
-                  {{
-                    'iep.classSchedule.changes.order'
-                      | transloco
-                        : {
-                            teacher: (c.teacher | iepPerson | iepIsolated),
-                            day: dayOf(c.orderedDay),
-                          }
-                  }}
+                  <app-sentence
+                    key="iep.classSchedule.changes.order"
+                    [params]="{
+                      teacher: (c.teacher | iepPerson | iepIsolated),
+                      day: dayOf(c.orderedDay),
+                    }"
+                  />
                 </p>
               } @else {
                 <p>
@@ -76,36 +77,34 @@ import { IepSessionNamePipe } from '../ui/session-text';
                   }
                 </p>
                 @for (line of linesOf(c); track line) {
-                  <p>{{ line }}</p>
+                  <p><app-sentence [text]="line" /></p>
                 }
                 @if (c.teacherBefore; as before) {
                   <p>
-                    {{
-                      'iep.classSchedule.changes.teacherChanged'
-                        | transloco
-                          : {
-                              from: (before | iepPerson | iepIsolated),
-                              to: (c.teacher | iepPerson | iepIsolated),
-                            }
-                    }}
+                    <app-sentence
+                      key="iep.classSchedule.changes.teacherChanged"
+                      [params]="{
+                        from: (before | iepPerson | iepIsolated),
+                        to: (c.teacher | iepPerson | iepIsolated),
+                      }"
+                    />
                   </p>
                 }
                 <p class="muted">
-                  {{
-                    'iep.classSchedule.changes.teacher'
-                      | transloco: { name: (c.teacher | iepPerson | iepIsolated) }
-                  }}
+                  <app-sentence
+                    key="iep.classSchedule.changes.teacher"
+                    [params]="{ name: (c.teacher | iepPerson | iepIsolated) }"
+                  />
                 </p>
               }
               <p class="muted">
-                {{
-                  'iep.classSchedule.changes.byAt'
-                    | transloco
-                      : {
-                          name: (c.by | iepPerson | iepIsolated),
-                          at: (c.at | appDate: 'datetime' | iepIsolated),
-                        }
-                }}
+                <app-sentence
+                  key="iep.classSchedule.changes.byAt"
+                  [params]="{
+                    name: (c.by | iepPerson | iepIsolated),
+                    at: (c.at | appDate: 'datetime' | iepIsolated),
+                  }"
+                />
               </p>
             </li>
           } @empty {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, localName } from '@shared';
+import { LocalNamePipe, localName, TextLangDirective } from '@shared';
 import { ScheduleDay, ScheduleItem, ScheduleStudent } from '../data-access/class-schedule-models';
 import { cellKey, cellsOf, groupedWith, leftOf } from '../data-access/class-schedule-view';
 import { IepCountPipe } from '../ui/count-text';
@@ -40,6 +40,7 @@ export interface FreeCell {
     OpensOnToday,
     ScheduleDayHead,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     <div class="scroll" [appOpensOnToday]="today()" [days]="days()">
@@ -81,7 +82,9 @@ export interface FreeCell {
                       [attr.aria-label]="labelOf(item, row.student)"
                       (click)="opened.emit(item.sessionId)"
                     >
-                      <span>{{ item.service | localName }}</span>
+                      <span
+                        ><bdi>{{ item.service | localName }}</bdi></span
+                      >
                       @if (item.groupId) {
                         <mat-icon class="masara-icon-sm" svgIcon="group" aria-hidden="true" />
                       }

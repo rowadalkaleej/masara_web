@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
 import { IEP_STYLES, leadTo } from '../ui/iep-ui';
 import { RecordDifferences } from './record-differences';
@@ -20,7 +21,7 @@ import { RecordDifferences } from './record-differences';
 @Component({
   selector: 'app-change-not-sent',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, RecordDifferences, TranslocoPipe],
+  imports: [MatButton, RecordDifferences, TranslocoPipe, TextLangDirective],
   template: `
     @let n = notSent();
     <section class="card" role="alert">

@@ -47,6 +47,9 @@ import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
 import { moduleAbove } from '../../definitions/pages-above';
+import { MenuFocusDirective } from '../../directives/menu-focus.directive';
+import { TextLangDirective } from '../../directives/text-lang.directive';
+import { Sentence } from '../sentence/sentence';
 
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
@@ -75,11 +78,14 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatFormField,
     MatPrefix,
     MatInput,
     MatSelect,
     MatOption,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -210,6 +216,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     </div>
 
     <app-data-table
+      [name]="config().i18n + '.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
@@ -227,15 +234,15 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             <a [routerLink]="row.id" dir="ltr" class="mono">{{ row.code }}</a>
           }
           @case ('name') {
-            <span [class.muted]="!row.isEffectivelyActive" [title]="other(row)">{{
-              row | localName
-            }}</span>
+            <span [class.muted]="!row.isEffectivelyActive" [title]="other(row)"
+              ><bdi>{{ row | localName }}</bdi></span
+            >
             @if (marks().get(row.id); as mark) {
               <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
             }
           }
           @case ('parent') {
-            {{ parentName(row.parentId) }}
+            <bdi>{{ parentName(row.parentId) }}</bdi>
           }
           @case ('childCount') {
             @if (row.childCount) {
@@ -310,7 +317,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             </mat-menu>
           }
           @default {
-            {{ attributeText(column.field, row) }}
+            <app-sentence [names]="attributeText(column.field, row)" />
           }
         }
       </ng-template>

@@ -42,6 +42,8 @@ import {
   inlineApiErrorKey,
   translationChanges,
   staysOpenWhile,
+  TextLangDirective,
+  named,
 } from '@shared';
 import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -107,6 +109,7 @@ export interface AssignmentDialogData {
     MatButton,
     ListSelect,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -166,7 +169,9 @@ export interface AssignmentDialogData {
                 formControlName="startTermId"
               >
                 @for (t of data.terms; track t.id) {
-                  <mat-option [value]="t.id">{{ t | localName }}</mat-option>
+                  <mat-option [value]="t.id"
+                    ><bdi>{{ t | localName }}</bdi></mat-option
+                  >
                 }
               </mat-select>
             </mat-form-field>
@@ -184,7 +189,9 @@ export interface AssignmentDialogData {
                 'education.assignments.yearEnd' | transloco
               }}</mat-option>
               @for (t of data.terms; track t.id) {
-                <mat-option [value]="t.id">{{ t | localName }}</mat-option>
+                <mat-option [value]="t.id"
+                  ><bdi>{{ t | localName }}</bdi></mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
@@ -257,7 +264,7 @@ export class AssignmentDialog {
     const name = this.teacherName(t);
     return t.isSpecialized
       ? name
-      : `${name} · ${this.transloco.translate('education.assignments.outside')}`;
+      : `${named(name)} · ${this.transloco.translate('education.assignments.outside')}`;
   };
   private readonly translations = translationChanges();
 
@@ -344,6 +351,7 @@ export class AssignmentDialog {
     MatSelect,
     MatOption,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.assignments.copy' | transloco }}</h2>
@@ -357,7 +365,9 @@ export class AssignmentDialog {
           [aria-label]="'education.groups.targetYear' | transloco"
         >
           @for (y of data.years; track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            <mat-option [value]="y.id"
+              ><bdi>{{ y | localName }}</bdi></mat-option
+            >
           }
         </mat-select>
       </mat-form-field>
@@ -402,6 +412,7 @@ export class CopyAssignmentsDialog {
     LoadFailed,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -474,22 +485,27 @@ export class CopyAssignmentsDialog {
         </div>
       }
       @if (rows().length) {
-        <app-data-table [columns]="columns()" [items]="rows()" [paginated]="false">
+        <app-data-table
+          [name]="'education.assignments.title' | transloco"
+          [columns]="columns()"
+          [items]="rows()"
+          [paginated]="false"
+        >
           <ng-template #cell let-row let-column="column">
             @let r = asRow(row);
             @switch (column.field) {
               @case ('grade') {
-                {{ nameOf(grades, r.gradeId) }}
+                <bdi>{{ nameOf(grades, r.gradeId) }}</bdi>
               }
               @case ('subject') {
                 @if (r.kind === 'ClassTeacher') {
                   <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
                 } @else {
-                  {{ nameOf(subjects, r.subjectId) }}
+                  <bdi>{{ nameOf(subjects, r.subjectId) }}</bdi>
                 }
               }
               @case ('group') {
-                {{ groupName(r.groupId) }}
+                <bdi>{{ groupName(r.groupId) }}</bdi>
               }
               @case ('lead') {
                 @if (r.lead; as l) {
@@ -501,7 +517,7 @@ export class CopyAssignmentsDialog {
                     [appWaits]="rereads()"
                     (click)="edit(l)"
                   >
-                    {{ personName(l) }}
+                    <bdi>{{ personName(l) }}</bdi>
                   </button>
                   @if (!l.stillTeacher) {
                     <app-tag tone="waiting">{{
@@ -522,7 +538,7 @@ export class CopyAssignmentsDialog {
                     [appWaits]="rereads()"
                     (click)="edit(t)"
                   >
-                    {{ personName(t) }}
+                    <bdi>{{ personName(t) }}</bdi>
                   </button>
                 } @empty {
                   —

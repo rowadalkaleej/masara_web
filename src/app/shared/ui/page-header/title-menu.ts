@@ -2,8 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
-  Injector,
-  afterNextRender,
   afterRenderEffect,
   inject,
   input,
@@ -16,6 +14,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Params, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { MenuFocusDirective } from '../../directives/menu-focus.directive';
 
 interface Named {
   /** Tells it apart from the others. Its button in the title bar has it as a class. */
@@ -65,14 +64,23 @@ export type MenuAction = BarAction | SubmenuAction;
 @Component({
   selector: 'app-title-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, RouterLink, TranslocoPipe],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MenuFocusDirective,
+    RouterLink,
+    TranslocoPipe,
+  ],
   template: `
     <button
       matButton="outlined"
       type="button"
       [matMenuTriggerFor]="menu"
       (menuOpened)="open.set(true)"
-      (menuClosed)="closed()"
+      (menuClosed)="open.set(false)"
     >
       {{ labelKey() | transloco }}
       <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
@@ -140,11 +148,9 @@ export class TitleMenu {
   readonly isOpen = this.open.asReadonly();
   private readonly trigger = viewChild.required(MatMenuTrigger);
   private readonly menu = viewChild.required(MatMenu);
-  private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
 
   constructor() {
-    const { document } = this;
+    const document = inject(DOCUMENT);
     // The one that had the focus in the open menu can go away.
     afterRenderEffect(() => {
       this.actions();
@@ -156,21 +162,6 @@ export class TitleMenu {
   /** Its button gets the focus. */
   focus(): void {
     this.trigger().focus();
-  }
-
-  /**
-   * A menu that is closed before it was drawn still gives the focus to its first entry, which then goes away with it. The button
-   * gets it back.
-   */
-  protected closed(): void {
-    this.open.set(false);
-    afterNextRender(
-      () => {
-        const panel = this.document.getElementById(this.menu().panelId);
-        if (panel?.contains(this.document.activeElement)) this.focus();
-      },
-      { injector: this.injector },
-    );
   }
 
   /** The menu closes first and gives the focus back to its button, where it returns to after a dialog. */

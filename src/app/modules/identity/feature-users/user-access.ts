@@ -24,6 +24,7 @@ import {
   Skeleton,
   focusAfterRemoval,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
@@ -60,6 +61,7 @@ import { PersonNamePipe } from '../ui/person-name';
     Tag,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (error(); as e) {
@@ -89,7 +91,7 @@ import { PersonNamePipe } from '../ui/person-name';
             matButton="filled"
             type="button"
             [appWaits]="busy()"
-            [disabled]="!canAdd()"
+            [notNow]="toChoose()"
             (click)="add()"
           >
             {{ 'identity.access.assign' | transloco }}
@@ -107,7 +109,9 @@ import { PersonNamePipe } from '../ui/person-name';
         <div class="card">
           <h2 class="card-title">
             <app-level-badge level="branch" />
-            <span class="branch">{{ branch | localName }}</span>
+            <span class="branch"
+              ><bdi>{{ branch | localName }}</bdi></span
+            >
             @if (!branch.isActive) {
               <span class="muted">({{ 'status.inactive' | transloco }})</span>
             }
@@ -159,7 +163,9 @@ import { PersonNamePipe } from '../ui/person-name';
         <ul class="assignments">
           @for (item of items; track item.id) {
             <li>
-              <span>{{ roleName(item) }}</span>
+              <span
+                ><bdi>{{ roleName(item) }}</bdi></span
+              >
               @if (!item.roleIsActive) {
                 <span class="muted">({{ 'identity.access.roleInactive' | transloco }})</span>
               }
@@ -267,7 +273,11 @@ export class UserAccessTab implements OnInit {
   protected branchId: string | null = null;
 
   protected readonly needsBranch = () => this.options.role(this.roleId)?.level === 'branch';
-  protected readonly canAdd = () => !!this.roleId && (!this.needsBranch() || !!this.branchId);
+  /** What is still to be chosen before a role can be given. */
+  protected readonly toChoose = () => {
+    if (!this.roleId) return 'identity.access.chooseRole';
+    return this.needsBranch() && !this.branchId && 'identity.access.chooseBranch';
+  };
   private readonly language = inject(LanguageService);
 
   constructor() {

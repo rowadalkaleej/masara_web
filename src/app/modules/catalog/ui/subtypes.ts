@@ -12,7 +12,7 @@ import { AbstractControl } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, focusAfterRemoval } from '@shared';
+import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
 
 /** A sub-type of a medical diagnosis: a label only, with no cut-off value. */
 export interface Subtype {
@@ -66,7 +66,7 @@ export function errorRow(path: string | undefined): number | null {
   template: `
     @if (rows().length) {
       <div class="grid-frame">
-        <table class="grid-table">
+        <table class="grid-table" [attr.aria-label]="'catalog.fields.subtypes' | transloco">
           <thead>
             <tr>
               <th>{{ 'definitions.fields.code' | transloco }}</th>
@@ -213,6 +213,7 @@ export class SubtypesField implements OnInit {
         ? { api: { field: `attributes.subtypes[${error.row}]`, code: error.code } }
         : null;
     });
+    control.updateValueAndValidity({ emitEvent: false });
     control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value !== this.written) {
         this.load(value);
@@ -267,12 +268,12 @@ export class SubtypesField implements OnInit {
 @Component({
   selector: 'app-subtypes-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalNamePipe],
+  imports: [LocalNamePipe, TextLangDirective],
   template: `
     <ul>
       @for (s of value() ?? []; track s.code) {
         <li>
-          <bdi dir="ltr" class="mono">{{ s.code }}</bdi> · {{ s | localName }}
+          <bdi dir="ltr" class="mono">{{ s.code }}</bdi> · <bdi>{{ s | localName }}</bdi>
         </li>
       }
     </ul>

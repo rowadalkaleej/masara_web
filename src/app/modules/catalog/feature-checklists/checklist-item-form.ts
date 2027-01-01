@@ -25,7 +25,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, TextLangDirective } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { LocalTextPipe } from '../ui/local-text';
 import { AcademicAreas } from './academic-areas';
@@ -74,6 +74,7 @@ const text = () =>
     MatInput,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <ng-template #texts let-name let-required="required" let-long="long">
@@ -157,9 +158,11 @@ const text = () =>
             (selectionChange)="moved.emit($event.value)"
           >
             @for (section of sections(); track section.key) {
-              <mat-option [value]="section.key">{{
-                (section.name | localText) || ('catalog.checklists.unnamedSection' | transloco)
-              }}</mat-option>
+              <mat-option [value]="section.key"
+                ><bdi>{{
+                  (section.name | localText) || ('catalog.checklists.unnamedSection' | transloco)
+                }}</bdi></mat-option
+              >
             }
           </mat-select>
         </mat-form-field>

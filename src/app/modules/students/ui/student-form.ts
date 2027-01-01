@@ -12,7 +12,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, ListSelect, Loaded, SectionTitle } from '@shared';
+import { DateField, FormField, ListSelect, Loaded, SectionTitle, TextLangDirective } from '@shared';
 import { shareReplay } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -296,6 +296,7 @@ export const LTR_FIELDS: readonly string[] = [
     MatCheckbox,
     ListSelect,
     SectionTitle,
+    TextLangDirective,
   ],
   template: `
     <div class="sections" [formGroup]="form()">
@@ -393,7 +394,9 @@ export const LTR_FIELDS: readonly string[] = [
             >
               <mat-option value="">—</mat-option>
               @for (n of choices.birthCountryId.value(); track n.id) {
-                <mat-option [value]="n.id">{{ nameOf()(n) }}</mat-option>
+                <mat-option [value]="n.id"
+                  ><bdi>{{ nameOf()(n) }}</bdi></mat-option
+                >
               }
             </mat-select>
           </mat-form-field>

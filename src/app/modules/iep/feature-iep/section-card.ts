@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, SectionTitle, Tag, WaitsDirective } from '@shared';
+import { ConfirmService, SectionTitle, Tag, WaitsDirective, TextLangDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -153,7 +153,7 @@ export class SectionCard {
 @Component({
   selector: 'app-section-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, WaitsDirective],
+  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, WaitsDirective, TextLangDirective],
   template: `
     @if (isOpen() === null) {
       <h3 #heading tabindex="-1" [attr.id]="titleId()">
@@ -290,7 +290,7 @@ export class SectionEntry {
 @Component({
   selector: 'app-named-objective',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepTextPipe, Tag],
+  imports: [TranslocoPipe, IepTextPipe, Tag, TextLangDirective],
   template: `
     @let o = objective();
     @if (showsName()) {

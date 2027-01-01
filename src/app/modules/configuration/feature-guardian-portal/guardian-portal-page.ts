@@ -16,6 +16,7 @@ import {
   focusAfterRemoval,
   localText,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { ConfigurationApi } from '../data-access/configuration.api';
@@ -42,6 +43,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
     MatFormField,
     MatInput,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

@@ -9,6 +9,7 @@ import {
   LocalNamePipe,
   PageHeader,
   Skeleton,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosis } from '../data-access/guardian-models';
@@ -29,6 +30,7 @@ import { MySectionCard } from './my-section-card';
     MySectionCard,
     PageHeader,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -53,7 +55,9 @@ import { MySectionCard } from './my-section-card';
         </p>
         <dl class="fields">
           <dt>{{ 'diagnosis.approval.category' | transloco }}</dt>
-          <dd>{{ d.category | localName }}</dd>
+          <dd>
+            <bdi>{{ d.category | localName }}</bdi>
+          </dd>
           @if (d.degree) {
             <dt>{{ 'diagnosis.approval.degree' | transloco }}</dt>
             <dd>{{ 'diagnosis.approval.degrees.' + d.degree | transloco }}</dd>

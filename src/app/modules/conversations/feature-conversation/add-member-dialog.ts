@@ -13,7 +13,15 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  ListSelect,
+  Loaded,
+  WaitsDirective,
+  staysOpenWhile,
+  Sentence,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson, MemberPermission } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -38,6 +46,7 @@ export type AddMemberResult = ConversationMember | 'outdated';
     MatRadioButton,
     MatButton,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.members.add.title' | transloco }}</h2>
@@ -45,7 +54,9 @@ export type AddMemberResult = ConversationMember | 'outdated';
       <mat-dialog-content>
         <p class="intro muted">{{ 'conversations.members.add.intro' | transloco }}</p>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e.key" [params]="e.params" />
+          </div>
         }
         <app-form-field
           [label]="'conversations.members.add.person' | transloco"

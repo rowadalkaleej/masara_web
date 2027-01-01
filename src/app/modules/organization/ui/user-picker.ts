@@ -4,12 +4,9 @@ import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/mat
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed } from '@shared';
+import { LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
 import { UserOption } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
-import { foundByText } from './found-by-text';
-
-export { PICKER_DEBOUNCE_MS } from './found-by-text';
 
 /**
  * Pick an active user by name or email (server search, debounced). `value` is the user id; `picked` gives the
@@ -28,6 +25,7 @@ export { PICKER_DEBOUNCE_MS } from './found-by-text';
     MatAutocomplete,
     MatAutocompleteTrigger,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <mat-form-field class="picker">
@@ -46,17 +44,19 @@ export { PICKER_DEBOUNCE_MS } from './found-by-text';
         [displayWith]="display"
         (optionSelected)="choose($event.option.value)"
       >
-        @if (found.value(); as page) {
+        @if (found.loading()) {
+          <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
+        } @else if (found.value(); as page) {
           @for (user of page.items; track user.id) {
             <mat-option [value]="user">
-              <span class="name">{{ user.fullName }}</span>
+              <span class="name"
+                ><bdi>{{ user.fullName }}</bdi></span
+              >
               <span class="muted email" dir="ltr">{{ user.email }}</span>
             </mat-option>
           } @empty {
             <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>
           }
-        } @else if (found.loading()) {
-          <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
         }
       </mat-autocomplete>
     </mat-form-field>
@@ -91,13 +91,11 @@ export class UserPicker {
   protected readonly text = new FormControl<string | UserOption>('', { nonNullable: true });
 
   /** Who was found; nothing is asked for less than two letters. */
-  protected readonly found = foundByText(this.text, (term) =>
+  protected readonly found = Loaded.search(typedIn(this.text), (term) =>
     term.length >= 2 ? this.api.searchUsers(term) : null,
   );
 
   constructor() {
-    // Nothing is searched yet, so the list does not say that it loads.
-    this.found.reload();
     this.text.valueChanges.subscribe((v) => {
       if (typeof v === 'string' && this.value() !== null) {
         this.value.set(null);

@@ -409,7 +409,7 @@ describe('objective screens', () => {
       });
     page.harness.detectChanges();
     const rows = [...page.el.querySelectorAll('app-audit-table .changes li')].map((c) =>
-      [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent),
+      [...c.querySelectorAll('strong, .muted > app-sentence')].map((part) => part.textContent),
     );
     expect(rows).toEqual([
       ['catalog.fields.performanceAr', 'يحكي', 'يروي'],

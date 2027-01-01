@@ -9,7 +9,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import { LocalNamePipe, WaitsDirective, staysOpenWhile, Sentence } from '@shared';
 import { PlaceProblem } from '../data-access/class-schedule-models';
 import { leftOf } from '../data-access/class-schedule-view';
 import {
@@ -41,6 +41,7 @@ const HAS_PROBLEMS = 'iep.class_schedule.has_problems';
     MatDialogTitle,
     TranslocoPipe,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -59,15 +60,14 @@ const HAS_PROBLEMS = 'iep.class_schedule.has_problems';
             <li>
               @if (p.item && p.student) {
                 <button type="button" class="link-button" (click)="ref.close(p.sessionId)">
-                  {{
-                    'iep.classSchedule.approve.problem'
-                      | transloco
-                        : {
-                            service: (p.item.service | localName | iepIsolated),
-                            student: (p.student | iepStudentName | iepIsolated),
-                            day: (p.day | iepDay: 'dayAndMonth' | iepIsolated),
-                          }
-                  }}
+                  <app-sentence
+                    key="iep.classSchedule.approve.problem"
+                    [params]="{
+                      service: (p.item.service | localName | iepIsolated),
+                      student: (p.student | iepStudentName | iepIsolated),
+                      day: (p.day | iepDay: 'dayAndMonth' | iepIsolated),
+                    }"
+                  />
                 </button>
               } @else {
                 {{ p.day | iepDay: 'dayAndMonth' }}
@@ -79,14 +79,13 @@ const HAS_PROBLEMS = 'iep.class_schedule.has_problems';
       } @else {
         @if (sessions(); as n) {
           <p>
-            {{
-              'iep.classSchedule.approve.message'
-                | transloco
-                  : {
-                      sessions: (n | iepCount: 'iep.sessionCount'),
-                      teachers: (teachers() | iepCount: 'iep.classSchedule.teacherCount'),
-                    }
-            }}
+            <app-sentence
+              key="iep.classSchedule.approve.message"
+              [params]="{
+                sessions: (n | iepCount: 'iep.sessionCount'),
+                teachers: (teachers() | iepCount: 'iep.classSchedule.teacherCount'),
+              }"
+            />
           </p>
         } @else {
           <p>{{ 'iep.classSchedule.approve.nothing' | transloco }}</p>

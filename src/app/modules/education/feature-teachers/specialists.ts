@@ -20,6 +20,7 @@ import {
   Tag,
   localName,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, debounceTime, firstValueFrom, map, of, skip, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -52,6 +53,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
     MatFormField,
     MatPrefix,
     MatInput,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -75,6 +77,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
       <app-load-failed (retry)="reload()" />
     } @else {
       <app-data-table
+        [name]="'education.specialists.title' | transloco"
         dataKey="userId"
         [columns]="columns()"
         [items]="result().items"
@@ -96,7 +99,8 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
               <span class="chips">
                 @for (s of row.specializations; track s.id) {
                   <app-tag tone="neutral"
-                    >{{ s | localName }}
+                    ><bdi>{{ s | localName }}</bdi
+                    >&ngsp;
                     @if (!s.isActive) {
                       · {{ 'status.inactive' | transloco }}
                     }

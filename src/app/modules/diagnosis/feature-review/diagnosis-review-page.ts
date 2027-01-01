@@ -26,11 +26,13 @@ import {
   LoadFailed,
   PageHeader,
   clearApiErrors,
-  listText,
   localName,
   todayIn,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
+  listNames,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -84,6 +86,8 @@ const ITEMS_CHANGED = [
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -100,7 +104,7 @@ const ITEMS_CHANGED = [
           <dd>
             <!-- A new tab: what was chosen here stays. -->
             <a [routerLink]="['/diagnosis/students', r.student.id]" target="_blank"
-              >{{ r.student | dxName }} {{ 'diagnosis.approval.newTab' | transloco }}</a
+              ><bdi>{{ r.student | dxName }}</bdi> {{ 'diagnosis.approval.newTab' | transloco }}</a
             >
           </dd>
           <dt>{{ 'diagnosis.weakPointLine.title' | transloco }}</dt>
@@ -137,7 +141,7 @@ const ITEMS_CHANGED = [
               <p class="hint medical-categories">
                 @if (medicalCategories(); as names) {
                   {{ 'diagnosis.approval.medicalCategories' | transloco }}:
-                  <strong>{{ names }}</strong>.
+                  <strong><app-sentence [names]="names" /></strong>.
                 } @else {
                   {{ 'diagnosis.approval.noMedicalCategories' | transloco }}
                 }
@@ -332,7 +336,7 @@ export class DiagnosisReviewPage implements HasUnsavedChanges {
   protected readonly medicalCategories = computed(() => {
     const lang = this.language.code();
     const names = this.review()?.medicalCategories.map((c) => localName(lang, c.nameAr, c.nameEn));
-    return names?.length ? listText(names, lang) : null;
+    return names?.length ? listNames(names, lang) : null;
   });
 
   constructor() {

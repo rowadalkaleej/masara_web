@@ -11,7 +11,14 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { DefinitionEntryTabs, LoadFailed, LocalNamePipe, ReviewBadge } from '@shared';
+import {
+  DefinitionEntryTabs,
+  LoadFailed,
+  LocalNamePipe,
+  ReviewBadge,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, SkillItemObjective } from '../data-access/catalog.api';
 import { ageRangeNames } from '../ui/age-text';
@@ -44,6 +51,8 @@ export class SkillItemTabs implements DefinitionEntryTabs {
     LoadFailed,
     ReviewBadge,
     MatProgressBar,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (failed()) {
@@ -52,7 +61,9 @@ export class SkillItemTabs implements DefinitionEntryTabs {
       @for (o of objectives(); track o.id) {
         <article class="card">
           <h3>
-            <a [routerLink]="['/catalog/objectives', o.id]">{{ o.performance | localText }}</a>
+            <a [routerLink]="['/catalog/objectives', o.id]"
+              ><bdi>{{ o.performance | localText }}</bdi></a
+            >
             @if (!o.isReviewed) {
               <app-review-badge />
             }
@@ -60,13 +71,21 @@ export class SkillItemTabs implements DefinitionEntryTabs {
           <dl>
             <dt>{{ 'catalog.goals.singular' | transloco }}</dt>
             <dd>
-              <a [routerLink]="['/catalog/goals', o.goal.id]">{{ o.goal | localName }}</a>
-              <span class="muted"> · {{ o.goal.domain | localName }}</span>
+              <a [routerLink]="['/catalog/goals', o.goal.id]"
+                ><bdi>{{ o.goal | localName }}</bdi></a
+              >
+              <span class="muted">
+                · <bdi>{{ o.goal.domain | localName }}</bdi></span
+              >
             </dd>
             <dt>{{ 'catalog.fields.condition' | transloco }}</dt>
-            <dd>{{ (o.condition | localText) || '—' }}</dd>
+            <dd>
+              <bdi>{{ (o.condition | localText) || '—' }}</bdi>
+            </dd>
             <dt>{{ 'catalog.fields.criterion' | transloco }}</dt>
-            <dd>{{ (o.criterion | localText) || '—' }}</dd>
+            <dd>
+              <bdi>{{ (o.criterion | localText) || '—' }}</bdi>
+            </dd>
             <dt>{{ 'catalog.fields.measurementType' | transloco }}</dt>
             <dd>{{ 'catalog.values.measurementTypes.' + o.measurementType | transloco }}</dd>
             <dt>{{ 'catalog.fields.target' | transloco }}</dt>
@@ -84,15 +103,19 @@ export class SkillItemTabs implements DefinitionEntryTabs {
             @if (o.suggestedStrategy; as s) {
               <dt>{{ 'catalog.fields.suggestedStrategy' | transloco }}</dt>
               <dd>
-                <a [routerLink]="['/catalog/teaching-strategies', s.id]">{{ s | localName }}</a>
+                <a [routerLink]="['/catalog/teaching-strategies', s.id]"
+                  ><bdi>{{ s | localName }}</bdi></a
+                >
               </dd>
             }
             @if (o.suggestedFamilyActivity; as a) {
               <dt>{{ 'catalog.fields.suggestedFamilyActivity' | transloco }}</dt>
-              <dd>{{ a | localText }}</dd>
+              <dd>
+                <bdi>{{ a | localText }}</bdi>
+              </dd>
             }
             <dt>{{ 'catalog.fields.ageRanges' | transloco }}</dt>
-            <dd>{{ ages(o) }}</dd>
+            <dd><app-sentence [names]="ages(o)" /></dd>
           </dl>
         </article>
       } @empty {

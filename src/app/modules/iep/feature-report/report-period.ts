@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective, Sentence } from '@shared';
 import { GuardianReportAbout, ReportContent } from '../data-access/report-models';
 import { IepIsolatedPipe } from '../ui/iep-ui';
 import { IepTermPipe } from '../ui/report-title';
@@ -9,10 +9,10 @@ import { IepTermPipe } from '../ui/report-title';
 @Component({
   selector: 'app-report-period',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, IepTermPipe, TranslocoPipe],
+  imports: [AppDatePipe, IepIsolatedPipe, IepTermPipe, TranslocoPipe, TextLangDirective, Sentence],
   template: `
     @if (about().term; as term) {
-      <bdi>{{ term | iepTerm }}</bdi> ·
+      <app-sentence [names]="term | iepTerm" /> ·
     }
     <bdi>{{ content().firstDay | appDate }}</bdi> – <bdi>{{ content().lastDay | appDate }}</bdi>
     @if (about().updatedOn; as on) {

@@ -2,7 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { appDateText, listText, localText, translationChanges, unitText } from '@shared';
+import {
+  appDateText,
+  localText,
+  translationChanges,
+  unitText,
+  TextLangDirective,
+  Sentence,
+  listNames,
+} from '@shared';
 import {
   GuardianAccommodation,
   GuardianIep,
@@ -23,10 +31,19 @@ import { MyProgress } from './my-progress';
   selector: 'app-my-iep-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'has-gap' },
-  imports: [TranslocoPipe, IepTextPipe, MatIcon, MyIepSessions, MyObjective, MyProgress],
+  imports: [
+    TranslocoPipe,
+    IepTextPipe,
+    MatIcon,
+    MyIepSessions,
+    MyObjective,
+    MyProgress,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let i = iep();
-    <p class="card standing">{{ standing() }}</p>
+    <p class="card standing"><app-sentence [text]="standing()" /></p>
     @if (isEmpty() && hasSessions() === false) {
       <p class="card empty">{{ 'iep.myIep.nothingInIt' | transloco }}</p>
     }
@@ -145,7 +162,7 @@ import { MyProgress } from './my-progress';
                 {{ 'iep.myIep.services.with' | transloco }}
                 <bdi>{{ nameOf(s.provider) }}</bdi>
               </p>
-              <p>{{ sessionsOf(s) }}</p>
+              <p><app-sentence [text]="sessionsOf(s)" /></p>
               @if (daysOf(s); as days) {
                 <p>{{ days }}</p>
               }
@@ -195,7 +212,10 @@ import { MyProgress } from './my-progress';
               <strong
                 ><bdi>{{ a.accommodation | iepText }}</bdi></strong
               >
-              <p>{{ 'iep.accommodations.types.' + a.type | transloco }} · {{ subjectsOf(a) }}</p>
+              <p>
+                {{ 'iep.accommodations.types.' + a.type | transloco }} ·
+                <app-sentence [text]="subjectsOf(a)" />
+              </p>
               @if (a.note) {
                 <p class="written">
                   <bdi>{{ a.note }}</bdi>
@@ -278,7 +298,7 @@ import { MyProgress } from './my-progress';
               @if (b.strategies.length) {
                 <p>
                   {{ 'iep.myIep.behaviour.strategies' | transloco }}
-                  <bdi>{{ namesOf(b.strategies) }}</bdi>
+                  <app-sentence [names]="namesOf(b.strategies)" />
                 </p>
               }
             </li>
@@ -450,22 +470,26 @@ export class MyIepView {
   protected subjectsOf({ forAllSubjects, subjects }: GuardianAccommodation): string {
     return forAllSubjects
       ? this.sentence('accommodations.allSubjects')
-      : this.sentence('accommodations.subjects', { subjects: this.namesOf(subjects) });
+      : this.t('accommodations.subjects', { subjects: this.namesOf(subjects) });
   }
 
   protected namesOf(texts: GuardianAccommodation['subjects']): string {
     const lang = this.language.code();
-    return listText(
+    return listNames(
       texts.map((text) => localText(lang, text)),
       lang,
     );
   }
 
   protected sentence(key: string, values: Record<string, string> = {}): string {
-    this.translations();
-    const params = Object.fromEntries(
-      Object.entries(values).map(([name, value]) => [name, isolated(value)]),
+    return this.t(
+      key,
+      Object.fromEntries(Object.entries(values).map(([name, value]) => [name, isolated(value)])),
     );
+  }
+
+  private t(key: string, params: Record<string, string>): string {
+    this.translations();
     return this.transloco.translate(`iep.myIep.${key}`, params);
   }
 }

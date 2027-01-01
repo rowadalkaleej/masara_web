@@ -1,6 +1,6 @@
 import { By } from '@angular/platform-browser';
 import { DefinitionSummary } from '@shared';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusNotNowOn, expectFocusWaitsOn } from '@shared/testing';
 import { catalogRoutes } from '../catalog.routes';
 import { MAINTAINER, READER, detailsOf, openCatalog, summary } from '../testing/open-catalog';
 
@@ -166,6 +166,7 @@ describe('the links of a category or diagnosis', () => {
     const page = await open(MAINTAINER);
     await page.openTab(TOOLS);
     await page.pick(summary('t1', 'tool'), summary('t2', 'tool'));
+    page.el.querySelector<HTMLElement>('button.add')!.focus();
     page.add();
     const first = page.linkRequest('PUT', 't1');
     page.http.expectNone(`${page.url}/links/t2`);
@@ -175,6 +176,7 @@ describe('the links of a category or diagnosis', () => {
     expect(page.tabs()).toContain(`${TOOLS} (2)`);
     expect(page.row('T2')).toBeDefined();
     expect(page.picker().componentInstance.selected()).toEqual([]);
+    expectFocusNotNowOn('catalog.links.add', 'common.nothingChosen');
   });
 
   it('are removed from their tab', async () => {

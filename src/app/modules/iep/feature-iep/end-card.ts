@@ -11,7 +11,13 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, SectionTitle, translationChanges } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  SectionTitle,
+  translationChanges,
+  Sentence,
+} from '@shared';
 import { Iep } from '../data-access/models';
 import { EndFacts } from '../ui/end-facts';
 import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
@@ -41,6 +47,7 @@ import { placeOfUnfinished, waitsForSupervisor } from './unfinished';
     PlaceList,
     PrepareNext,
     SectionTitle,
+    Sentence,
   ],
   template: `
     @let i = iep();
@@ -68,7 +75,7 @@ import { placeOfUnfinished, waitsForSupervisor } from './unfinished';
     } @else if (i.ending; as ending) {
       <section class="card ending" [class.past]="ending.period === 'Grace'">
         <h2 class="card-title" tabindex="-1" [id]="titleId" [appSectionTitle]="headline()">
-          {{ headline() }}
+          <app-sentence [text]="headline()" />
         </h2>
         <p>
           {{

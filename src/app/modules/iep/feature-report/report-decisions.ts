@@ -13,7 +13,14 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, LocalNamePipe, localText, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  LocalNamePipe,
+  localText,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import {
@@ -50,6 +57,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
     RouterLink,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let r = report();
@@ -118,7 +126,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
               <li class="decision">
                 <div class="what">
                   <h3>
-                    {{ name }} · <bdi>{{ s.heldDate | appDate }}</bdi>
+                    <bdi>{{ name }}</bdi> · <bdi>{{ s.heldDate | appDate }}</bdi>
                   </h3>
                   <app-change-text [change]="c" />
                   <a [routerLink]="['/iep/sessions', s.id]"
@@ -126,7 +134,9 @@ import { IepSessionNamePipe } from '../ui/session-text';
                       'iep.report.decisions.' + (r.canDecide ? 'toSession' : 'openSession')
                         | transloco
                     }}
-                    <span class="cdk-visually-hidden">{{ name }}</span></a
+                    <span class="cdk-visually-hidden"
+                      ><bdi>{{ name }}</bdi></span
+                    ></a
                   >
                 </div>
                 @if (r.canDecide) {
@@ -151,7 +161,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
               <li class="decision">
                 <div class="what">
                   <h3>
-                    {{ name }} · <bdi>{{ s.heldDate ?? s.plannedDate | appDate }}</bdi>
+                    <bdi>{{ name }}</bdi> · <bdi>{{ s.heldDate ?? s.plannedDate | appDate }}</bdi>
                   </h3>
                   <p>
                     {{ 'iep.report.decisions.fileRemoval' | transloco }}
@@ -162,7 +172,9 @@ import { IepSessionNamePipe } from '../ui/session-text';
                     >{{
                       'iep.report.decisions.' + (r.canDecide ? 'toFile' : 'openSession') | transloco
                     }}
-                    <span class="cdk-visually-hidden">{{ name }}</span></a
+                    <span class="cdk-visually-hidden"
+                      ><bdi>{{ name }}</bdi></span
+                    ></a
                   >
                 </div>
                 @if (r.canDecide) {

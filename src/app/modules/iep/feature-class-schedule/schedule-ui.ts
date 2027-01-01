@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone } from '@shared';
+import { Tag, TagTone, TextLangDirective } from '@shared';
 import { ScheduleDay, ScheduleState } from '../data-access/class-schedule-models';
 import { IepDayPipe } from '../ui/day-text';
 
@@ -78,7 +78,7 @@ export class ScheduleStateTag {
 @Component({
   selector: 'app-schedule-day-head',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepDayPipe, TranslocoPipe],
+  imports: [IepDayPipe, TranslocoPipe, TextLangDirective],
   template: `
     @let d = day();
     <span>{{ d.date | iepDay: 'dayOfWeek' }}</span>

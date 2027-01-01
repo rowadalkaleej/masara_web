@@ -211,7 +211,7 @@ describe('the care team on the page of an IEP', () => {
     expect(card.textContent).toContain('Speech');
     expect(card.textContent).toContain('diagnosis.careTeam.notCovered');
     expect(part(page, '.responsible li').textContent).toContain('Mona');
-    expect(part(page, '.responsible bdi').textContent).toBe('1');
+    expect(part(page, '.responsible .muted bdi').textContent).toBe('1');
   });
 
   it('marks a member who no longer works in the branch', async () => {
@@ -510,6 +510,31 @@ describe('the history of an IEP', () => {
     expect(lines(page)[0].textContent).toContain('iep.history.kinds.Created');
     expect(lines(page)[0].textContent).toContain('Sara');
     expect(lines(page)[0].textContent).toContain('12/03/2026 11:00');
+  });
+
+  it('has each name of a line as an element of its own, which says its language', async () => {
+    const hours = {
+      field: 'sessionsPerWeek',
+      ...{ before: value('1'), after: value('2') },
+      of: { value: null, ar: 'علاج النطق (منى)', en: 'Speech therapy (منى)' },
+    };
+    const page = await openPlan(started, [line('h1', { changes: [hours] })]);
+    const names = [
+      ...lines(page)[0].querySelectorAll('div:last-child app-sentence:first-child bdi'),
+    ];
+    expect(names.map((name) => name.textContent)).toEqual(['Speech therapy', 'منى']);
+  });
+
+  it('has each name of a list as an element of its own', async () => {
+    const subjects = {
+      field: 'subjects',
+      ...{ before: null, after: { value: null, ar: 'لغتي\nعلوم', en: 'لغتي\nScience' }, of: null },
+    };
+    const page = await openPlan(started, [
+      line('h1', { kind: 'AccommodationAdded', changes: [subjects] }),
+    ]);
+    const names = [...lines(page)[0].querySelectorAll('div:last-child app-sentence bdi')];
+    expect(names.map((name) => name.textContent)).toEqual(['لغتي', 'Science']);
   });
 
   it('folds the long texts away, with the domain of a present level', async () => {

@@ -1,4 +1,4 @@
-import { AuditChange, HistoryWords, listText, localText } from '@shared';
+import { AuditChange, HistoryWords, listText, localText, named } from '@shared';
 import { LocalizedText } from '../data-access/catalog.api';
 
 /** An item of a checklist's version as the API stores it, in the order they are filled in. */
@@ -30,13 +30,14 @@ export function itemsToName(from: unknown, to: unknown): readonly string[] {
 export function itemsInWords(from: unknown, to: unknown, words: HistoryWords): AuditChange[] {
   const { t, language, nameOf } = words;
   return changesOf(from, to).map(({ key, items, section, before }) => {
-    const label = t(`catalog.checklists.changes.${key}`, { section: localText(language, section) });
+    const name = localText(language, section);
+    const label = t(`catalog.checklists.changes.${key}`, { section: name && named(name) });
     if (key === 'section') {
       return { label, from: localText(language, before), to: localText(language, section) };
     }
     const rest = items.length - NAMED;
     const texts = [
-      ...items.slice(0, NAMED).map(nameOf),
+      ...items.slice(0, NAMED).map((id) => named(nameOf(id))),
       ...(rest > 0 ? [t('catalog.checklists.changes.more', { n: rest })] : []),
     ];
     return { label, from: null, to: listText(texts, language) || '—' };

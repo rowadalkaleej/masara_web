@@ -32,6 +32,7 @@ import {
   localName,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -244,6 +245,7 @@ export interface EnrolmentDialogData {
     MatButton,
     ListSelect,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.enrolment.actions.' + data.action | transloco }}</h2>
@@ -272,7 +274,9 @@ export interface EnrolmentDialogData {
                       formControlName="toBranchId"
                     >
                       @for (b of otherBranches(); track b.id) {
-                        <mat-option [value]="b.id">{{ b | localName }}</mat-option>
+                        <mat-option [value]="b.id"
+                          ><bdi>{{ b | localName }}</bdi></mat-option
+                        >
                       }
                     </mat-select>
                   </mat-form-field>
@@ -290,7 +294,9 @@ export interface EnrolmentDialogData {
                       <mat-option value="">—</mat-option>
                       @for (g of groups(); track g.id) {
                         <mat-option [value]="g.id"
-                          >{{ g | localName }} ({{ g.enrolled }}/{{ g.capacity }})</mat-option
+                          ><bdi>{{ g | localName }}</bdi> ({{ g.enrolled }}/{{
+                            g.capacity
+                          }})</mat-option
                         >
                       }
                     </mat-select>
@@ -472,6 +478,7 @@ export interface PreviousSchoolDialogData {
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>

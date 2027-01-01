@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { ApiError, NotificationService, StudentActionTarget } from '@core';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective, TextLangDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { REPORT_MAX } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui';
@@ -39,6 +39,7 @@ import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui'
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   providers: [provideTranslocoScope('diagnosis')],
   template: `
@@ -46,7 +47,10 @@ import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui'
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         <p>
-          <strong>{{ student | dxName }}</strong> · <bdi dir="ltr">{{ student.studentNumber }}</bdi>
+          <strong
+            ><bdi>{{ student | dxName }}</bdi></strong
+          >
+          · <bdi dir="ltr">{{ student.studentNumber }}</bdi>
         </p>
         <p class="muted">{{ 'diagnosis.refer.intro' | transloco }}</p>
         @if (error(); as e) {

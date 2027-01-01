@@ -11,7 +11,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { appDateText, localText, translationChanges } from '@shared';
+import { appDateText, localText, translationChanges, TextLangDirective } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { ObjectiveChartData } from '../data-access/progress-models';
 import { ReportKind, ReportSkill, SkillProgress } from '../data-access/report-models';
@@ -35,6 +35,7 @@ import { SupervisorSays } from './supervisor-says';
     SkillSteps,
     SupervisorSays,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @let s = skill();

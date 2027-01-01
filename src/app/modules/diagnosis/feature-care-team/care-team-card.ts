@@ -22,6 +22,7 @@ import {
   Tag,
   focusAfterRemoval,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
@@ -53,6 +54,7 @@ import { SpecializationNames } from './specialization-names';
     Tag,
     SectionTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -81,10 +83,12 @@ import { SpecializationNames } from './specialization-names';
         <ul class="required">
           @for (r of t.requiredSpecializations; track r.specialization.id) {
             <li>
-              {{ r.specialization | localName }}
-              <app-tag [tone]="r.isCovered ? 'success' : 'waiting'">{{
-                'diagnosis.careTeam.' + (r.isCovered ? 'covered' : 'notCovered') | transloco
-              }}</app-tag>
+              <bdi>{{ r.specialization | localName }}</bdi>&ngsp;<app-tag
+                [tone]="r.isCovered ? 'success' : 'waiting'"
+                >{{
+                  'diagnosis.careTeam.' + (r.isCovered ? 'covered' : 'notCovered') | transloco
+                }}</app-tag
+              >
             </li>
           } @empty {
             <li class="muted">{{ 'diagnosis.careTeam.noneRequired' | transloco }}</li>
@@ -95,7 +99,9 @@ import { SpecializationNames } from './specialization-names';
           @for (m of t.members; track m.user.id) {
             <li class="member">
               <div class="who">
-                <span class="name">{{ m.user | dxName }}</span>
+                <span class="name"
+                  ><bdi>{{ m.user | dxName }}</bdi></span
+                >
                 @if (m.isOutsideSpecialization) {
                   <app-tag tone="information">{{
                     'diagnosis.careTeam.outside' | transloco
@@ -103,7 +109,8 @@ import { SpecializationNames } from './specialization-names';
                 }
                 <app-specialization-names class="line" [specializations]="m.specializations" />
                 <span class="muted line">
-                  {{ 'diagnosis.careTeam.addedBy' | transloco }} {{ m.addedBy | dxName }} ·
+                  {{ 'diagnosis.careTeam.addedBy' | transloco }}
+                  <bdi>{{ m.addedBy | dxName }}</bdi> ·
                   <bdi>{{ m.addedAt | appDate }}</bdi>
                 </span>
               </div>

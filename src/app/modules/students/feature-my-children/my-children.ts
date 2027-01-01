@@ -19,6 +19,7 @@ import {
   Loaded,
   PageHeader,
   Skeleton,
+  TextLangDirective,
 } from '@shared';
 import { answered } from '../data-access/answer';
 import { FamilyDetails, MyChildDetails } from '../data-access/models';
@@ -44,6 +45,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
     StudentPhoto,
     StudentNamePipe,
     LocalPairPipe,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -65,11 +67,16 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
                 [size]="64"
               />
               <span class="text">
-                <strong>{{ c | studentName }}</strong>
-                <span class="muted"
-                  >{{ c | localPair: 'grade' }} · {{ c | localPair: 'group' }}</span
+                <strong
+                  ><bdi>{{ c | studentName }}</bdi></strong
                 >
-                <span class="muted">{{ c.branchName }}</span>
+                <span class="muted"
+                  ><bdi>{{ c | localPair: 'grade' }}</bdi> ·
+                  <bdi>{{ c | localPair: 'group' }}</bdi></span
+                >
+                <span class="muted"
+                  ><bdi>{{ c | localPair: 'branch' }}</bdi></span
+                >
                 <span
                   ><bdi dir="ltr" class="mono">{{ c.studentNumber }}</bdi></span
                 >
@@ -137,6 +144,7 @@ export class MyChildren {
     MatTab,
     MatTabContent,
     ExtensionOutlet,
+    TextLangDirective,
   ],
   template: `
     @if (!child()) {
@@ -167,9 +175,13 @@ export class MyChildren {
           [size]="72"
         />
         <div>
-          <strong>{{ d.student.fullNameAr }}</strong>
+          <strong
+            ><bdi>{{ d.student.fullNameAr }}</bdi></strong
+          >
           @if (d.student.fullNameEn) {
-            <div dir="ltr">{{ d.student.fullNameEn }}</div>
+            <div dir="ltr">
+              <bdi>{{ d.student.fullNameEn }}</bdi>
+            </div>
           }
         </div>
       </section>
@@ -195,7 +207,9 @@ export class MyChildren {
               }}
             </dd>
             <dt>{{ 'students.sections.address' | transloco }}</dt>
-            <dd>{{ line(d) }}</dd>
+            <dd>
+              <bdi>{{ line(d) }}</bdi>
+            </dd>
           </dl>
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
@@ -213,9 +227,13 @@ export class MyChildren {
                 <dt>{{ 'students.family.daughtersCount' | transloco }}</dt>
                 <dd>{{ f.daughtersCount ?? '—' }}</dd>
                 <dt>{{ 'students.family.housingType' | transloco }}</dt>
-                <dd>{{ f.housingType ?? '—' }}</dd>
+                <dd>
+                  <bdi>{{ f.housingType ?? '—' }}</bdi>
+                </dd>
                 <dt>{{ 'students.family.address' | transloco }}</dt>
-                <dd>{{ familyLine(f) }}</dd>
+                <dd>
+                  <bdi>{{ familyLine(f) }}</bdi>
+                </dd>
               </dl>
             }
             @for (g of d.guardians; track g.userId) {
@@ -226,7 +244,10 @@ export class MyChildren {
               <ul class="plain">
                 @for (s of d.siblings; track s.studentId) {
                   <li>
-                    {{ s | studentName }} · {{ 'students.relations.' + s.relation | transloco }}
+                    <span>
+                      <bdi>{{ s | studentName }}</bdi> ·
+                      {{ 'students.relations.' + s.relation | transloco }}
+                    </span>
                   </li>
                 } @empty {
                   <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
@@ -239,9 +260,15 @@ export class MyChildren {
           <ul class="card plain">
             @for (e of d.enrolments; track e.id) {
               <li>
-                <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
+                <strong
+                  ><bdi>{{ e | localPair: 'grade' }}</bdi> ·
+                  <bdi>{{ e | localPair: 'group' }}</bdi></strong
+                >
                 <app-status-tag [status]="e.status" />
-                <span class="muted">{{ e.branchName }} · {{ e | localPair: 'startTerm' }}</span>
+                <span class="muted"
+                  ><bdi>{{ e | localPair: 'branch' }}</bdi> ·
+                  <bdi>{{ e | localPair: 'startTerm' }}</bdi></span
+                >
               </li>
             } @empty {
               <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>

@@ -12,6 +12,7 @@ import {
   isOnlyGuardian,
   openAgain,
 } from '@core';
+import { MenuFocusDirective, TextLangDirective, joinNames, Sentence } from '@shared';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
@@ -22,7 +23,17 @@ import {
 @Component({
   selector: 'app-branch-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslocoPipe],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MenuFocusDirective,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @if (shown()) {
       <button
@@ -34,7 +45,9 @@ import {
         [attr.aria-label]="activeName() + ', ' + ('layout.switchBranch' | transloco)"
       >
         <mat-icon svgIcon="apartment" />
-        <span class="name">{{ activeName() }}</span>
+        <span class="name"
+          ><bdi>{{ activeName() }}</bdi></span
+        >
         <mat-icon class="arrow" svgIcon="arrow_drop_down" iconPositionEnd />
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
@@ -48,12 +61,12 @@ import {
           >
             <span class="item">
               <span class="item-name">
-                {{ name(branch) }}
+                <bdi>{{ name(branch) }}</bdi>&ngsp;
                 @if (!branch.isActive) {
                   <span class="inactive">{{ 'status.inactive' | transloco }}</span>
                 }
               </span>
-              <span class="roles">{{ roles(branch) }}</span>
+              <span class="roles"><app-sentence [names]="roles(branch)" /></span>
             </span>
           </button>
         }
@@ -138,7 +151,10 @@ export class BranchSwitcher {
 
   protected roles(branch: MyBranch): string {
     const ar = this.language.code() === 'ar';
-    return branch.roles.map((r) => (ar ? r.nameAr : r.nameEn)).join(ar ? '، ' : ', ');
+    return joinNames(
+      branch.roles.map((r) => (ar ? r.nameAr : r.nameEn)),
+      ar ? '، ' : ', ',
+    );
   }
 
   protected async switchTo(branch: MyBranch): Promise<void> {

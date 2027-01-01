@@ -12,6 +12,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TextLangDirective, Sentence } from '@shared';
 import { dayText, partsKey } from '../ui/erasure-ui';
 import { StudentNamePipe, personName } from '../ui/student-ui';
 import { Erased } from './erasure.store';
@@ -23,7 +24,15 @@ import { Erased } from './erasure.store';
 @Component({
   selector: 'app-recipients-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, StudentNamePipe, MatButton, MatIcon, MatTooltip],
+  imports: [
+    TranslocoPipe,
+    StudentNamePipe,
+    MatButton,
+    MatIcon,
+    MatTooltip,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     <section class="card" aria-labelledby="recipients-title">
       <h2 class="card-title" id="recipients-title">
@@ -38,7 +47,7 @@ import { Erased } from './erasure.store';
             <bdi>{{ e | studentName }}</bdi>
           </h3>
           @for (line of facts(e); track $index) {
-            <p>{{ line }}</p>
+            <p><app-sentence [text]="line" /></p>
           }
           <ul>
             @for (r of e.recipients; track $index) {

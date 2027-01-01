@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, localText } from '@shared';
+import { LocalNamePipe, localText, TextLangDirective } from '@shared';
 import { RatingRange, SectionItem } from '../data-access/section-models';
 
 /** What a rating means, or null when the catalog has no meaning for it. */
@@ -13,11 +13,12 @@ export function meaningOf(meanings: readonly RatingRange[], rating: number): Rat
 @Component({
   selector: 'app-item-target',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, TextLangDirective],
   template: `
     @let i = item();
     {{ 'diagnosis.sections.items.target' | transloco }}
-    <bdi dir="ltr">{{ i.target ?? '—' }}</bdi> {{ unit() }}
+    <bdi dir="ltr">{{ i.target ?? '—' }}</bdi>&ngsp;<bdi>{{ unit() }}</bdi
+    >&ngsp;
     @if (i.direction) {
       · {{ 'diagnosis.sections.items.directions.' + i.direction | transloco }}
     }
@@ -33,7 +34,7 @@ export class ItemTarget {
 @Component({
   selector: 'app-item-answer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe],
+  imports: [TranslocoPipe, LocalNamePipe, TextLangDirective],
   template: `
     @let i = item();
     @if (i.rating !== null) {
@@ -42,14 +43,14 @@ export class ItemTarget {
         {{ 'diagnosis.sections.items.of' | transloco }} <bdi dir="ltr">{{ outOf() }}</bdi>
       }
       @if (meaning(); as m) {
-        · {{ m | localName }}
+        · <bdi>{{ m | localName }}</bdi>
       }
     } @else if (i.value !== null) {
-      <bdi dir="ltr">{{ i.value }}</bdi>
+      <bdi dir="ltr">{{ i.value }}</bdi>&ngsp;
       @if (outOf() !== null) {
-        {{ 'diagnosis.sections.items.of' | transloco }} <bdi dir="ltr">{{ outOf() }}</bdi>
+        {{ 'diagnosis.sections.items.of' | transloco }} <bdi dir="ltr">{{ outOf() }}</bdi>&ngsp;
       }
-      {{ unit() }}
+      <bdi>{{ unit() }}</bdi>
     } @else if (i.answer !== null) {
       {{ 'diagnosis.sections.items.answers.' + i.answer | transloco }}
     } @else {

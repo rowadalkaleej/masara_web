@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import { LocalNamePipe, WaitsDirective, staysOpenWhile, TextLangDirective } from '@shared';
 import { ParentItem, ParentItems } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
 import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -58,6 +58,7 @@ export function bySection(items: readonly ParentItem[]) {
     MatCheckbox,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.parentItems.choose' | transloco }}</h2>
@@ -69,13 +70,15 @@ export function bySection(items: readonly ParentItem[]) {
       <p class="muted">{{ 'diagnosis.parentItems.guardiansTold' | transloco }}</p>
       @for (s of sections(); track s.id) {
         <section [attr.aria-labelledby]="'parent-items-' + s.id">
-          <h3 [id]="'parent-items-' + s.id">{{ s.discipline | localName }}</h3>
+          <h3 [id]="'parent-items-' + s.id">
+            <bdi>{{ s.discipline | localName }}</bdi>
+          </h3>
           @for (i of s.items; track i.itemId) {
             <div>
               <mat-checkbox
                 [checked]="chosen().has(i.itemId)"
                 (change)="choose(i.itemId, $event.checked)"
-                >{{ i | localName }}</mat-checkbox
+                ><bdi>{{ i | localName }}</bdi></mat-checkbox
               >
             </div>
           }
@@ -86,7 +89,7 @@ export function bySection(items: readonly ParentItem[]) {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (sections().length && !chosen().size) {
-        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+        <span class="muted" aria-hidden="true">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
       <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
@@ -95,8 +98,8 @@ export function bySection(items: readonly ParentItem[]) {
         <button
           matButton="filled"
           type="button"
-          [disabled]="!chosen().size"
           [appWaits]="busy()"
+          [notNow]="!chosen().size && 'diagnosis.chooseOne'"
           (click)="save()"
         >
           {{ 'diagnosis.parentItems.save' | transloco }}

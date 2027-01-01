@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { appDateText, translationChanges } from '@shared';
+import { appDateText, translationChanges, TextLangDirective } from '@shared';
 import { ReportChange, ReportSkill, SkillProgress } from '../data-access/report-models';
 import { shownResult } from '../data-access/session-values';
 import { plainMeasure } from '../feature-my-iep/my-status';
@@ -10,7 +10,7 @@ import { isolated } from '../ui/iep-ui';
 @Component({
   selector: 'app-skill-changes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, TextLangDirective],
   template: `
     <ul>
       @for (c of changes(); track $index) {

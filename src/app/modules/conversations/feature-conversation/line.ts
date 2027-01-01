@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { LanguageService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, guardianNames, localText } from '@shared';
+import { AppDatePipe, guardianNames, localText, Sentence } from '@shared';
 import { ConversationLine, ConversationReader, ReportLine } from '../data-access/models';
 import { LinkedReportView } from '../feature-report-request/linked-report';
 import { isolated } from '../ui/isolated';
@@ -30,12 +29,15 @@ export function lineText(
 @Component({
   selector: 'app-conversation-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, Attachment, LinkedReportView],
+  imports: [AppDatePipe, Attachment, LinkedReportView, Sentence],
   template: `
     @let t = text();
     <p class="muted">
-      {{ t.key | transloco: t.params }}
-      <time dir="ltr" [attr.datetime]="line().at">{{ line().at | appDate: 'datetime' }}</time>
+      <app-sentence [key]="t.key" [params]="t.params" />&ngsp;<time
+        dir="ltr"
+        [attr.datetime]="line().at"
+        >{{ line().at | appDate: 'datetime' }}</time
+      >
     </p>
     @if (activity(); as a) {
       @if (a.note) {

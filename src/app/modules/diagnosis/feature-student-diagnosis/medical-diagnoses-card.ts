@@ -10,6 +10,8 @@ import {
   focusAfterRemoval,
   localName,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
@@ -43,6 +45,8 @@ import { ReportExpectationControl } from './report-expectation';
     ReportExpectationControl,
     MedicalFiles,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <section class="card">
@@ -60,7 +64,10 @@ import { ReportExpectationControl } from './report-expectation';
       @if (failed(); as f) {
         <div class="alert alert-danger" role="alert">
           <div>
-            {{ 'diagnosis.files.failed' | transloco: { name: f.record.diagnosis | localName } }}
+            <app-sentence
+              key="diagnosis.files.failed"
+              [params]="{ name: f.record.diagnosis | localName }"
+            />
             <ul>
               @for (file of f.files; track $index) {
                 <li>

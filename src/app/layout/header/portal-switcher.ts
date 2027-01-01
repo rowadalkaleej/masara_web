@@ -11,6 +11,7 @@ import {
   Portal,
   openAgain,
 } from '@core';
+import { MenuFocusDirective } from '@shared';
 
 const HOME_PATH = '/home';
 
@@ -21,7 +22,15 @@ const HOME_PATH = '/home';
 @Component({
   selector: 'app-portal-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslocoPipe],
+  imports: [
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MenuFocusDirective,
+    TranslocoPipe,
+  ],
   template: `
     @if (auth.hasBothPortals() && auth.portal(); as current) {
       <button

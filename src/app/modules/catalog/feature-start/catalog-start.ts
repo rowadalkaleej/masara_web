@@ -14,6 +14,7 @@ import {
   PageHeader,
   hasWords,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, map, merge, of, scan } from 'rxjs';
 import * as C from '../configs/catalog-configs';
@@ -116,6 +117,7 @@ const GROUPS: readonly {
     MatPrefix,
     MatIcon,
     MatInput,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -151,7 +153,9 @@ const GROUPS: readonly {
             @for (entry of group.entries; track entry.route) {
               <li>
                 <a [routerLink]="entry.route">
-                  <span class="name">{{ entry.name }}</span>
+                  <span class="name"
+                    ><bdi>{{ entry.name }}</bdi></span
+                  >
                   <span class="counts">
                     @let total = totals().get(entry.route);
                     @if (total !== undefined) {

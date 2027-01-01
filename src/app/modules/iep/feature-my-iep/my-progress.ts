@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tag, appDateText, translationChanges } from '@shared';
+import { Tag, appDateText, translationChanges, TextLangDirective } from '@shared';
 import {
   GuardianGoalProgress,
   GuardianObjectiveProgress,
@@ -18,7 +18,7 @@ const hasBegun = (goals: readonly GuardianGoalProgress[]): boolean =>
 @Component({
   selector: 'app-my-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, MyStatus, Tag, TranslocoPipe],
+  imports: [IepTextPipe, MyStatus, Tag, TranslocoPipe, TextLangDirective],
   template: `
     <h2 class="card-title">{{ 'iep.myIep.progress.title' | transloco }}</h2>
     @let p = progress();

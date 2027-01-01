@@ -5,7 +5,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiFieldError } from '@core';
-import { ErrorKey, FILE_FORMATS, FILE_MAX_BYTES, MB } from '@shared';
+import { ErrorKey, FILE_FORMATS, FILE_MAX_BYTES, MB, TextLangDirective, Sentence } from '@shared';
 import { filter, switchMap } from 'rxjs';
 import { AttachmentKind, MAX_FILES_PER_MESSAGE } from '../data-access/models';
 import { ownErrorKey } from './error-key';
@@ -33,7 +33,15 @@ function kindOf(file: File): AttachmentKind | null {
 @Component({
   selector: 'app-attachment-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, FileSize],
+  imports: [
+    TranslocoPipe,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    FileSize,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @if (files().length) {
       <ul>
@@ -57,7 +65,7 @@ function kindOf(file: File): AttachmentKind | null {
     @if (problems().length) {
       <div class="problems" role="alert">
         @for (p of problems(); track $index) {
-          <p>{{ p.key | transloco: p.params }}</p>
+          <p><app-sentence [key]="p.key" [params]="p.params" /></p>
         }
       </div>
     }

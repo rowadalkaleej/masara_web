@@ -25,6 +25,7 @@ import {
   Loaded,
   LocalNamePipe,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -55,6 +56,7 @@ import { fillUntouched } from './controls';
     MatRadioButton,
     MatRadioGroup,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let id = accommodation()?.id ?? 'new';
@@ -84,9 +86,9 @@ import { fillUntouched } from './controls';
           @if (choices(); as subjects) {
             <div class="subjects">
               @for (s of subjects; track s.id) {
-                <mat-checkbox [checked]="isTicked(s.id)" (change)="tick(s.id, $event.checked)">{{
-                  s | localName
-                }}</mat-checkbox>
+                <mat-checkbox [checked]="isTicked(s.id)" (change)="tick(s.id, $event.checked)"
+                  ><bdi>{{ s | localName }}</bdi></mat-checkbox
+                >
               } @empty {
                 <p class="muted">{{ 'iep.accommodations.noSubjects' | transloco }}</p>
               }

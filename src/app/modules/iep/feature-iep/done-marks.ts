@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FileAccess, GuardianNamePipe, StoredFile } from '@shared';
+import { AppDatePipe, FileAccess, GuardianNamePipe, StoredFile, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { IepDoneMark } from '../data-access/section-models';
@@ -11,7 +11,15 @@ import { IepNonePipe } from '../ui/none-text';
 @Component({
   selector: 'app-done-marks',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, GuardianNamePipe, IepNonePipe, IepTextPipe, StoredFile, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    GuardianNamePipe,
+    IepNonePipe,
+    IepTextPipe,
+    StoredFile,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     <h3>{{ 'iep.family.doneMarks.title' | transloco }}</h3>
     <ul>
@@ -24,7 +32,8 @@ import { IepNonePipe } from '../ui/none-text';
             ><bdi>{{ m.mark.instruction | iepText }}</bdi></span
           >
           <span class="muted">
-            {{ m.mark.by | guardianName }} · <bdi>{{ m.mark.at | appDate: 'datetime' }}</bdi>
+            <bdi>{{ m.mark.by | guardianName }}</bdi> ·
+            <bdi>{{ m.mark.at | appDate: 'datetime' }}</bdi>
           </span>
           @if (m.mark.note) {
             <span class="labelled">

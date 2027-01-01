@@ -17,7 +17,13 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
+import {
+  FormField,
+  HasUnsavedChanges,
+  SectionTitle,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import {
   IepPlacement,
   MAX_PERIODS_PER_WEEK,
@@ -49,6 +55,7 @@ import { PLACEMENT_TITLE } from './iep-titles';
     MatRadioGroup,
     SectionTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let p = placement();

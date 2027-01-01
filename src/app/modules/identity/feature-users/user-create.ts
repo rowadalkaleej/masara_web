@@ -27,6 +27,7 @@ import {
   personProfileForm,
   personProfileValue,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { CreatedUser } from '../data-access/models';
@@ -63,6 +64,7 @@ type AssignmentRow = FormGroup<{
     MatIcon,
     ListSelect,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

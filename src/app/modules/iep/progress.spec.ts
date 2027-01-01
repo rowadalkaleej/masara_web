@@ -12,6 +12,7 @@ import {
 } from './testing/iep-data';
 import { IEP, openPlan } from './testing/open-iep';
 import { Opened, dialog, dialogGone, typeIn } from './testing/page-actions';
+import { words } from './testing/words';
 
 const T = 'iep.progress';
 const CHART = `${IEP}/objectives/o1/chart`;
@@ -21,14 +22,6 @@ const plain = (text: string | null | undefined) =>
     .replace(/[\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-/** Each text apart, as they stand on the page. */
-const words = (el: Element | null | undefined): string => {
-  if (!el) return '';
-  const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const found: string[] = [];
-  while (texts.nextNode()) found.push(texts.currentNode.textContent!);
-  return plain(found.join(' '));
-};
 const item = (p: Opened) => p.el.querySelector<HTMLElement>('app-objective-item')!;
 const progressOf = (p: Opened) => words(item(p).querySelector('app-objective-progress'));
 

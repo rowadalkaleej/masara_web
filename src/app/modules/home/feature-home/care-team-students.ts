@@ -3,14 +3,14 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed } from '@shared';
+import { LoadFailed, TextLangDirective } from '@shared';
 import { CareTeamStudents } from '../data-access/models';
 
 /** "My students" on either layout: the students whose care team the user is on. */
 @Component({
   selector: 'app-care-team-students',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, LoadFailed, MatIcon],
+  imports: [RouterLink, TranslocoPipe, LoadFailed, MatIcon, TextLangDirective],
   template: `
     @let page = students();
     <section class="card flush people care-team">
@@ -25,11 +25,11 @@ import { CareTeamStudents } from '../data-access/models';
           <mat-icon svgIcon="person" aria-hidden="true" />
           <div>
             <p class="name">
-              {{
+              <bdi>{{
                 lang() === 'ar'
                   ? s.student.fullNameAr
                   : (s.student.fullNameEn ?? s.student.fullNameAr)
-              }}
+              }}</bdi>
             </p>
             <p class="sub">
               <bdi dir="ltr">{{ s.student.studentNumber }}</bdi>

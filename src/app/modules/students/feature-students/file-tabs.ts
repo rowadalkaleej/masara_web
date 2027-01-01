@@ -27,6 +27,7 @@ import {
   focusAfterRemoval,
   translationChanges,
   Skeleton,
+  TextLangDirective,
 } from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
@@ -65,10 +66,12 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
 @Component({
   selector: 'app-guardian-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, Tag, LocalPhonePipe],
+  imports: [TranslocoPipe, Tag, LocalPhonePipe, TextLangDirective],
   template: `
     <div class="g-head">
-      <strong>{{ g().parent.fullName }}</strong>
+      <strong
+        ><bdi>{{ g().parent.fullName }}</bdi></strong
+      >
       <app-tag tone="neutral">{{ 'students.relations.' + g().relation | transloco }}</app-tag>
       @if (g().isPrimary) {
         <app-tag tone="information">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
@@ -101,7 +104,9 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
         >
       }
       @if (g().parent.occupation; as o) {
-        <span>{{ o }}</span>
+        <span
+          ><bdi>{{ o }}</bdi></span
+        >
       }
       @if (g().parent.invitationPending) {
         <span class="muted">{{ 'students.guardians.invitationPending' | transloco }}</span>
@@ -147,6 +152,7 @@ export class GuardianCard {
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -241,20 +247,31 @@ export class GuardianCard {
                 <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
               </dd>
               <dt>{{ 'students.family.head' | transloco }}</dt>
-              <dd>{{ headName(f) }}</dd>
+              <dd>
+                <bdi>{{ headName(f) }}</bdi>
+              </dd>
               <dt>{{ 'students.family.address' | transloco }}</dt>
-              <dd>{{ line(f) }}</dd>
+              <dd>
+                <bdi>{{ line(f) }}</bdi>
+              </dd>
               <dt>{{ 'students.family.membersCount' | transloco }}</dt>
               <dd>
                 {{ f.membersCount ?? '—' }} ({{ f.sonsCount ?? '—' }} /
                 {{ f.daughtersCount ?? '—' }})
               </dd>
               <dt>{{ 'students.family.housingType' | transloco }}</dt>
-              <dd>{{ f.housingType ?? '—' }}</dd>
+              <dd>
+                <bdi>{{ f.housingType ?? '—' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.incomeLevel' | transloco }}</dt>
-              <dd>{{ f.incomeLevel ?? '—' }}</dd>
+              <dd>
+                <bdi>{{ f.incomeLevel ?? '—' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.parentsRelated' | transloco }}</dt>
-              <dd>{{ yesNo(f.parentsRelated) | transloco }} {{ f.parentsRelationText ?? '' }}</dd>
+              <dd>
+                {{ yesNo(f.parentsRelated) | transloco }}
+                <bdi>{{ f.parentsRelationText ?? '' }}</bdi>
+              </dd>
               <dt>{{ 'students.family.hasFamilyProblems' | transloco }}</dt>
               <dd>{{ yesNo(f.hasFamilyProblems) | transloco }}</dd>
             </dl>
@@ -270,12 +287,19 @@ export class GuardianCard {
             @for (s of r.siblings; track s.studentId) {
               <li class="row">
                 @if (s.isLimited) {
-                  <span>{{ s | studentName }}</span>
+                  <span
+                    ><bdi>{{ s | studentName }}</bdi></span
+                  >
                 } @else {
-                  <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+                  <a [routerLink]="['/students', s.studentId]"
+                    ><bdi>{{ s | studentName }}</bdi></a
+                  >
                 }
                 <span class="muted">{{ 'students.relations.' + s.relation | transloco }}</span>
-                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                <span
+                  ><bdi>{{ s | localPair: 'branch' }}</bdi> ·
+                  <bdi>{{ s | localPair: 'grade' }}</bdi></span
+                >
                 @if (s.status && !s.isLimited) {
                   <app-status-tag [status]="s.status" />
                 }
@@ -500,6 +524,7 @@ export class FileFamily {
     EmptyState,
     LoadFailed,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     @if (relations().failed()) {
@@ -508,6 +533,7 @@ export class FileFamily {
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
         <app-data-table
+          [name]="'students.tabs.guardians' | transloco"
           dataKey="userId"
           [columns]="columns()"
           [items]="known()?.guardians ?? []"
@@ -518,7 +544,7 @@ export class FileFamily {
           <ng-template #cell let-row let-column="column">
             @switch (column.field) {
               @case ('name') {
-                {{ row.parent.fullName }}
+                <bdi>{{ row.parent.fullName }}</bdi>
               }
               @case ('relation') {
                 {{ 'students.relations.' + row.relation | transloco }}
@@ -533,7 +559,7 @@ export class FileFamily {
                 }
               }
               @default {
-                {{ row[column.field] }}
+                <bdi>{{ row[column.field] }}</bdi>
               }
             }
           </ng-template>
@@ -549,9 +575,13 @@ export class FileFamily {
             @for (s of r.siblings; track s.studentId) {
               <li class="row">
                 @if (s.isLimited) {
-                  <span>{{ s | studentName }}</span>
+                  <span
+                    ><bdi>{{ s | studentName }}</bdi></span
+                  >
                 } @else {
-                  <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+                  <a [routerLink]="['/students', s.studentId]"
+                    ><bdi>{{ s | studentName }}</bdi></a
+                  >
                   <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
                 }
                 <app-tag tone="neutral">{{
@@ -560,7 +590,10 @@ export class FileFamily {
                 <app-tag [tone]="s.source === 'SameFamily' ? 'information' : 'neutral'">{{
                   'students.siblings.' + s.source | transloco
                 }}</app-tag>
-                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                <span
+                  ><bdi>{{ s | localPair: 'branch' }}</bdi> ·
+                  <bdi>{{ s | localPair: 'grade' }}</bdi></span
+                >
                 @if (canManage() && s.source === 'Added') {
                   <button
                     matIconButton
@@ -700,6 +733,7 @@ export class FileRelations {
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -725,14 +759,18 @@ export class FileRelations {
           @for (e of known; track e.id) {
             <li>
               <div class="row">
-                <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
+                <strong
+                  ><bdi>{{ e | localPair: 'grade' }}</bdi> ·
+                  <bdi>{{ e | localPair: 'group' }}</bdi></strong
+                >
                 <app-status-tag [status]="e.status" />
               </div>
               <div class="muted">
-                {{ e.branchName }} · {{ e | localPair: 'program' }} ·
-                {{ e | localPair: 'startTerm' }}
+                <bdi>{{ e | localPair: 'branch' }}</bdi> ·
+                <bdi>{{ e | localPair: 'program' }}</bdi> ·
+                <bdi>{{ e | localPair: 'startTerm' }}</bdi>&ngsp;
                 @if (e.endTermId) {
-                  → {{ e | localPair: 'endTerm' }}
+                  → <bdi>{{ e | localPair: 'endTerm' }}</bdi>
                 }
               </div>
               @if (canManage() && e.status === 'Enrolled') {
@@ -867,6 +905,7 @@ export class FileEnrolment {
     WaitsDirective,
     DataTable,
     EmptyState,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -880,7 +919,12 @@ export class FileEnrolment {
           </button>
         }
       </header>
-      <app-data-table [columns]="columns()" [items]="student().previousSchools" [paginated]="false">
+      <app-data-table
+        [name]="'students.tabs.previousSchools' | transloco"
+        [columns]="columns()"
+        [items]="student().previousSchools"
+        [paginated]="false"
+      >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('year') {
@@ -910,7 +954,7 @@ export class FileEnrolment {
               </button>
             }
             @default {
-              {{ row[column.field] ?? '—' }}
+              <bdi>{{ row[column.field] ?? '—' }}</bdi>
             }
           }
         </ng-template>

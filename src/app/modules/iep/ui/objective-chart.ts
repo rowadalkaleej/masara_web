@@ -15,7 +15,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, appDateText, translationChanges } from '@shared';
+import { AppDatePipe, appDateText, translationChanges, TextLangDirective } from '@shared';
 import { ChartChange, ChartPoint, ObjectiveChartData } from '../data-access/progress-models';
 import { shownResult } from '../data-access/session-values';
 import {
@@ -46,7 +46,7 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
 @Component({
   selector: 'app-objective-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, MatButton, MeasureText, TranslocoPipe],
+  imports: [AppDatePipe, MatButton, MeasureText, TranslocoPipe, TextLangDirective],
   template: `
     @let c = chart();
     <p class="said">{{ said() }}</p>

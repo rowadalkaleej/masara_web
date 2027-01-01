@@ -20,6 +20,7 @@ import {
   SectionTitle,
   Tag,
   focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { GuardianPart, Iep } from '../data-access/models';
@@ -102,6 +103,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     MatButton,
     SectionList,
     SectionTitle,
+    TextLangDirective,
   ],
   providers: [ActivationStanding, ObjectiveAdder],
   template: `
@@ -162,14 +164,16 @@ import { TeamMeetingCard } from './team-meeting-card';
           </dd>
           <dt>{{ 'iep.ageRange' | transloco }}</dt>
           <dd>
-            {{ i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco) }}
+            <bdi>{{
+              i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco)
+            }}</bdi>&ngsp;
             @if (i.ageRange?.isChosen) {
               <app-tag>{{ 'iep.ageRangeChosen' | transloco }}</app-tag>
             }
           </dd>
           <dt>{{ 'iep.template' | transloco }}</dt>
           <dd>
-            {{ i.template | localName }}
+            <bdi>{{ i.template | localName }}</bdi>&ngsp;
             @if (i.status === 'Active' && i.canEdit) {
               <p class="muted">{{ 'iep.templateStays' | transloco }}</p>
               @if (i.canPrepareNext) {
@@ -321,7 +325,9 @@ import { TeamMeetingCard } from './team-meeting-card';
           <ul>
             @for (m of i.careTeam; track m.user.id) {
               <li>
-                <span>{{ m.user | iepPerson }}</span>
+                <span
+                  ><bdi>{{ m.user | iepPerson }}</bdi></span
+                >
                 <span class="muted">
                   {{ 'iep.careTeam.objectives' | transloco }}:
                   <bdi>{{ m.responsibleFor }}</bdi>

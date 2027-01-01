@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, TextLangDirective } from '@shared';
 import { ChecklistSection } from '../data-access/checklists.api';
 import { LocalTextPipe } from '../ui/local-text';
 
@@ -9,7 +9,7 @@ import { LocalTextPipe } from '../ui/local-text';
 @Component({
   selector: 'app-checklist-sections',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, LocalNamePipe, LocalTextPipe],
+  imports: [RouterLink, TranslocoPipe, LocalNamePipe, LocalTextPipe, TextLangDirective],
   template: `
     @if (sections().length) {
       <div class="grid-frame">
@@ -33,8 +33,9 @@ import { LocalTextPipe } from '../ui/local-text';
             <tbody>
               <tr>
                 <th scope="rowgroup" colspan="6" class="section">
-                  {{ section.name | localText }}
-                  <span class="count">({{ section.items.length }})</span>
+                  <bdi>{{ section.name | localText }}</bdi>&ngsp;<span class="count"
+                    >({{ section.items.length }})</span
+                  >
                 </th>
               </tr>
               @for (item of section.items; track item.id) {
@@ -42,23 +43,28 @@ import { LocalTextPipe } from '../ui/local-text';
                   <td class="number">{{ section.start + $index }}</td>
                   <td>
                     @if (linked()) {
-                      <a [routerLink]="['/catalog/skill-items', item.id]">{{
-                        item.name | localText
-                      }}</a>
+                      <a [routerLink]="['/catalog/skill-items', item.id]"
+                        ><bdi>{{ item.name | localText }}</bdi></a
+                      >
                     } @else {
-                      {{ item.name | localText }}
+                      <bdi>{{ item.name | localText }}</bdi>
                     }
                   </td>
                   <td>
                     {{ 'catalog.values.skillItemTypes.' + item.type | transloco }}
                     @if ((item.target ?? null) !== null) {
                       <div class="muted">
-                        <bdi>{{ item.target }} {{ item.unit | localText }}</bdi> ·
+                        <bdi
+                          >{{ item.target }} <bdi>{{ item.unit | localText }}</bdi></bdi
+                        >
+                        ·
                         {{ 'catalog.values.directions.' + item.direction | transloco }}
                       </div>
                     }
                   </td>
-                  <td>{{ item.skillArea | localName }}</td>
+                  <td>
+                    <bdi>{{ item.skillArea | localName }}</bdi>
+                  </td>
                   <td>
                     @if ((item.ageFromMonths ?? null) !== null) {
                       <bdi dir="ltr">{{ item.ageFromMonths }}–{{ item.ageToMonths }}</bdi>
@@ -69,22 +75,22 @@ import { LocalTextPipe } from '../ui/local-text';
                   <td>
                     @if (item.goal) {
                       @if (linked() && item.objectiveId) {
-                        <a [routerLink]="['/catalog/objectives', item.objectiveId]">{{
-                          item.goal | localText
-                        }}</a>
+                        <a [routerLink]="['/catalog/objectives', item.objectiveId]"
+                          ><bdi>{{ item.goal | localText }}</bdi></a
+                        >
                       } @else {
-                        {{ item.goal | localText }}
+                        <bdi>{{ item.goal | localText }}</bdi>&ngsp;
                       }
                       @if (item.strategy; as strategy) {
                         <div class="muted">
                           {{ 'catalog.fields.suggestedStrategy' | transloco }}:
-                          {{ strategy | localName }}
+                          <bdi>{{ strategy | localName }}</bdi>
                         </div>
                       }
                       @if (item.homeActivity; as activity) {
                         <div class="muted">
                           {{ 'catalog.fields.homeActivity' | transloco }}:
-                          {{ activity | localText }}
+                          <bdi>{{ activity | localText }}</bdi>
                         </div>
                       }
                     } @else {

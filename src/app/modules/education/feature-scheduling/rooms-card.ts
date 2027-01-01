@@ -21,6 +21,7 @@ import {
   StatusBadge,
   WaitsDirective,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { RoomItem } from '../data-access/models';
@@ -43,6 +44,7 @@ import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-settings-card
@@ -55,6 +57,7 @@ import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
         <mat-icon svgIcon="add" /> {{ 'education.scheduling.rooms.add' | transloco }}
       </button>
       <app-data-table
+        [name]="'education.scheduling.rooms.title' | transloco"
         [columns]="columns()"
         [items]="rooms.value() ?? []"
         [loading]="rooms.loading()"

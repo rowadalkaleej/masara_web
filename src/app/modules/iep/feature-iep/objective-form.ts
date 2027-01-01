@@ -27,6 +27,7 @@ import {
   listText,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { IepApi } from '../data-access/iep.api';
@@ -67,6 +68,7 @@ import { WrittenField } from './section-form';
     MatSelect,
     WrittenField,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let id = objective().id;
@@ -292,9 +294,9 @@ import { WrittenField } from './section-form';
           <p class="muted">{{ 'iep.objectives.coversHint' | transloco }}</p>
           @for (p of points(); track p.id) {
             <div>
-              <mat-checkbox [checked]="covers(p.id)" (change)="cover(p.id, $event.checked)">{{
-                p | localName
-              }}</mat-checkbox>
+              <mat-checkbox [checked]="covers(p.id)" (change)="cover(p.id, $event.checked)"
+                ><bdi>{{ p | localName }}</bdi></mat-checkbox
+              >
             </div>
           } @empty {
             <p class="muted">{{ 'iep.objectives.noPoints' | transloco }}</p>

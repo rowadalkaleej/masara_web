@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { objectiveFragment } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, TextLangDirective } from '@shared';
 import { ReportInformation, ReportSession } from '../data-access/report-models';
 import { IepIsolatedPipe, IepTextPipe } from '../ui/iep-ui';
 import { IepSessionNamePipe } from '../ui/session-text';
@@ -25,6 +25,7 @@ const stateKeysOf = ({ status, isEnteredLate }: ReportSession): string[] => [
     LocalNamePipe,
     RouterLink,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @if (count(); as n) {
@@ -47,7 +48,7 @@ const stateKeysOf = ({ status, isEnteredLate }: ReportSession): string[] => [
           @for (s of information().sessions; track s.id) {
             <li>
               <a [routerLink]="['/iep/sessions', s.id]"
-                >{{ s.service | localName }} ·
+                ><bdi>{{ s.service | localName }}</bdi> ·
                 {{ { number: s.number, total: null } | iepSessionName }}</a
               >
               <p>

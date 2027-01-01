@@ -16,6 +16,7 @@ import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataTablePaginatorIntl } from './paginator-intl';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 export interface DataTableColumn {
   field: string;
@@ -65,6 +66,7 @@ export interface PageQuery {
     LoadFailed,
     Skeleton,
     TranslocoPipe,
+    TextLangDirective,
   ],
   providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
@@ -83,6 +85,7 @@ export interface PageQuery {
           <table
             mat-table
             role="table"
+            [attr.aria-label]="name()"
             [dataSource]="$any(items())"
             [trackBy]="trackBy"
             matSort
@@ -131,7 +134,7 @@ export interface PageQuery {
                         *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }"
                       />
                     } @else {
-                      {{ row[col.field] }}
+                      <bdi>{{ row[col.field] }}</bdi>
                     }
                   </div>
                 </td>
@@ -299,6 +302,8 @@ export interface PageQuery {
   `,
 })
 export class DataTable<T> {
+  /** What the list holds, already translated: the title above it where there is one. It is not shown. */
+  readonly name = input.required<string>();
   readonly columns = input.required<DataTableColumn[]>();
   readonly items = input.required<readonly T[]>();
   readonly totalCount = input(0);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, SectionTitle } from '@shared';
+import { HasUnsavedChanges, SectionTitle, TextLangDirective } from '@shared';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
@@ -26,6 +26,7 @@ import { SupportServiceItem } from './support-service-item';
     SessionServiceItem,
     SupportServiceItem,
     SectionTitle,
+    TextLangDirective,
   ],
   template: `
     @let i = iep();
@@ -57,7 +58,7 @@ import { SupportServiceItem } from './support-service-item';
             <ul>
               @for (person of s.responsibleWithoutService; track person.id) {
                 <li>
-                  {{ person | iepPerson }}
+                  <bdi>{{ person | iepPerson }}</bdi>&ngsp;
                   @if (i.canEdit) {
                     <button matButton="outlined" type="button" (click)="add(person.id)">
                       {{ 'iep.services.warning.add' | transloco }}

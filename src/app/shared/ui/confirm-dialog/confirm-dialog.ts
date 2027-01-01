@@ -7,9 +7,10 @@ import {
   MatDialogContent,
   MatDialogTitle,
 } from '@angular/material/dialog';
+import { Sentence } from '../sentence/sentence';
 
 export interface ConfirmDialogData {
-  /** Already translated texts. */
+  /** Already translated texts, with their names marked by `markNames`. */
   title: string;
   message: string;
   accept: string;
@@ -21,13 +22,20 @@ export interface ConfirmDialogData {
 @Component({
   selector: 'app-confirm-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatDialogClose, MatButton],
+  imports: [
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatDialogClose,
+    MatButton,
+    Sentence,
+  ],
   template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>{{ data.message }}</mat-dialog-content>
+    <h2 mat-dialog-title><app-sentence [text]="data.title" /></h2>
+    <mat-dialog-content><app-sentence [text]="data.message" /></mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" [mat-dialog-close]="false">
-        {{ data.cancel }}
+        <app-sentence [text]="data.cancel" />
       </button>
       <button
         matButton="filled"
@@ -35,7 +43,7 @@ export interface ConfirmDialogData {
         [class.danger]="data.danger"
         [mat-dialog-close]="true"
       >
-        {{ data.accept }}
+        <app-sentence [text]="data.accept" />
       </button>
     </mat-dialog-actions>
   `,

@@ -518,7 +518,7 @@ describe('the session form page and list', () => {
       });
     await render(page);
     const changes = [...page.el.querySelectorAll('app-audit-table .changes li')].map((c) =>
-      [...c.querySelectorAll('strong, bdi')].map((part) =>
+      [...c.querySelectorAll('strong, .muted > app-sentence')].map((part) =>
         part.textContent!.replace(/[\u2068\u2069]/g, ''),
       ),
     );

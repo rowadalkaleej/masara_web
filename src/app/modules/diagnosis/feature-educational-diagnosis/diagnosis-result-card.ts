@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, TextLangDirective } from '@shared';
 import { DiagnosisResult } from '../data-access/models';
 import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 
@@ -8,14 +8,16 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-diagnosis-result-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe, DxNamePipe],
+  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe, DxNamePipe, TextLangDirective],
   template: `
     @let r = result();
     <section class="card">
       <h2 class="card-title">{{ 'diagnosis.approval.result' | transloco }}</h2>
       <dl class="fields">
         <dt>{{ 'diagnosis.approval.category' | transloco }}</dt>
-        <dd>{{ r.category | localName }}</dd>
+        <dd>
+          <bdi>{{ r.category | localName }}</bdi>
+        </dd>
         <dt>{{ 'diagnosis.approval.degree' | transloco }}</dt>
         <dd class="degree">
           {{ r.degree ? ('diagnosis.approval.degrees.' + r.degree | transloco) : '—' }}
@@ -34,7 +36,8 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
         </dd>
         <dt>{{ 'diagnosis.approval.approvedBy' | transloco }}</dt>
         <dd>
-          {{ r.approvedBy | dxName }} · <bdi>{{ r.approvedAt | appDate: 'datetime' }}</bdi>
+          <bdi>{{ r.approvedBy | dxName }}</bdi> ·
+          <bdi>{{ r.approvedAt | appDate: 'datetime' }}</bdi>
         </dd>
       </dl>
       <p class="muted">{{ 'diagnosis.approval.decisionsHint' | transloco }}</p>

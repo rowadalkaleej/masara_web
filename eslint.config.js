@@ -37,14 +37,53 @@ const noOptionClicks = {
     'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts, or searchIn() for a field to type into.',
 };
 
-// Names of what passes: a request that is sent, or something that is read. A new name has to be added here. `disabledInteractive` keeps the focus too, and an
+// Names of what passes: a request that is sent, something that is read, or a form without a change. A new name has to be added here. `disabledInteractive` keeps the focus too, and an
 // entry of a menu never has it by then: the menu closes at the click.
 const PASSING_STATE =
-  '/^(is)?(acting|approving|asking|attaching|busy|changing|checking|closing|deleting|downloading|erasing|leaving|loading|making|opening|reading|readingoffer|rereads|saving|sending|step|submitting|trying|waiting|waits|working)$/i';
+  '/^(is)?(acting|approving|asking|attaching|busy|changing|checking|closing|deleting|downloading|erasing|leaving|loading|making|opening|pristine|reading|readingoffer|rereads|saving|sending|step|submitting|trying|waiting|waits|working)$/i';
 const noDisabledWhileWaiting = {
   selector: `Element[name="button"]:not(:has(> TextAttribute[name=/^(disabledInteractive|mat-menu-item)$/])):not(:has(> BoundAttribute[name="disabledInteractive"])) > BoundAttribute[name="disabled"]:has(PropertyRead[name=${PASSING_STATE}])`,
   message:
-    'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and leave in [disabled] only what lasts.',
+    'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and that there is nothing to do, such as nothing to save, to its [notNow]. Leave in [disabled] only what lasts.',
+};
+
+// The directive works by its selector, so nothing in a template shows that it is missing.
+/** The template of a component with a name in it, or with a field that shows a chosen one. */
+const noNameWithoutLang = {
+  selector:
+    "Decorator > CallExpression > ObjectExpression:has(TemplateElement[value.raw=/<bdi(?![^>]*\\s(dir|lang)=)[\\s>]|<mat-select[\\s>]|\\[matAutocomplete\\]/]):not(:has(Identifier[name='TextLangDirective']))",
+  message:
+    'A screen reader reads a name here with the voice of the page. Import TextLangDirective (@shared), which marks each <bdi> with its language.',
+};
+// A pipe that gives one name, and one that gives several, which are marked for `app-sentence`.
+const NAME_PIPE =
+  '/^(localName|localPair|localText|studentName|personName|guardianName|dxName|dxStudentLine|iepPerson|iepStudentName|iepStudentLine|iepText)$/';
+const NAMES_PIPE = '/^(iepNames|iepGoal|iepTerm|iepReportTitle|iepStudentNames)$/';
+/** What an interpolation shows, wherever it stands in a template, without what goes into another pipe or a function there. */
+const shown = (pipe, place = '') =>
+  `BoundText${place}:not(Element:has(> TextAttribute[name="class"][value=/visually-hidden/]) *) Interpolation BindingPipe[name=${pipe}]:not(BindingPipe > .args):not(BindingPipe > .args *):not(Call > .args):not(Call > .args *)`;
+const noBareNames = [
+  {
+    selector: shown(NAME_PIPE, ':not(Element[name="bdi"] *)'),
+    message:
+      'A name can be in the other language than the page. Put it into a <bdi> of its own, which TextLangDirective marks.',
+  },
+  {
+    selector: shown(NAMES_PIPE),
+    message:
+      'Each of these names needs a mark of its own. Use <app-sentence [names]="…" />, or [text] for a whole text.',
+  },
+  {
+    selector: `BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=${NAME_PIPE}], BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=${NAMES_PIPE}]`,
+    message:
+      'A name in a sentence needs a mark of its own. Use <app-sentence key="…" [params]="{ name: … }" />.',
+  },
+];
+const noMenuWithoutFocus = {
+  selector:
+    "Property[key.name='imports'] > ArrayExpression:has(> Identifier[name=/^MatMenu(Trigger|Module)$/]):not(:has(> Identifier[name='MenuFocusDirective']))",
+  message:
+    'A menu that is closed at once loses the keyboard focus. Import MenuFocusDirective (@shared) beside MatMenuTrigger.',
 };
 
 module.exports = defineConfig([
@@ -139,7 +178,13 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', noSpecImports, noTestingImports],
+      'no-restricted-syntax': [
+        'error',
+        noSpecImports,
+        noTestingImports,
+        noMenuWithoutFocus,
+        noNameWithoutLang,
+      ],
     },
   },
   {
@@ -201,6 +246,19 @@ module.exports = defineConfig([
           message:
             "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
         },
+        {
+          selector:
+            'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
+          message:
+            'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
+        },
+        {
+          selector:
+            'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
+          message:
+            'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
+        },
+        ...noBareNames,
         noDisabledWhileWaiting,
       ],
     },

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, viewChildren } from 
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, SectionTitle, Tag } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, SectionTitle, Tag, TextLangDirective } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember, IepGoal, IepPoint } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
@@ -29,6 +29,7 @@ import { ObjectiveItem } from './objective-item';
     ProgressAverageText,
     Tag,
     SectionTitle,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -39,9 +40,9 @@ import { ObjectiveItem } from './objective-item';
         <section class="goal">
           <h3>
             @if (kind() === 'skills') {
-              {{ g.domain | localName }}
+              <bdi>{{ g.domain | localName }}</bdi>
             } @else if (g.subject) {
-              {{ g.subject | localName }}
+              <bdi>{{ g.subject | localName }}</bdi>
             } @else {
               {{ 'iep.goals.noSubject' | transloco }}
             }

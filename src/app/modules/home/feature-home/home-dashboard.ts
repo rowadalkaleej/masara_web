@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { BranchContextService, LanguageService } from '@core';
-import { DataTable, DataTableColumn, EmptyState, LoadFailed, translationChanges } from '@shared';
+import {
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  LoadFailed,
+  translationChanges,
+  TextLangDirective,
+} from '@shared';
 import { HomeData, HomePart } from '../data-access/models';
 import { BranchNames, HomeTask, summarizeTasks, tasksFailed } from '../data-access/tasks';
 import { hasSpecialEducation } from '../data-access/view';
@@ -52,6 +59,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
     KpiTile,
     LoadFailed,
     TaskRow,
+    TextLangDirective,
   ],
   template: `
     <div class="grid">
@@ -93,6 +101,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           }
           @case ('branches') {
             <app-data-table
+              [name]="mainTitle() | transloco"
               [columns]="branchColumns()"
               [items]="branchRows()"
               [totalCount]="branchRows().length"
@@ -108,16 +117,18 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
                   }
                   @case ('name') {
                     @if (row.specialEducation === null) {
-                      {{ row.name }}
+                      <bdi>{{ row.name }}</bdi>
                     } @else {
-                      <a [routerLink]="['/iep/overview', row.id]">{{ row.name }}</a>
+                      <a [routerLink]="['/iep/overview', row.id]"
+                        ><bdi>{{ row.name }}</bdi></a
+                      >
                     }
                   }
                   @case ('manager') {
-                    {{ row.manager }}
+                    <bdi>{{ row.manager }}</bdi>
                   }
                   @default {
-                    {{ row[column.field] ?? '—' }}
+                    <bdi>{{ row[column.field] ?? '—' }}</bdi>
                   }
                 }
               </ng-template>
@@ -126,6 +137,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           }
           @default {
             <app-data-table
+              [name]="mainTitle() | transloco"
               [columns]="gradeColumns()"
               [items]="gradeRows()"
               [totalCount]="gradeRows().length"
@@ -135,7 +147,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
             >
               <ng-template #cell let-row let-column="column">
                 @if (column.field === 'grade') {
-                  {{ lang() === 'ar' ? row.gradeNameAr : row.gradeNameEn }}
+                  <bdi>{{ lang() === 'ar' ? row.gradeNameAr : row.gradeNameEn }}</bdi>
                 } @else {
                   {{ row.students }}
                 }

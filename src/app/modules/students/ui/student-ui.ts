@@ -11,7 +11,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, inlineApiErrorKey } from '@shared';
+import { FormField, inlineApiErrorKey, TextLangDirective } from '@shared';
 import { Address, FourPartName } from '../data-access/models';
 
 /** The person's name in the active language: the English name when there is one in English. */
@@ -99,7 +99,14 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
 @Component({
   selector: 'app-name-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatFormField, MatInput],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    FormField,
+    MatFormField,
+    MatInput,
+    TextLangDirective,
+  ],
   template: `
     <fieldset class="name" [formGroup]="group()">
       <legend>{{ legend() }}</legend>

@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, expectFocusNotNowOn } from '@shared/testing';
 import { EducationalDiagnosis } from './data-access/models';
 import { ParentAnswer, ParentItem, ParentItems } from './data-access/parent-item-models';
 import { openDiagnosis } from './testing/open-diagnosis';
@@ -137,9 +137,14 @@ describe('the parent items of an educational diagnosis', () => {
   });
 
   it('need at least one item, which the dialog says for as long as none is chosen', async () => {
-    const { dialog, box, choose, render } = await open();
+    const { http, dialog, box, choose, save, render } = await open();
     await choose();
     expect(dialog()!.textContent).toContain('diagnosis.chooseOne');
+    dialog()!.querySelector<HTMLElement>('button[matbutton=filled]')!.focus();
+    save();
+    http.expectNone(ITEMS);
+    await render();
+    expectFocusNotNowOn(`${T}.save`, 'diagnosis.chooseOne');
     box('يقفز').click();
     await render();
     expect(dialog()!.textContent).not.toContain('diagnosis.chooseOne');

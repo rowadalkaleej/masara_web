@@ -29,6 +29,7 @@ import {
   LocalNamePipe,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
 } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepEntry } from '../data-access/models';
@@ -58,6 +59,7 @@ export interface Ticked<E extends IepEntry> {
     MatDialogContent,
     MatDialogTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let texts = textKey();
@@ -69,7 +71,7 @@ export interface Ticked<E extends IepEntry> {
         @for (step of [steps[at()]]; track step.entry.id) {
           <h3 #heading tabindex="-1">
             {{ offerTexts + '.step' | transloco: { n: at() + 1, of: steps.length } }}
-            {{ step.entry | localName }}
+            <bdi>{{ step.entry | localName }}</bdi>
           </h3>
           <ng-container *ngTemplateOutlet="form(); context: { $implicit: step }" />
         }

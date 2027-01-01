@@ -11,7 +11,15 @@ import {
 import { MatButton } from '@angular/material/button';
 import { AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag, TagTone, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  Tag,
+  TagTone,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { IepSessionRecord, SessionChange } from '../data-access/session-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -26,18 +34,25 @@ import { RecordDifferences, beforeAndAfter } from './record-differences';
 @Component({
   selector: 'app-change-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, IepPersonPipe, RecordDifferences, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    IepIsolatedPipe,
+    IepPersonPipe,
+    RecordDifferences,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let c = change();
     <p class="muted">
-      {{
-        'iep.record.changes.' + (c.status === 'Applied' ? 'madeBy' : 'proposedBy')
-          | transloco
-            : {
-                name: (c.by | iepPerson | iepIsolated),
-                at: (c.at | appDate: 'datetime' | iepIsolated),
-              }
-      }}
+      <app-sentence
+        [key]="'iep.record.changes.' + (c.status === 'Applied' ? 'madeBy' : 'proposedBy')"
+        [params]="{
+          name: (c.by | iepPerson | iepIsolated),
+          at: (c.at | appDate: 'datetime' | iepIsolated),
+        }"
+      />
     </p>
     <p>
       {{ 'iep.actions.reason' | transloco }}: <bdi class="text">{{ c.reason }}</bdi>
@@ -214,7 +229,16 @@ const TONES: Record<SessionChange['status'], TagTone> = {
 @Component({
   selector: 'app-past-changes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, ChangeText, IepIsolatedPipe, IepPersonPipe, Tag, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    ChangeText,
+    IepIsolatedPipe,
+    IepPersonPipe,
+    Tag,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     <section class="card">
       <details>
@@ -231,14 +255,13 @@ const TONES: Record<SessionChange['status'], TagTone> = {
               @if (c.decidedAt; as at) {
                 <p class="muted">
                   @if (c.decidedBy) {
-                    {{
-                      'iep.record.changes.decidedBy'
-                        | transloco
-                          : {
-                              name: (c.decidedBy | iepPerson | iepIsolated),
-                              at: (at | appDate: 'datetime' | iepIsolated),
-                            }
-                    }}
+                    <app-sentence
+                      key="iep.record.changes.decidedBy"
+                      [params]="{
+                        name: (c.decidedBy | iepPerson | iepIsolated),
+                        at: (at | appDate: 'datetime' | iepIsolated),
+                      }"
+                    />
                   } @else {
                     {{ 'iep.history.bySystem' | transloco }} ·
                     <bdi>{{ at | appDate: 'datetime' }}</bdi>

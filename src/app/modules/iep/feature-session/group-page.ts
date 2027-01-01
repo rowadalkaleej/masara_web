@@ -24,6 +24,9 @@ import {
   PageAbove,
   PageHeader,
   Skeleton,
+  TextLangDirective,
+  Sentence,
+  isolated,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
@@ -50,6 +53,8 @@ import { SESSION_LINE } from './session-line';
     RouterLink,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -116,7 +121,7 @@ import { SESSION_LINE } from './session-line';
     } @else {
       <app-skeleton kind="form" />
     }
-    <p class="cdk-visually-hidden" role="status">{{ said() }}</p>
+    <p class="cdk-visually-hidden" role="status"><app-sentence [text]="said()" /></p>
   `,
   styles: [
     SESSION_LINE,
@@ -229,7 +234,7 @@ export class GroupPage implements HasUnsavedChanges {
       .filter((member) => member.said())
       .map((member) =>
         this.transloco.translate('iep.group.said', {
-          name: studentName(member.member().student, this.language.code()),
+          name: isolated(studentName(member.member().student, this.language.code())),
           text: member.said(),
         }),
       )

@@ -3,7 +3,17 @@ import { MatButton } from '@angular/material/button';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { LanguageService, PortalLinks } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, LoadFailed, Loaded, PageHeader, Skeleton, Tag } from '@shared';
+import {
+  AppDatePipe,
+  EmptyState,
+  LoadFailed,
+  Loaded,
+  PageHeader,
+  Skeleton,
+  Tag,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 
 /** The signed-in user's notifications (F3, G1): newest first, unread and handled ones marked; opening one marks it
@@ -21,6 +31,8 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
     MatButton,
     MatSlideToggle,
     Tag,
+    WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -34,7 +46,8 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
           matButton="outlined"
           type="button"
           (click)="readAll()"
-          [disabled]="!list.value()?.unreadCount"
+          [appWaits]="busy() || list.loading()"
+          [notNow]="whyNoReadAll()"
         >
           {{ 'notifications.markAllRead' | transloco }}
         </button>
@@ -72,14 +85,21 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
       }
       @if (data.page.totalCount > data.page.pageSize) {
         <nav class="pager" [attr.aria-label]="'notifications.pages' | transloco">
-          <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+          <button
+            matButton
+            type="button"
+            [appWaits]="false"
+            [notNow]="page() <= 1 && 'notifications.firstPage'"
+            (click)="page.set(page() - 1)"
+          >
             {{ 'notifications.previous' | transloco }}
           </button>
           <span>{{ 'notifications.pageOf' | transloco: { page: page(), pages: pages() } }}</span>
           <button
             matButton
             type="button"
-            [disabled]="page() >= pages()"
+            [appWaits]="false"
+            [notNow]="page() >= pages() && 'notifications.lastPage'"
             (click)="page.set(page() + 1)"
           >
             {{ 'notifications.next' | transloco }}
@@ -142,6 +162,12 @@ export class MyNotificationsPage {
     0,
   );
 
+  protected readonly busy = signal(false);
+  protected readonly whyNoReadAll = computed(() => {
+    if (this.list.failed()) return 'common.loadFailed';
+    return !this.list.value()?.unreadCount && 'notifications.nothingUnread';
+  });
+
   protected title(n: NotificationItem): string {
     return this.language.code() === 'ar' ? n.titleAr : n.titleEn;
   }
@@ -172,6 +198,13 @@ export class MyNotificationsPage {
   }
 
   protected readAll(): void {
-    this.api.markAllRead().subscribe(() => this.list.reload());
+    this.busy.set(true);
+    this.api.markAllRead().subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.list.reload();
+      },
+      error: () => this.busy.set(false),
+    });
   }
 }

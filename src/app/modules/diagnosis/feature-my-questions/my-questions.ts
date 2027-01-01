@@ -15,7 +15,13 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, clearApiErrors, WaitsDirective } from '@shared';
+import {
+  HasUnsavedChanges,
+  LocalNamePipe,
+  clearApiErrors,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
 import { Question, Questions } from '../data-access/parent-item-models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -46,6 +52,7 @@ const OUTDATED = new Set([
     MatButton,
     QuestionRow,
     WaitsDirective,
+    TextLangDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -67,7 +74,9 @@ const OUTDATED = new Set([
             {{ 'diagnosis.myQuestions.notKept' | transloco }}
             <ul>
               @for (q of gone(); track q.itemId) {
-                <li>{{ q | localName }}</li>
+                <li>
+                  <bdi>{{ q | localName }}</bdi>
+                </li>
               }
             </ul>
           </div>

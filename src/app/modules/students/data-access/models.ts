@@ -313,7 +313,8 @@ export interface ParentChild {
   fullNameAr: string;
   fullNameEn: string | null;
   branchId: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   relation: GuardianRelation;
   isPrimary: boolean;
   hasAccess: boolean;
@@ -355,7 +356,8 @@ export interface FamilyMember {
   fullNameEn: string | null;
   gender: Gender;
   branchId: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   isLimited: boolean;
   gradeNameAr: string | null;
   gradeNameEn: string | null;
@@ -375,7 +377,8 @@ export interface SiblingItem {
   relation: 'Brother' | 'Sister';
   source: 'SameFamily' | 'Added';
   branchId: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   studentNumber: string | null;
   status: StudentStatus | null;
   isLimited: boolean;
@@ -396,7 +399,8 @@ export interface EnrolmentItem {
   studentId: string;
   academicYearId: string;
   branchId: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   gradeId: string;
   gradeNameAr: string | null;
   gradeNameEn: string | null;
@@ -665,7 +669,8 @@ export interface MyChildItem {
   fullNameEn: string | null;
   studentNumber: string;
   branchId: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   gradeNameAr: string | null;
   gradeNameEn: string | null;
   groupNameAr: string | null;

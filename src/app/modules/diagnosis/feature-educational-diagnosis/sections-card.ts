@@ -5,7 +5,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionSummary } from '../data-access/section-models';
 import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
@@ -32,6 +32,7 @@ import { SectionStateTag } from '../ui/section-ui';
     Tag,
     MatButton,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -47,7 +48,9 @@ import { SectionStateTag } from '../ui/section-ui';
         @for (s of diagnosis().sections; track s.id) {
           <li class="section">
             <div class="about">
-              <a [routerLink]="['/diagnosis/sections', s.id]">{{ s.discipline | localName }}</a>
+              <a [routerLink]="['/diagnosis/sections', s.id]"
+                ><bdi>{{ s.discipline | localName }}</bdi></a
+              >
               <app-section-state [state]="s.state" />
               @if (s.needsReassign) {
                 <app-tag tone="waiting">{{
@@ -60,7 +63,8 @@ import { SectionStateTag } from '../ui/section-ui';
               <span class="muted line">
                 {{ 'diagnosis.sections.filledBy' | transloco }}
                 @if (s.assignee) {
-                  {{ s.assignee | dxName }}
+                  &ngsp;<bdi>{{ s.assignee | dxName }}</bdi
+                  >&ngsp;
                 } @else {
                   {{ 'diagnosis.sections.supervisors' | transloco }}
                 }
@@ -69,7 +73,8 @@ import { SectionStateTag } from '../ui/section-ui';
               </span>
               @if (s.signedAt) {
                 <span class="muted line">
-                  {{ 'diagnosis.sections.signedBy' | transloco }} {{ s.signedBy | dxName }} ·
+                  {{ 'diagnosis.sections.signedBy' | transloco }}
+                  <bdi>{{ s.signedBy | dxName }}</bdi> ·
                   <bdi>{{ s.signedAt | appDate: 'datetime' }}</bdi>
                 </span>
               }

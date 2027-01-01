@@ -12,7 +12,14 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, localText, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  localText,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
@@ -51,6 +58,7 @@ export interface StartReDiagnosisData<T> {
     MatRadioButton,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
@@ -97,7 +105,9 @@ export interface StartReDiagnosisData<T> {
             <p class="muted">{{ 'diagnosis.reDiagnosis.start.versionsHint' | transloco }}</p>
             @for (c of newer(); track c.checklistId) {
               <div class="checklist">
-                <strong [id]="'version-' + c.checklistId">{{ name(c) }}</strong>
+                <strong [id]="'version-' + c.checklistId"
+                  ><bdi>{{ name(c) }}</bdi></strong
+                >
                 <mat-radio-group
                   [attr.aria-labelledby]="'version-' + c.checklistId"
                   [disabled]="busy()"

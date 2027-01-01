@@ -15,7 +15,15 @@ import { MatInput } from '@angular/material/input';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  ListSelect,
+  Loaded,
+  WaitsDirective,
+  staysOpenWhile,
+  Sentence,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, REASON_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -63,6 +71,7 @@ export function historyDialog(data: HistoryDialogData): MatDialogConfig<HistoryD
     MatInput,
     MatButton,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let texts = 'conversations.history.' + data.action;
@@ -70,10 +79,12 @@ export function historyDialog(data: HistoryDialogData): MatDialogConfig<HistoryD
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-dialog-content>
         <p class="warning" [id]="warningId">
-          {{ texts + '.warning' | transloco: { title, student: student() } }}
+          <app-sentence [key]="texts + '.warning'" [params]="{ title, student: student() }" />
         </p>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          <div class="alert alert-danger" role="alert">
+            <app-sentence [key]="e.key" [params]="e.params" />
+          </div>
         }
         @if (candidates) {
           <app-form-field

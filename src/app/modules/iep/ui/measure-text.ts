@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
-import { localText } from '@shared';
+import { localText, TextLangDirective } from '@shared';
 import { IepPoint, IepText, MeasurementType } from '../data-access/models';
 import { IepTextPipe, isolated } from './iep-ui';
 
@@ -25,7 +25,7 @@ export function measureWords(): (
 @Component({
   selector: 'app-measure-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe],
+  imports: [IepTextPipe, TextLangDirective],
   template: `
     @if (value() === null) {
       —
@@ -38,7 +38,7 @@ export function measureWords(): (
           <bdi dir="ltr">{{ value() }}%</bdi>
         }
         @default {
-          <bdi dir="ltr">{{ value() }}</bdi> {{ unit() | iepText }}
+          <bdi dir="ltr">{{ value() }}</bdi>&ngsp;<bdi>{{ unit() | iepText }}</bdi>
         }
       }
     }

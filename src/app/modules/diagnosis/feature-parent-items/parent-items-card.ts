@@ -13,6 +13,7 @@ import {
   Tag,
   focusAfterRemoval,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -45,6 +46,7 @@ import { ParentAnswerText } from '../ui/parent-answer';
     ParentAnswerText,
     Tag,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -84,13 +86,15 @@ import { ParentAnswerText } from '../ui/parent-answer';
         <p>{{ 'diagnosis.parentItems.' + state() | transloco }}</p>
         @if (p.isOn && p.askedAt) {
           <p class="muted">
-            {{ 'diagnosis.parentItems.askedBy' | transloco }} {{ p.askedBy | dxName }} ·
+            {{ 'diagnosis.parentItems.askedBy' | transloco }} <bdi>{{ p.askedBy | dxName }}</bdi> ·
             <bdi>{{ p.askedAt | appDate: 'datetime' }}</bdi>
           </p>
         }
         @for (s of sections(); track s.id) {
           <h3>
-            <a [routerLink]="['/diagnosis/sections', s.id]">{{ s.discipline | localName }}</a>
+            <a [routerLink]="['/diagnosis/sections', s.id]"
+              ><bdi>{{ s.discipline | localName }}</bdi></a
+            >
           </h3>
           @if (isWithheld(s)) {
             <p class="muted">{{ 'diagnosis.parentItems.sectionHidden' | transloco }}</p>
@@ -98,7 +102,9 @@ import { ParentAnswerText } from '../ui/parent-answer';
           <ul>
             @for (i of s.items; track i.itemId) {
               <li class="item">
-                <span class="name">{{ i | localName }}</span>
+                <span class="name"
+                  ><bdi>{{ i | localName }}</bdi></span
+                >
                 @if (!i.isChosen) {
                   <app-tag>{{ 'diagnosis.parentItems.noLongerAsked' | transloco }}</app-tag>
                 }

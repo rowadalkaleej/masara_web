@@ -166,7 +166,9 @@ describe('a history, in words', () => {
     }
     expect(table.textContent).not.toMatch(RAW);
     return [...table.querySelectorAll('.changes li')].map((li) =>
-      [...li.querySelectorAll('strong, bdi')].map((part) => part.textContent!.trim()).join(' | '),
+      [...li.querySelectorAll('strong, .muted > app-sentence')]
+        .map((part) => part.textContent!.trim())
+        .join(' | '),
     );
   }
 

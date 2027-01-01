@@ -9,7 +9,15 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { BarAction, LocalNamePipe, PageHeader, Tag, TitleActions } from '@shared';
+import {
+  BarAction,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  TitleActions,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepStudent, OfferedTemplate } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepStudentLinePipe, IepTextPipe } from '../ui/iep-ui';
 import { SettingGroup } from '../ui/setting-group';
@@ -29,6 +37,8 @@ import { SETTING_GROUPS } from '../ui/setting-text';
     SettingGroup,
     Tag,
     TitleActions,
+    TextLangDirective,
+    Sentence,
   ],
   host: { tabindex: '-1' },
   template: `
@@ -50,7 +60,7 @@ import { SETTING_GROUPS } from '../ui/setting-text';
         <dl class="fields">
           <dt>{{ 'iep.setUp.ages' | transloco }}</dt>
           <dd class="ages">
-            <bdi>{{ (o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco) }}</bdi>
+            <app-sentence [names]="(o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco)" />
           </dd>
           <dt>{{ 'iep.setUp.whenToUse' | transloco }}</dt>
           <dd>

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { MedicalDiagnosisItem } from '../data-access/models';
 import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
@@ -12,11 +12,21 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
 @Component({
   selector: 'app-medical-diagnosis-record',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe, DxNamePipe, MedicalDiagnosisDetails, Tag],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    LocalNamePipe,
+    DxNamePipe,
+    MedicalDiagnosisDetails,
+    Tag,
+    TextLangDirective,
+  ],
   template: `
     @let r = record();
     <div class="head">
-      <h3>{{ r.diagnosis | localName }}</h3>
+      <h3>
+        <bdi>{{ r.diagnosis | localName }}</bdi>
+      </h3>
       <app-tag [tone]="r.state === 'Current' ? 'success' : 'neutral'">{{
         'diagnosis.medical.states.' + r.state | transloco
       }}</app-tag>
@@ -30,12 +40,12 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     <app-medical-diagnosis-details [record]="r">
       <dt>{{ 'diagnosis.medical.enteredBy' | transloco }}</dt>
       <dd>
-        {{ r.enteredBy | dxName }} · <bdi>{{ r.enteredAt | appDate: 'datetime' }}</bdi>
+        <bdi>{{ r.enteredBy | dxName }}</bdi> · <bdi>{{ r.enteredAt | appDate: 'datetime' }}</bdi>
       </dd>
       @if (r.noLongerAppliesAt) {
         <dt>{{ 'diagnosis.medical.noLongerApplies.markedBy' | transloco }}</dt>
         <dd>
-          {{ r.noLongerAppliesBy | dxName }} ·
+          <bdi>{{ r.noLongerAppliesBy | dxName }}</bdi> ·
           <bdi>{{ r.noLongerAppliesAt | appDate: 'datetime' }}</bdi>
         </dd>
       }

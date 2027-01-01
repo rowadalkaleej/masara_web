@@ -10,6 +10,7 @@ import {
 import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
+import { TextLangDirective, Sentence } from '@shared';
 import { ChecklistLoadPreview } from '../data-access/checklists.api';
 import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
 
@@ -17,7 +18,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
 @Component({
   selector: 'app-checklist-load-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatCheckbox],
+  imports: [TranslocoPipe, MatCheckbox, TextLangDirective, Sentence],
   template: `
     @if (errors().length) {
       <section class="card errors">
@@ -38,7 +39,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
               @if (e.columnKey) {
                 <strong>{{ e.columnKey | transloco }}</strong>
               }
-              <span class="message">{{ e.key | transloco: e.args }}</span>
+              <span class="message"><app-sentence [key]="e.key" [params]="e.args" /></span>
             </li>
           }
         </ul>
@@ -55,7 +56,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
               @if (n.columnKey) {
                 <strong>{{ n.columnKey | transloco }}</strong>
               }
-              <span class="message">{{ n.key | transloco: n.args }}</span>
+              <span class="message"><app-sentence [key]="n.key" [params]="n.args" /></span>
               @if (n.rows) {
                 <span class="muted"
                   >{{ 'catalog.checklists.load.rows' | transloco }}
@@ -103,7 +104,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
                   <th scope="row">
                     {{ r.row }}
                     @for (e of r.errors; track $index) {
-                      <div class="error">{{ e.key | transloco: e.args }}</div>
+                      <div class="error"><app-sentence [key]="e.key" [params]="e.args" /></div>
                     }
                   </th>
                   @for (c of r.cells; track c.column) {
@@ -126,7 +127,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
                         }}</span>
                       }
                       @for (e of c.errors; track $index) {
-                        <div class="error">{{ e.key | transloco: e.args }}</div>
+                        <div class="error"><app-sentence [key]="e.key" [params]="e.args" /></div>
                       }
                     </td>
                   }

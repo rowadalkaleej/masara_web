@@ -20,6 +20,9 @@ import {
   StatusBadge,
   translationChanges,
   AppDatePipe,
+  TextLangDirective,
+  joinNames,
+  Sentence,
 } from '@shared';
 import { map } from 'rxjs';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
@@ -53,6 +56,8 @@ type StatusFilter = 'active' | 'inactive' | null;
     MatSelect,
     MatOption,
     ListSelect,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -119,6 +124,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     </div>
 
     <app-data-table
+      [name]="'identity.users.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
@@ -135,7 +141,9 @@ type StatusFilter = 'active' | 'inactive' | null;
           @case ('name') {
             @let name = lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
             <!-- The name goes along for the access-only page, which cannot ask the API for it. -->
-            <a [routerLink]="row.id" [state]="{ name }">{{ name }}</a>
+            <a [routerLink]="row.id" [state]="{ name }"
+              ><bdi>{{ name }}</bdi></a
+            >
             <div class="muted small">
               <bdi dir="ltr">
                 {{ row.email }}
@@ -146,7 +154,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             </div>
           }
           @case ('roles') {
-            {{ roleNames(row) }}
+            <app-sentence [names]="roleNames(row)" />
           }
           @case ('lastSignInAt') {
             <span dir="ltr">{{
@@ -160,7 +168,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             }
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
@@ -243,9 +251,8 @@ export class UsersList {
 
   protected roleNames(row: UserListItem): string {
     const ar = this.lang() === 'ar';
-    return (
-      [...new Set(row.roles.map((r) => (ar ? r.nameAr : r.nameEn)))].join(ar ? '، ' : ', ') || '—'
-    );
+    const names = new Set(row.roles.map((r) => (ar ? r.nameAr : r.nameEn)));
+    return joinNames([...names], ar ? '، ' : ', ') || '—';
   }
 
   protected update(change: Partial<UserListQuery>): void {

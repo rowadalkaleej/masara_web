@@ -17,6 +17,7 @@ import {
   Tag,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -47,6 +48,7 @@ import { Ticklist } from './ticklist';
     Tag,
     Ticklist,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-dialog-frame
@@ -89,16 +91,16 @@ import { Ticklist } from './ticklist';
                 <ng-container afterWording>
                   <dt>{{ 'iep.offer.goal' | transloco }}</dt>
                   <dd>
-                    {{ objective.domain | localName }}
+                    <bdi>{{ objective.domain | localName }}</bdi>&ngsp;
                     @if (objective.subject) {
-                      · {{ objective.subject | localName }}
+                      · <bdi>{{ objective.subject | localName }}</bdi>
                     }
                   </dd>
                 </ng-container>
                 <dt>{{ 'iep.objectives.responsible' | transloco }}</dt>
                 <dd>
                   @if (objective.responsible) {
-                    {{ objective.responsible | iepPerson }}
+                    <bdi>{{ objective.responsible | iepPerson }}</bdi>
                   } @else {
                     {{ 'iep.objectives.nobody' | transloco }}
                   }
@@ -106,7 +108,9 @@ import { Ticklist } from './ticklist';
                 @if (objective.points.length) {
                   <dt>{{ 'iep.objectives.covers' | transloco }}</dt>
                   @for (point of objective.points; track $index) {
-                    <dd>{{ point | iepText }}</dd>
+                    <dd>
+                      <bdi>{{ point | iepText }}</bdi>
+                    </dd>
                   }
                 }
               </app-objective-facts>

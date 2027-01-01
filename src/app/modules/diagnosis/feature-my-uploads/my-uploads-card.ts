@@ -26,6 +26,7 @@ import {
   Tag,
   applyDefinitionErrors,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
@@ -50,6 +51,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
     FilePicker,
     Tag,
     WaitsDirective,
+    TextLangDirective,
   ],
   providers: [provideTranslocoScope('diagnosis')],
   template: `

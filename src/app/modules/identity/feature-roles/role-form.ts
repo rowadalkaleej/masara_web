@@ -7,9 +7,18 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
-import { FormField, PageHeader, applyApiErrors, WaitsDirective } from '@shared';
+import {
+  EditedRecord,
+  FormField,
+  LoadFailed,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+  applyApiErrors,
+  TextLangDirective,
+} from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
-import { AccessLevel } from '../data-access/models';
+import { AccessLevel, RoleDetails } from '../data-access/models';
 import { inlineErrorKey } from '../ui/errors';
 
 /**
@@ -31,69 +40,97 @@ import { inlineErrorKey } from '../ui/errors';
     MatOption,
     MatButton,
     WaitsDirective,
+    LoadFailed,
+    Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
       [title]="(roleId() ? 'identity.roles.editTitle' : 'identity.roles.createTitle') | transloco"
       [above]="[{ labelKey: 'nav.roles', link: '/identity/roles' }]"
     />
-    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @if (formError(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    @switch (record.state()) {
+      @case ('loading') {
+        <app-skeleton kind="form" />
       }
-      <div class="form-grid">
-        <app-form-field
-          [label]="'identity.roles.nameAr' | transloco"
-          for="nameAr"
-          [required]="true"
-          [control]="form.controls.nameAr"
-        >
-          <mat-form-field
-            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'identity.roles.nameEn' | transloco"
-          for="nameEn"
-          [required]="true"
-          [control]="form.controls.nameEn"
-        >
-          <mat-form-field
-            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'identity.roles.level' | transloco"
-          for="level"
-          [required]="true"
-          [control]="form.controls.level"
-          [hint]="(roleId() ? 'identity.roles.levelFixed' : 'identity.roles.levelHint') | transloco"
-        >
-          <mat-form-field>
-            <mat-select id="level" aria-labelledby="level-label" formControlName="level">
-              @for (l of levels; track l) {
-                <mat-option [value]="l">{{ 'level.' + l | transloco }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'identity.roles.description' | transloco"
-          for="description"
-          [control]="form.controls.description"
-        >
-          <mat-form-field>
-            <textarea matInput id="description" formControlName="description" rows="2"></textarea>
-          </mat-form-field>
-        </app-form-field>
-      </div>
-      <div class="form-actions">
-        <a matButton routerLink="..">{{ 'common.cancel' | transloco }}</a>
-        <button matButton="filled" type="submit" [appWaits]="saving()">
-          {{ 'common.save' | transloco }}
-        </button>
-      </div>
-    </form>
+      @case ('failed') {
+        <app-load-failed data-removes (retry)="record.load()" />
+      }
+      @default {
+        <form class="card" data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
+          @if (formError(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          }
+          @if (conflict()) {
+            <div class="alert alert-danger" role="alert">
+              {{ 'definitions.form.conflict' | transloco }}
+              <button type="button" class="reload link-button" (click)="record.load()">
+                {{ 'definitions.form.reload' | transloco }}
+              </button>
+            </div>
+          }
+          <div class="form-grid">
+            <app-form-field
+              [label]="'identity.roles.nameAr' | transloco"
+              for="nameAr"
+              [required]="true"
+              [control]="form.controls.nameAr"
+            >
+              <mat-form-field
+                ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'identity.roles.nameEn' | transloco"
+              for="nameEn"
+              [required]="true"
+              [control]="form.controls.nameEn"
+            >
+              <mat-form-field
+                ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
+              /></mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'identity.roles.level' | transloco"
+              for="level"
+              [required]="true"
+              [control]="form.controls.level"
+              [hint]="
+                (roleId() ? 'identity.roles.levelFixed' : 'identity.roles.levelHint') | transloco
+              "
+            >
+              <mat-form-field>
+                <mat-select id="level" aria-labelledby="level-label" formControlName="level">
+                  @for (l of levels; track l) {
+                    <mat-option [value]="l">{{ 'level.' + l | transloco }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'identity.roles.description' | transloco"
+              for="description"
+              [control]="form.controls.description"
+            >
+              <mat-form-field>
+                <textarea
+                  matInput
+                  id="description"
+                  formControlName="description"
+                  rows="2"
+                ></textarea>
+              </mat-form-field>
+            </app-form-field>
+          </div>
+          <div class="form-actions">
+            <a matButton routerLink="..">{{ 'common.cancel' | transloco }}</a>
+            <button matButton="filled" type="submit" [appWaits]="saving()">
+              {{ 'common.save' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    }
   `,
 })
 export class RoleForm implements OnInit {
@@ -107,7 +144,13 @@ export class RoleForm implements OnInit {
   protected readonly levels: AccessLevel[] = ['branch', 'platform'];
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
+  /** Somebody else saved the role since it was read. */
+  protected readonly conflict = signal(false);
   private version = 0;
+  protected readonly record = new EditedRecord(
+    () => this.api.role(this.roleId()!),
+    (role) => this.show(role),
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     nameAr: ['', [Validators.required, Validators.maxLength(100)]],
@@ -117,19 +160,21 @@ export class RoleForm implements OnInit {
   });
 
   ngOnInit(): void {
-    const id = this.roleId();
-    if (!id) {
+    if (!this.roleId()) {
       return;
     }
     this.form.controls.level.disable();
-    this.api.role(id).subscribe((role) => {
-      this.version = role.version;
-      this.form.patchValue({
-        nameAr: role.nameAr,
-        nameEn: role.nameEn,
-        level: role.level,
-        description: role.description ?? '',
-      });
+    this.record.load();
+  }
+
+  private show(role: RoleDetails): void {
+    this.version = role.version;
+    this.conflict.set(false);
+    this.form.patchValue({
+      nameAr: role.nameAr,
+      nameEn: role.nameEn,
+      level: role.level,
+      description: role.description ?? '',
     });
   }
 
@@ -147,6 +192,7 @@ export class RoleForm implements OnInit {
     const id = this.roleId();
     this.saving.set(true);
     this.formError.set(null);
+    this.conflict.set(false);
     const request = id
       ? this.api.updateRole(id, input, this.version)
       : this.api.createRole({ ...input, level: value.level, permissions: [] });
@@ -159,6 +205,8 @@ export class RoleForm implements OnInit {
         this.saving.set(false);
         if (error.code === 'validation.failed') {
           applyApiErrors(this.form, error);
+        } else if (error.code === 'common.concurrency_conflict') {
+          this.conflict.set(true);
         } else {
           this.formError.set(inlineErrorKey(error));
         }

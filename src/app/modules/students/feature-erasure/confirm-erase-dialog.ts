@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, westernNumber } from '@shared';
+import { FormField, westernNumber, TextLangDirective } from '@shared';
 import { EndedPeriodItem } from '../data-access/erasure.models';
 import { ERASURE_STUDENT_ID } from '../ui/erasure-student';
 import { isolate, oneOf, partsKey } from '../ui/erasure-ui';
@@ -37,6 +37,7 @@ import { StudentNamePipe } from '../ui/student-ui';
     MatFormField,
     MatInput,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.confirm.title' | transloco }}</h2>

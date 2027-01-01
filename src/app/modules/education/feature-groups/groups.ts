@@ -6,6 +6,8 @@ import {
   inject,
   input,
   signal,
+  effect,
+  untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -39,6 +41,7 @@ import {
   DataTable,
   DataTableColumn,
   DefinitionApis,
+  EditedRecord,
   EmptyState,
   FormField,
   ListSelect,
@@ -56,6 +59,7 @@ import {
   inlineApiErrorKey,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
@@ -106,6 +110,8 @@ interface CopyDialogResult {
     MatOption,
     MatCheckbox,
     MatButton,
+    TextLangDirective,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.groups.copy' | transloco }}</h2>
@@ -119,7 +125,9 @@ interface CopyDialogResult {
           [aria-label]="'education.groups.targetYear' | transloco"
         >
           @for (y of targets; track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            <mat-option [value]="y.id"
+              ><bdi>{{ y | localName }}</bdi></mat-option
+            >
           }
         </mat-select>
       </mat-form-field>
@@ -134,7 +142,7 @@ interface CopyDialogResult {
         @for (g of data.groups; track g.id) {
           <li>
             <mat-checkbox [checked]="selected().has(g.id)" (change)="toggle(g.id, $event.checked)">
-              <span dir="ltr" class="mono">{{ g.code }}</span> · {{ g | localName }}
+              <span dir="ltr" class="mono">{{ g.code }}</span> · <bdi>{{ g | localName }}</bdi>
             </mat-checkbox>
           </li>
         }
@@ -145,7 +153,8 @@ interface CopyDialogResult {
       <button
         matButton="filled"
         type="button"
-        [disabled]="!target() || !selected().size"
+        [appWaits]="false"
+        [notNow]="toChoose()"
         (click)="submit()"
       >
         {{ 'education.groups.copy' | transloco }}
@@ -175,6 +184,11 @@ export class CopyGroupsDialog {
   protected readonly selected = signal(new Set(this.data.groups.map((g) => g.id)));
   protected readonly allSelected = computed(() => this.selected().size === this.data.groups.length);
   protected readonly someSelected = computed(() => this.selected().size > 0 && !this.allSelected());
+
+  protected readonly toChoose = computed(() => {
+    if (!this.target()) return 'education.groups.chooseTargetYear';
+    return !this.selected().size && 'common.nothingChosen';
+  });
 
   protected toggle(id: string, on: boolean): void {
     this.selected.update((s) => {
@@ -217,6 +231,7 @@ export class CopyGroupsDialog {
     MatOption,
     ListSelect,
     LoadFailed,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -287,6 +302,7 @@ export class CopyGroupsDialog {
       <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
     }
     <app-data-table
+      [name]="'education.groups.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
@@ -303,16 +319,16 @@ export class CopyGroupsDialog {
             <a [routerLink]="row.id" dir="ltr" class="mono">{{ row.code }}</a>
           }
           @case ('name') {
-            {{ row | localName }}
+            <bdi>{{ row | localName }}</bdi>
           }
           @case ('program') {
-            {{ nameOf(programs, row.programId) }}
+            <bdi>{{ nameOf(programs, row.programId) }}</bdi>
           }
           @case ('grade') {
-            {{ row.gradeId ? nameOf(grades, row.gradeId) : nameOf(stages, row.stageId) }}
+            <bdi>{{ row.gradeId ? nameOf(grades, row.gradeId) : nameOf(stages, row.stageId) }}</bdi>
           }
           @case ('year') {
-            {{ nameOf(yearNames, row.academicYearId) }}
+            <bdi>{{ nameOf(yearNames, row.academicYearId) }}</bdi>
           }
           @case ('status') {
             <app-tag [tone]="$any(tone)[row.status]">{{
@@ -320,7 +336,7 @@ export class CopyGroupsDialog {
             }}</app-tag>
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
@@ -454,186 +470,207 @@ export class GroupsList {
     MatButton,
     ListSelect,
     WaitsDirective,
+    LoadFailed,
+    Skeleton,
+    EmptyState,
   ],
   template: `
     <app-page-header
       [title]="(id() ? 'education.groups.edit' : 'education.groups.new') | transloco"
       [above]="above"
     />
-    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @if (error(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    @if (id() && !branchId()) {
+      <app-empty-state [title]="'education.noBranch' | transloco" />
+    } @else {
+      @switch (record.state()) {
+        @case ('loading') {
+          <app-skeleton kind="form" />
+        }
+        @case ('failed') {
+          <app-load-failed data-removes (retry)="record.load()" />
+        }
+        @default {
+          <form class="card" data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
+            @if (error(); as e) {
+              <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+            }
+            @for (w of warnings(); track w) {
+              <div class="alert alert-warning" role="status">
+                {{ warningKey(w) | transloco }}
+              </div>
+            }
+            <div class="form-grid">
+              <app-form-field
+                [label]="'education.fields.academicYear' | transloco"
+                for="academicYearId"
+                [required]="true"
+                [control]="form.controls.academicYearId"
+              >
+                <app-list-select
+                  inputId="academicYearId"
+                  formControlName="academicYearId"
+                  [list]="years"
+                  emptyKey="education.years.empty"
+                />
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.code' | transloco"
+                for="code"
+                [required]="true"
+                [control]="form.controls.code"
+              >
+                <mat-form-field
+                  ><input matInput id="code" formControlName="code" dir="ltr" (input)="upper()"
+                /></mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.nameAr' | transloco"
+                for="nameAr"
+                [required]="true"
+                [control]="form.controls.nameAr"
+              >
+                <mat-form-field
+                  ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
+                /></mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.nameEn' | transloco"
+                for="nameEn"
+                [required]="true"
+                [control]="form.controls.nameEn"
+              >
+                <mat-form-field
+                  ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
+                /></mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.program' | transloco"
+                for="programId"
+                [control]="form.controls.programId"
+              >
+                <app-definition-picker
+                  inputId="programId"
+                  formControlName="programId"
+                  type="education.program"
+                  [label]="'education.fields.program' | transloco"
+                />
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.stage' | transloco"
+                for="stageId"
+                [control]="form.controls.stageId"
+              >
+                <app-definition-picker
+                  inputId="stageId"
+                  formControlName="stageId"
+                  type="education.stage"
+                  [label]="'education.fields.stage' | transloco"
+                />
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.grade' | transloco"
+                for="gradeId"
+                [control]="form.controls.gradeId"
+                [hint]="'education.groups.gradeHint' | transloco"
+              >
+                <app-definition-picker
+                  inputId="gradeId"
+                  formControlName="gradeId"
+                  type="education.grade"
+                  [parentId]="stageId()"
+                  [label]="'education.fields.grade' | transloco"
+                />
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.capacity' | transloco"
+                for="capacity"
+                [required]="true"
+                [control]="form.controls.capacity"
+              >
+                <mat-form-field
+                  ><input matInput id="capacity" type="number" min="1" formControlName="capacity"
+                /></mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.ageMinMonths' | transloco"
+                for="ageMin"
+                [control]="form.controls.ageMinMonths"
+              >
+                <mat-form-field
+                  ><input matInput id="ageMin" type="number" min="0" formControlName="ageMinMonths"
+                /></mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'education.fields.ageMaxMonths' | transloco"
+                for="ageMax"
+                [control]="form.controls.ageMaxMonths"
+              >
+                <mat-form-field
+                  ><input matInput id="ageMax" type="number" min="0" formControlName="ageMaxMonths"
+                /></mat-form-field>
+              </app-form-field>
+            </div>
+            <app-form-field
+              [label]="'education.fields.domains' | transloco"
+              for="domainIds"
+              [control]="form.controls.domainIds"
+            >
+              <app-definition-picker
+                inputId="domainIds"
+                formControlName="domainIds"
+                type="catalog.domain"
+                [multiple]="true"
+                [label]="'education.fields.domains' | transloco"
+              />
+            </app-form-field>
+            <div class="form-grid">
+              <app-form-field
+                [label]="'definitions.fields.descriptionAr' | transloco"
+                for="descriptionAr"
+                [control]="form.controls.descriptionAr"
+              >
+                <mat-form-field>
+                  <textarea
+                    matInput
+                    id="descriptionAr"
+                    rows="2"
+                    formControlName="descriptionAr"
+                    dir="rtl"
+                    lang="ar"
+                  ></textarea>
+                </mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.descriptionEn' | transloco"
+                for="descriptionEn"
+                [control]="form.controls.descriptionEn"
+              >
+                <mat-form-field>
+                  <textarea
+                    matInput
+                    id="descriptionEn"
+                    rows="2"
+                    formControlName="descriptionEn"
+                    dir="ltr"
+                    lang="en"
+                  ></textarea>
+                </mat-form-field>
+              </app-form-field>
+            </div>
+            <div class="form-actions">
+              <a
+                matButton
+                [routerLink]="id() ? ['/education/groups', id()] : '/education/groups'"
+                >{{ 'common.cancel' | transloco }}</a
+              >
+              <button matButton="filled" type="submit" [appWaits]="saving()">
+                {{ 'common.save' | transloco }}
+              </button>
+            </div>
+          </form>
+        }
       }
-      @for (w of warnings(); track w) {
-        <div class="alert alert-warning" role="status">
-          {{ warningKey(w) | transloco }}
-        </div>
-      }
-      <div class="form-grid">
-        <app-form-field
-          [label]="'education.fields.academicYear' | transloco"
-          for="academicYearId"
-          [required]="true"
-          [control]="form.controls.academicYearId"
-        >
-          <app-list-select
-            inputId="academicYearId"
-            formControlName="academicYearId"
-            [list]="years"
-            emptyKey="education.years.empty"
-          />
-        </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.code' | transloco"
-          for="code"
-          [required]="true"
-          [control]="form.controls.code"
-        >
-          <mat-form-field
-            ><input matInput id="code" formControlName="code" dir="ltr" (input)="upper()"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.nameAr' | transloco"
-          for="nameAr"
-          [required]="true"
-          [control]="form.controls.nameAr"
-        >
-          <mat-form-field
-            ><input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.nameEn' | transloco"
-          for="nameEn"
-          [required]="true"
-          [control]="form.controls.nameEn"
-        >
-          <mat-form-field
-            ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.program' | transloco"
-          for="programId"
-          [control]="form.controls.programId"
-        >
-          <app-definition-picker
-            inputId="programId"
-            formControlName="programId"
-            type="education.program"
-            [label]="'education.fields.program' | transloco"
-          />
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.stage' | transloco"
-          for="stageId"
-          [control]="form.controls.stageId"
-        >
-          <app-definition-picker
-            inputId="stageId"
-            formControlName="stageId"
-            type="education.stage"
-            [label]="'education.fields.stage' | transloco"
-          />
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.grade' | transloco"
-          for="gradeId"
-          [control]="form.controls.gradeId"
-          [hint]="'education.groups.gradeHint' | transloco"
-        >
-          <app-definition-picker
-            inputId="gradeId"
-            formControlName="gradeId"
-            type="education.grade"
-            [parentId]="stageId()"
-            [label]="'education.fields.grade' | transloco"
-          />
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.capacity' | transloco"
-          for="capacity"
-          [required]="true"
-          [control]="form.controls.capacity"
-        >
-          <mat-form-field
-            ><input matInput id="capacity" type="number" min="1" formControlName="capacity"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.ageMinMonths' | transloco"
-          for="ageMin"
-          [control]="form.controls.ageMinMonths"
-        >
-          <mat-form-field
-            ><input matInput id="ageMin" type="number" min="0" formControlName="ageMinMonths"
-          /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.ageMaxMonths' | transloco"
-          for="ageMax"
-          [control]="form.controls.ageMaxMonths"
-        >
-          <mat-form-field
-            ><input matInput id="ageMax" type="number" min="0" formControlName="ageMaxMonths"
-          /></mat-form-field>
-        </app-form-field>
-      </div>
-      <app-form-field
-        [label]="'education.fields.domains' | transloco"
-        for="domainIds"
-        [control]="form.controls.domainIds"
-      >
-        <app-definition-picker
-          inputId="domainIds"
-          formControlName="domainIds"
-          type="catalog.domain"
-          [multiple]="true"
-          [label]="'education.fields.domains' | transloco"
-        />
-      </app-form-field>
-      <div class="form-grid">
-        <app-form-field
-          [label]="'definitions.fields.descriptionAr' | transloco"
-          for="descriptionAr"
-          [control]="form.controls.descriptionAr"
-        >
-          <mat-form-field>
-            <textarea
-              matInput
-              id="descriptionAr"
-              rows="2"
-              formControlName="descriptionAr"
-              dir="rtl"
-            ></textarea>
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.descriptionEn' | transloco"
-          for="descriptionEn"
-          [control]="form.controls.descriptionEn"
-        >
-          <mat-form-field>
-            <textarea
-              matInput
-              id="descriptionEn"
-              rows="2"
-              formControlName="descriptionEn"
-              dir="ltr"
-            ></textarea>
-          </mat-form-field>
-        </app-form-field>
-      </div>
-      <div class="form-actions">
-        <a matButton [routerLink]="id() ? ['/education/groups', id()] : '/education/groups'">{{
-          'common.cancel' | transloco
-        }}</a>
-        <button matButton="filled" type="submit" [appWaits]="saving()">
-          {{ 'common.save' | transloco }}
-        </button>
-      </div>
-    </form>
+    }
   `,
 })
 export class GroupForm implements OnInit {
@@ -654,6 +691,11 @@ export class GroupForm implements OnInit {
   protected readonly warnings = signal<string[]>([]);
   protected readonly warningKey = apiErrorKey;
   private version = 0;
+  protected readonly branchId = this.context.activeBranchId;
+  protected readonly record = new EditedRecord(
+    () => this.api.group(this.branchId()!, this.id()!),
+    (g) => this.show(g),
+  );
 
   protected readonly years = Loaded.now(() =>
     this.api.years().pipe(map((ys) => ys.filter((y) => y.status !== 'Archived'))),
@@ -688,14 +730,18 @@ export class GroupForm implements OnInit {
     initialValue: null,
   });
 
+  constructor() {
+    // Before the form is drawn, also when the branch is chosen only while the page is open.
+    effect(() => {
+      if (this.id() && this.branchId()) untracked(() => this.record.load());
+    });
+  }
+
   ngOnInit(): void {
-    const id = this.id();
-    const branchId = this.context.activeBranchId();
     if (this.year()) this.form.controls.academicYearId.setValue(this.year()!);
-    if (id && branchId) {
+    if (this.id()) {
       this.form.controls.code.disable();
       this.form.controls.academicYearId.disable();
-      this.api.group(branchId, id).subscribe((g) => this.show(g));
     }
   }
 
@@ -741,7 +787,7 @@ export class GroupForm implements OnInit {
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
         } else if (e.code === 'common.concurrency_conflict' && id) {
-          this.api.group(branchId, id).subscribe((g) => this.show(g));
+          this.record.load();
         } else {
           this.error.set(inlineApiErrorKey(e));
         }
@@ -786,6 +832,7 @@ export class GroupForm implements OnInit {
     EmptyState,
     MatButton,
     MatIcon,
+    TextLangDirective,
   ],
   template: `
     @if (group(); as g) {
@@ -838,17 +885,27 @@ export class GroupForm implements OnInit {
           }}</app-tag>
         </dd>
         <dt>{{ 'education.fields.academicYear' | transloco }}</dt>
-        <dd>{{ nameOf(years, g.academicYearId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(years, g.academicYearId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.program' | transloco }}</dt>
-        <dd>{{ nameOf(programs, g.programId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(programs, g.programId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.stage' | transloco }}</dt>
-        <dd>{{ nameOf(stages, g.stageId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(stages, g.stageId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.grade' | transloco }}</dt>
-        <dd>{{ nameOf(grades, g.gradeId) }}</dd>
+        <dd>
+          <bdi>{{ nameOf(grades, g.gradeId) }}</bdi>
+        </dd>
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="information">{{ nameOf(domains, d) }}</app-tag>
+            <app-tag tone="information"
+              ><bdi>{{ nameOf(domains, d) }}</bdi></app-tag
+            >
           } @empty {
             —
           }
@@ -868,7 +925,9 @@ export class GroupForm implements OnInit {
         <dd>{{ g.capacity }}</dd>
         @if (g.descriptionAr || g.descriptionEn) {
           <dt>{{ 'definitions.fields.description' | transloco }}</dt>
-          <dd>{{ lang() === 'ar' ? g.descriptionAr : g.descriptionEn }}</dd>
+          <dd>
+            <bdi>{{ lang() === 'ar' ? g.descriptionAr : g.descriptionEn }}</bdi>
+          </dd>
         }
       </dl>
       @if (canViewHistory()) {

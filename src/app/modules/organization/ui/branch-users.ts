@@ -21,6 +21,7 @@ import {
   PageQuery,
   StatusBadge,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -36,12 +37,14 @@ import { OrganizationApi } from '../data-access/organization.api';
     LoadFailed,
     StatusBadge,
     LocalNamePipe,
+    TextLangDirective,
   ],
   template: `
     @if (users.failed()) {
       <app-load-failed (retry)="users.reload()" />
     } @else {
       <app-data-table
+        [name]="'organization.details.users' | transloco"
         [columns]="columns()"
         [items]="users.value()?.items ?? []"
         [totalCount]="users.value()?.totalCount ?? 0"
@@ -53,14 +56,16 @@ import { OrganizationApi } from '../data-access/organization.api';
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('fullName') {
-              <a [routerLink]="['/identity/users', row.id]">{{ row.fullName }}</a>
+              <a [routerLink]="['/identity/users', row.id]"
+                ><bdi>{{ row.fullName }}</bdi></a
+              >
             }
             @case ('email') {
               <span dir="ltr">{{ row.email }}</span>
             }
             @case ('roles') {
               @for (role of row.roles; track role.id; let last = $last) {
-                {{ role | localName }}{{ last ? '' : '، ' }}
+                <bdi>{{ role | localName }}</bdi>{{ last ? '' : '، ' }}
               }
             }
             @default {

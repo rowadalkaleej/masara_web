@@ -33,6 +33,8 @@ import {
   Loaded,
   focusAfterRemoval,
   WaitsDirective,
+  MenuFocusDirective,
+  TextLangDirective,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -77,9 +79,11 @@ import { UserAccessTab } from './user-access';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     Skeleton,
     LoadFailed,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (user(); as u) {
@@ -247,7 +251,7 @@ import { UserAccessTab } from './user-access';
                 <button
                   matButton="filled"
                   type="submit"
-                  [disabled]="form.pristine"
+                  [notNow]="form.pristine && 'common.nothingToSave'"
                   [appWaits]="saving()"
                 >
                   {{ 'common.save' | transloco }}

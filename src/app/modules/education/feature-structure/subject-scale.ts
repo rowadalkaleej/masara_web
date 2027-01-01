@@ -24,6 +24,8 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   WaitsDirective,
+  TextLangDirective,
+  joinNames,
 } from '@shared';
 import { catchError, of, switchMap } from 'rxjs';
 import { RESULT_LAYOUTS } from '../configs/education-configs';
@@ -61,6 +63,7 @@ type ComponentForm = FormGroup<{
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -170,12 +173,12 @@ type ComponentForm = FormGroup<{
           </app-form-field>
         </div>
 
-        <h2>{{ 'education.scale.components' | transloco }}</h2>
+        <h2 id="scale-components">{{ 'education.scale.components' | transloco }}</h2>
         <p class="muted">
           {{ 'education.scale.componentsHint' | transloco: { total: componentsTotal() } }}
         </p>
         <div class="grid-frame">
-          <table class="components grid-table">
+          <table class="components grid-table" aria-labelledby="scale-components">
             <thead>
               <tr>
                 <th scope="col">{{ 'education.scale.term' | transloco }}</th>
@@ -208,6 +211,8 @@ type ComponentForm = FormGroup<{
                       <input
                         matInput
                         formControlName="nameAr"
+                        dir="rtl"
+                        lang="ar"
                         [attr.aria-label]="('education.scale.nameAr' | transloco) + ' · ' + (i + 1)"
                       />
                     </mat-form-field>
@@ -218,6 +223,7 @@ type ComponentForm = FormGroup<{
                         matInput
                         formControlName="nameEn"
                         dir="ltr"
+                        lang="en"
                         [attr.aria-label]="('education.scale.nameEn' | transloco) + ' · ' + (i + 1)"
                       />
                     </mat-form-field>
@@ -356,7 +362,10 @@ export class SubjectScalePage {
   protected readonly subtitle = computed(() => {
     const s = this.scale();
     if (!s) return '';
-    return `${s.subjectCode} · ${this.language.code() === 'ar' ? s.subjectNameAr : s.subjectNameEn}`;
+    return joinNames(
+      [s.subjectCode, this.language.code() === 'ar' ? s.subjectNameAr : s.subjectNameEn],
+      ' · ',
+    );
   });
 
   constructor() {

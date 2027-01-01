@@ -14,6 +14,7 @@ import {
   LocalNamePipe,
   PageHeader,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, CatalogGap } from '../data-access/catalog.api';
@@ -38,6 +39,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -73,6 +75,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
         </div>
       </div>
       <app-data-table
+        [name]="'catalog.gaps.title' | transloco"
         [columns]="columns()"
         [items]="rows()"
         [paginated]="false"
@@ -86,7 +89,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
               }}</a>
             }
             @case ('name') {
-              {{ row.entry | localName }}
+              <bdi>{{ row.entry | localName }}</bdi>
             }
             @case ('type') {
               {{ row.labelKey | transloco }}

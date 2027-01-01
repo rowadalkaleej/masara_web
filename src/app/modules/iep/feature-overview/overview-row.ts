@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
+import { TextLangDirective } from '@shared';
 import { IepStudent } from '../data-access/models';
 import { OverviewReason } from '../data-access/overview-models';
 import { IepStudentNamePipe } from '../ui/iep-ui';
@@ -10,7 +11,13 @@ import { OverviewStudentDetails } from './overview-student';
 @Component({
   selector: 'app-overview-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepStudentNamePipe, MatIcon, OverviewReasonLine, OverviewStudentDetails],
+  imports: [
+    IepStudentNamePipe,
+    MatIcon,
+    OverviewReasonLine,
+    OverviewStudentDetails,
+    TextLangDirective,
+  ],
   template: `
     @let s = student();
     <div class="who">

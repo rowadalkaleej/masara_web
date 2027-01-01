@@ -5,7 +5,16 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IepDayPipe } from '@modules/iep';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, CountTextPipe, EmptyState, LoadFailed, localText } from '@shared';
+import {
+  AppDatePipe,
+  CountTextPipe,
+  EmptyState,
+  LoadFailed,
+  localText,
+  TextLangDirective,
+  joinNames,
+  Sentence,
+} from '@shared';
 import { childCards, linesFailed } from '../data-access/child-cards';
 import { HomeData, MyChild, NextSession } from '../data-access/models';
 
@@ -23,6 +32,8 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
     IepDayPipe,
     LoadFailed,
     StudentNamePipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
@@ -38,8 +49,10 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
           <a class="who" [routerLink]="['/my-children', c.studentId]">
             <mat-icon svgIcon="person" aria-hidden="true" />
             <span>
-              <h3>{{ c | studentName }}</h3>
-              <span class="sub">{{ placeOf(c) }}</span>
+              <h3>
+                <bdi>{{ c | studentName }}</bdi>
+              </h3>
+              <span class="sub"><app-sentence [names]="placeOf(c)" /></span>
             </span>
           </a>
           @for (line of card.lines; track line.key) {
@@ -63,7 +76,9 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
                   @if (line.period; as p) {
                     · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
                   }
-                  <span class="cdk-visually-hidden"> · {{ c | studentName }}</span>
+                  <span class="cdk-visually-hidden">
+                    · <bdi>{{ c | studentName }}</bdi></span
+                  >
                 </span>
                 <mat-icon class="forward" svgIcon="chevron_right" aria-hidden="true" />
               </a>
@@ -180,8 +195,12 @@ export class ChildCards {
 
   /** An applicant has no grade yet. */
   protected placeOf(child: MyChild): string {
-    const grade = this.lang() === 'ar' ? child.gradeNameAr : child.gradeNameEn;
-    return [grade, child.branchName].filter(Boolean).join(' · ');
+    const grade = { ar: child.gradeNameAr, en: child.gradeNameEn };
+    const branch = { ar: child.branchNameAr, en: child.branchNameEn };
+    return joinNames(
+      [grade, branch].map((name) => localText(this.lang(), name)),
+      ' · ',
+    );
   }
 
   protected serviceOf({ service }: NextSession): string {

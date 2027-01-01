@@ -28,6 +28,8 @@ import {
   LocalNamePipe,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Observable, of } from 'rxjs';
 import {
@@ -105,6 +107,8 @@ interface Refusal {
     SessionStatusTag,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -117,12 +121,15 @@ interface Refusal {
         @if (refusal(); as r) {
           @if (r.at === 'top') {
             <div class="alert alert-danger" role="alert">
-              {{ r.key | transloco: (r | iepRefusalParams) }}
+              <app-sentence [key]="r.key" [params]="r | iepRefusalParams" />
             </div>
           }
         }
         <p>
-          <strong>{{ i.service | localName }}</strong> ·
+          <strong
+            ><bdi>{{ i.service | localName }}</bdi></strong
+          >
+          ·
           {{ { number: i.number, total: null } | iepSessionName }}
         </p>
         <p class="muted">
@@ -169,7 +176,7 @@ interface Refusal {
             @if (refusal(); as r) {
               @if (r.at === 'day') {
                 <div id="day-refused" class="error" role="alert">
-                  {{ r.key | transloco: (r | iepRefusalParams) }}
+                  <app-sentence [key]="r.key" [params]="r | iepRefusalParams" />
                 </div>
               }
             }
@@ -194,7 +201,10 @@ interface Refusal {
                 @for (room of rooms(); track room.id) {
                   <mat-option [value]="room.id" [disabled]="!!room.key">
                     @if (room.key) {
-                      {{ room.key | transloco: { room: (room.name | iepIsolated) } }}
+                      <app-sentence
+                        [key]="room.key"
+                        [params]="{ room: (room.name | iepIsolated) }"
+                      />
                     } @else {
                       <bdi>{{ room.name }}</bdi>
                     }
@@ -204,7 +214,7 @@ interface Refusal {
             </mat-form-field>
             @if (roomError(); as e) {
               <div id="room-refused" class="error" role="alert">
-                {{ e.key | transloco: e.params }}
+                <app-sentence [key]="e.key" [params]="e.params" />
               </div>
             }
             @if (movesGroup()) {

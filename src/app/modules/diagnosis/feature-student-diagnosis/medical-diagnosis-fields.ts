@@ -13,6 +13,7 @@ import {
   FormField,
   LocalNamePipe,
   todayIn,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, merge, of, switchMap } from 'rxjs';
@@ -90,6 +91,7 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
     MatInput,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <div [formGroup]="form()">
@@ -111,7 +113,9 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
           @if (category(); as c) {
             <p class="category">
               {{ 'diagnosis.medical.fields.category' | transloco }}:
-              <strong>{{ c | localName }}</strong>
+              <strong
+                ><bdi>{{ c | localName }}</bdi></strong
+              >
             </p>
           } @else if (entryFailed()) {
             <p class="muted category">
@@ -138,7 +142,9 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
             >
               <mat-option [value]="null">—</mat-option>
               @for (s of subtypes(); track s.code) {
-                <mat-option [value]="s.code">{{ s | localName }}</mat-option>
+                <mat-option [value]="s.code"
+                  ><bdi>{{ s | localName }}</bdi></mat-option
+                >
               }
             </mat-select>
           </mat-form-field>

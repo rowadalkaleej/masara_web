@@ -17,6 +17,8 @@ import {
   inlineApiErrorKey,
   localName,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, catchError, of, tap } from 'rxjs';
@@ -60,6 +62,8 @@ const IN_DAYS: readonly string[] = [
     MatRadioButton,
     MatRadioGroup,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-entry-frame [page]="this">
@@ -205,10 +209,10 @@ const IN_DAYS: readonly string[] = [
                                     [appWaits]="busy()"
                                     (click)="makeDefault(r)"
                                   >
-                                    {{
-                                      'catalog.iepTemplates.makeDefault'
-                                        | transloco: { name: (r | localName) }
-                                    }}
+                                    <app-sentence
+                                      key="catalog.iepTemplates.makeDefault"
+                                      [params]="{ name: (r | localName) }"
+                                    />
                                   </button>
                                 }
                               </li>

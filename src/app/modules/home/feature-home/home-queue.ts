@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { AppDatePipe, EmptyState, LoadFailed } from '@shared';
+import { AppDatePipe, EmptyState, LoadFailed, TextLangDirective } from '@shared';
 import { HomeData, HomePart } from '../data-access/models';
 import { HomeTask, TaskGroupKey, groupTasks, tasksFailed } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
@@ -47,6 +47,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
     AppDatePipe,
     CareTeamStudentsCard,
     ChildCards,
+    TextLangDirective,
   ],
   template: `
     @if (mode() === 'parent') {
@@ -118,11 +119,11 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                 <mat-icon svgIcon="person" aria-hidden="true" />
                 <div>
                   <p class="name">
-                    {{ lang() === 'ar' ? s.fullNameAr : (s.fullNameEn ?? s.fullNameAr) }}
+                    <bdi>{{ lang() === 'ar' ? s.fullNameAr : (s.fullNameEn ?? s.fullNameAr) }}</bdi>
                   </p>
                   <p class="sub">
                     <bdi dir="ltr">{{ s.studentNumber }}</bdi> ·
-                    {{ lang() === 'ar' ? s.gradeNameAr : s.gradeNameEn }}
+                    <bdi>{{ lang() === 'ar' ? s.gradeNameAr : s.gradeNameEn }}</bdi>
                   </p>
                 </div>
               </a>

@@ -10,7 +10,7 @@ import {
 import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, Sentence } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -40,7 +40,15 @@ export function leftToTakeOver(
 @Component({
   selector: 'app-take-over-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepPersonPipe, IepTextPipe, MemberSelect, MatButton, WaitsDirective],
+  imports: [
+    TranslocoPipe,
+    IepPersonPipe,
+    IepTextPipe,
+    MemberSelect,
+    MatButton,
+    WaitsDirective,
+    Sentence,
+  ],
   template: `
     @let previous = changed().previousProvider | iepPerson;
     @if (error(); as e) {
@@ -48,8 +56,12 @@ export function leftToTakeOver(
     }
     <form (submit)="$event.preventDefault(); save()" novalidate>
       <fieldset>
-        <legend>{{ 'iep.services.takeOver.title' | transloco: { name: previous } }}</legend>
-        <p class="muted">{{ 'iep.services.takeOver.hint' | transloco: { name: previous } }}</p>
+        <legend>
+          <app-sentence key="iep.services.takeOver.title" [params]="{ name: previous }" />
+        </legend>
+        <p class="muted">
+          <app-sentence key="iep.services.takeOver.hint" [params]="{ name: previous }" />
+        </p>
         @for (o of objectives(); track o.id) {
           <app-member-select
             [members]="members()"
@@ -61,7 +73,10 @@ export function leftToTakeOver(
           />
         }
         <button matButton="outlined" type="button" (click)="giveAll()">
-          {{ 'iep.services.takeOver.all' | transloco: { name: (service().provider | iepPerson) } }}
+          <app-sentence
+            key="iep.services.takeOver.all"
+            [params]="{ name: (service().provider | iepPerson) }"
+          />
         </button>
       </fieldset>
       <div class="form-actions">

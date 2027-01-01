@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
+import { expectFocusNotNowOn } from '@shared/testing';
 import { TemplateItem } from '../data-access/notifications.api';
 import { TemplatesPage } from './templates';
 
@@ -129,6 +130,16 @@ describe('TemplatesPage', () => {
     expect(english()).toBe('Our words, and more');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(http.expectOne(`${URL}/t1`).request.headers.get('If-Match')).toBe('"4"');
+  });
+
+  it('leaves the focus on "Save" once it is saved, with nothing to save', async () => {
+    const { el, http, type, press, settle } = await open(template);
+    await type('Our words');
+    el.querySelector<HTMLElement>('[type=submit]')!.focus();
+    await press('common.save');
+    http.expectOne(`${URL}/t1`).flush({ ...template, bodyEn: 'Our words', version: 4 });
+    await settle();
+    expectFocusNotNowOn('common.save', 'common.nothingToSave');
   });
 
   it('says that the templates could not be read, and reads them again', async () => {

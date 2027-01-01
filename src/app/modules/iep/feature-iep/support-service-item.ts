@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, Tag, WaitsDirective, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSupportService } from '../data-access/service-models';
@@ -45,12 +45,13 @@ import { SupportServiceForm } from './support-service-form';
     SupportServiceForm,
     Tag,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let s = service();
     @let shown = form();
     <h3 #heading tabindex="-1" [id]="titleId()">
-      {{ s.service | localName }}
+      <bdi>{{ s.service | localName }}</bdi>&ngsp;
       @if (isSuggestion() && s.suggestion) {
         <app-suggestion-state [status]="s.suggestion.status" textKey="iep.services.suggestions" />
       } @else if (s.hasEnded) {
@@ -71,7 +72,9 @@ import { SupportServiceForm } from './support-service-form';
           <bdi>{{ s.activities }}</bdi>
         </dd>
         <dt>{{ 'iep.services.responsible' | transloco }}</dt>
-        <dd>{{ s.responsible | iepPerson }}</dd>
+        <dd>
+          <bdi>{{ s.responsible | iepPerson }}</bdi>
+        </dd>
         @if (s.outsideCentre) {
           <dt>{{ 'iep.services.outsideCentre' | transloco }}</dt>
           <dd>

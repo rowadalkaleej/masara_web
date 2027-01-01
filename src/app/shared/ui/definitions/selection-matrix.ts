@@ -16,6 +16,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
 import { ConfirmService } from '../confirm-dialog/confirm.service';
 import { WaitsDirective } from '../../directives/waits.directive';
 import { focusAfterRemoval } from '../removal-focus/removal-focus';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 export type SelectionStatus = 'Available' | 'TemporarilyUnavailable' | 'Discontinued';
 
@@ -52,7 +53,7 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
 @Component({
   selector: 'app-selection-matrix',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, MatButton, WaitsDirective],
+  imports: [TranslocoPipe, LocalNamePipe, MatButton, WaitsDirective, TextLangDirective],
   template: `
     <div class="grid-frame">
       <table
@@ -67,7 +68,9 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
             @for (b of branches(); track b.id) {
               <th scope="col">
                 <span dir="ltr" class="mono">{{ b.code }}</span>
-                <div class="branch-name">{{ b | localName }}</div>
+                <div class="branch-name">
+                  <bdi>{{ b | localName }}</bdi>
+                </div>
               </th>
             }
           </tr>
@@ -76,7 +79,10 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
           @for (row of rows(); track row.id; let r = $index) {
             <tr [class.muted]="!row.isEffectivelyActive">
               <th scope="row" class="sticky">
-                <span dir="ltr" class="mono">{{ row.code }}</span> {{ row | localName }}
+                <span dir="ltr" class="mono">{{ row.code }}</span>&ngsp;<bdi>{{
+                  row | localName
+                }}</bdi
+                >&ngsp;
                 @if (!row.isEffectivelyActive) {
                   <small>· {{ 'definitions.matrix.definitionInactive' | transloco }}</small>
                 }

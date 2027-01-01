@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, focusAfterRemoval } from '@shared';
+import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
 
 export interface ScaleLevel {
   value: number;
@@ -55,7 +65,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
   imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatCheckbox],
   template: `
     <div class="grid-frame">
-      <table class="grid-table">
+      <table class="grid-table" [attr.aria-label]="'catalog.fields.levels' | transloco">
         <thead>
           <tr>
             <th>{{ 'catalog.scales.value' | transloco }}</th>
@@ -196,6 +206,7 @@ export class ScaleLevelsField implements OnInit {
   readonly field = input<unknown>();
   readonly form = input<unknown>();
 
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly levels = signal<ScaleLevel[]>([]);
   protected readonly touched = signal(false);
   protected readonly error = computed(() =>
@@ -221,13 +232,13 @@ export class ScaleLevelsField implements OnInit {
       const e = scaleLevelsError(this.levels());
       return e ? { api: { field: 'levels', code: e } } : null;
     });
-    // A reload (concurrency conflict) puts new levels on the control.
-    control.valueChanges.subscribe((v) => {
+    // Also shows levels that the form puts on the control while the field stands.
+    control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
       if (Array.isArray(v) && v !== this.current) {
         this.levels.set((v as ScaleLevel[]).map((l) => ({ ...l })));
       }
     });
-    this.write();
+    this.write(false);
   }
 
   private current: ScaleLevel[] = [];
@@ -253,7 +264,7 @@ export class ScaleLevelsField implements OnInit {
     this.write();
   }
 
-  private write(): void {
+  private write(isChange = true): void {
     this.current = this.levels().map((l) => ({
       ...l,
       code: l.code.trim().toUpperCase(),
@@ -262,8 +273,8 @@ export class ScaleLevelsField implements OnInit {
     }));
     const control = this.control();
     control.setValue(this.current);
-    control.markAsDirty();
-    control.updateValueAndValidity();
+    if (isChange) control.markAsDirty();
+    control.updateValueAndValidity({ emitEvent: false });
   }
 }
 
@@ -271,14 +282,13 @@ export class ScaleLevelsField implements OnInit {
 @Component({
   selector: 'app-scale-levels-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe],
+  imports: [TranslocoPipe, LocalNamePipe, TextLangDirective],
   template: `
     <ol class="levels">
       @for (l of value() ?? []; track l.code) {
         <li>
           <strong dir="ltr">{{ l.value }}</strong> ·
-          <span dir="ltr" class="mono">{{ l.code }}</span> ·
-          {{ l | localName }}
+          <span dir="ltr" class="mono">{{ l.code }}</span> · <bdi>{{ l | localName }}</bdi>&ngsp;
           @if (l.meetsMastery) {
             <span class="mastery">{{ 'catalog.scales.meetsMastery' | transloco }}</span>
           }

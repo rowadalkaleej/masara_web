@@ -28,6 +28,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, OwnTextItem, OwnTextPageResponse } from '../data-access/catalog.api';
@@ -55,6 +56,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
     OwnTextWording,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -70,6 +72,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
         <p class="waiting">{{ 'catalog.ownText.waiting' | transloco: { n } }}</p>
       }
       <app-data-table
+        [name]="'catalog.ownText.title' | transloco"
         [columns]="columns()"
         [items]="result().items"
         [totalCount]="result().totalCount"
@@ -84,11 +87,12 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
               <app-own-text-wording class="cell" [wording]="row.wording" />
             }
             @case ('skillItem') {
-              <a [routerLink]="['/catalog/skill-items', row.skillItem.id]">{{
-                row.skillItem | localName
-              }}</a>
+              <a [routerLink]="['/catalog/skill-items', row.skillItem.id]"
+                ><bdi>{{ row.skillItem | localName }}</bdi></a
+              >
               <div class="muted">
-                {{ row.skillItem.domain | localName }} › {{ row.skillItem.skillArea | localName }}
+                <bdi>{{ row.skillItem.domain | localName }}</bdi> ›
+                <bdi>{{ row.skillItem.skillArea | localName }}</bdi>
               </div>
             }
             @case ('approvedAt') {

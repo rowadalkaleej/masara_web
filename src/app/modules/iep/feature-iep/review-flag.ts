@@ -11,7 +11,14 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag, translationChanges, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  Tag,
+  translationChanges,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepObjective, NOTE_MAX, ReviewFlag } from '../data-access/models';
@@ -36,6 +43,7 @@ export type FlagAction = 'answer' | 'change' | 'dismiss';
     MatButton,
     Tag,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @let f = flag();
@@ -49,12 +57,12 @@ export type FlagAction = 'answer' | 'change' | 'dismiss';
     @if (f.answer; as answer) {
       <p class="text">
         @if (answer.note) {
-          {{ 'iep.review.willTry' | transloco }} <bdi>{{ answer.note }}</bdi>
+          {{ 'iep.review.willTry' | transloco }} <bdi>{{ answer.note }}</bdi>&ngsp;
         } @else {
           {{ 'iep.review.changed' | transloco }}
         }
         <span class="muted">
-          {{ answer.by | iepPerson }} · <bdi>{{ answer.at | appDate }}</bdi>
+          <bdi>{{ answer.by | iepPerson }}</bdi> · <bdi>{{ answer.at | appDate }}</bdi>
         </span>
       </p>
     }

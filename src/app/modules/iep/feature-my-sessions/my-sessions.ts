@@ -20,6 +20,8 @@ import {
   PageHeader,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IepSession, MyStudentSessions } from '../data-access/session-models';
@@ -65,6 +67,8 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     StartRefusalAlert,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (todayStore.running(); as running) {
@@ -88,7 +92,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
               </a>
             </h2>
             <p>
-              {{ sessionsOf(s) }}
+              <app-sentence [text]="sessionsOf(s)" />&ngsp;
               @if (s.withoutDay) {
                 · {{ 'iep.mySessions.withoutDay' | transloco: { n: s.withoutDay } }}
               }
@@ -109,7 +113,9 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                           <bdi>{{ day | appDate }}</bdi>
                         </strong>
                       }
-                      <span>{{ one.service | localName }}</span>
+                      <span
+                        ><bdi>{{ one.service | localName }}</bdi></span
+                      >
                       <span class="muted">
                         <app-session-link [session]="one" />
                         · {{ one.minutes | iepMinutes }}

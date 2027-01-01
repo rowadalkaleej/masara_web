@@ -11,7 +11,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe } from '@shared';
+import { FormField, LocalNamePipe, TextLangDirective } from '@shared';
 import { Question } from '../data-access/parent-item-models';
 import { RatingRange } from '../data-access/section-models';
 import { AnswerFields } from '../ui/answer-fields';
@@ -31,12 +31,15 @@ import { QuestionForm } from './questions-form';
     MatButton,
     MatFormField,
     MatInput,
+    TextLangDirective,
   ],
   template: `
     @let q = question();
     @let c = form().controls;
     <div [formGroup]="form()">
-      <span class="name" [id]="'question-' + q.itemId">{{ q | localName }}</span>
+      <span class="name" [id]="'question-' + q.itemId"
+        ><bdi>{{ q | localName }}</bdi></span
+      >
       <app-answer-fields
         [item]="q"
         [form]="form()"
@@ -50,7 +53,7 @@ import { QuestionForm } from './questions-form';
           @if (c.rating.value !== null) {
             <bdi dir="ltr">{{ c.rating.value }}</bdi>
             @if (meaning(c.rating.value); as m) {
-              · {{ m | localName }}
+              · <bdi>{{ m | localName }}</bdi>
             }
           }
         </p>

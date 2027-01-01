@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective, Sentence, unmarked } from '@shared';
 import { HomeTask, TaskKind } from '../data-access/tasks';
 
 const ICONS: Record<TaskKind, string> = {
@@ -42,7 +42,15 @@ const ICONS: Record<TaskKind, string> = {
 @Component({
   selector: 'app-task-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButton, MatIcon, TranslocoPipe, AppDatePipe],
+  imports: [
+    RouterLink,
+    MatButton,
+    MatIcon,
+    TranslocoPipe,
+    AppDatePipe,
+    TextLangDirective,
+    Sentence,
+  ],
   host: { role: 'listitem' },
   template: `
     @let t = task();
@@ -51,18 +59,16 @@ const ICONS: Record<TaskKind, string> = {
       <p class="title">
         {{ titleKey() | transloco }}
         @if (about()) {
-          <span class="about"
-            >· <bdi>{{ about() }}</bdi></span
-          >
+          <span class="about">· <app-sentence [names]="about()" /></span>
         }
       </p>
       <p class="detail">
-        {{ detail() }}
+        <bdi>{{ detail() }}</bdi>&ngsp;
         @if (t.note) {
           @if (detail()) {
             ·
           }
-          {{ t.note.key | transloco: t.note.params }}
+          <app-sentence [key]="t.note.key" [params]="t.note.params" />&ngsp;
         }
         @if (t.period; as p) {
           @if (detail() || t.note) {
@@ -92,7 +98,7 @@ const ICONS: Record<TaskKind, string> = {
         [routerLink]="t.link"
         [fragment]="t.fragment"
         [queryParams]="t.queryParams"
-        [attr.aria-label]="[titleKey() | transloco, about(), detail()].join(' ').trim()"
+        [attr.aria-label]="[titleKey() | transloco, plainAbout(), detail()].join(' ').trim()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
       </a>
@@ -236,6 +242,7 @@ export class TaskRow {
     () => this.task().titleKey ?? `home.tasks.${this.task().kind}`,
   );
   protected readonly about = computed(() => this.pick(this.task().about));
+  protected readonly plainAbout = computed(() => unmarked(this.about()));
   protected readonly detail = computed(() => this.pick(this.task().detail).trim());
 
   private pick(value: { ar: string; en: string }): string {

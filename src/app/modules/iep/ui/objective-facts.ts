@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, Tag } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective } from '@shared';
 import { IepObjective } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe, IepTextPipe } from './iep-ui';
 import { MeasureText } from './measure-text';
@@ -9,7 +9,7 @@ import { MeasureText } from './measure-text';
 @Component({
   selector: 'app-stop-facts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe],
+  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, TextLangDirective],
   template: `
     <dl class="fields">
       @if (stop(); as s) {
@@ -19,7 +19,7 @@ import { MeasureText } from './measure-text';
             <bdi>{{ s.reason }}</bdi>
           </p>
           <span class="muted"
-            >{{ s.by | iepPerson }} · <bdi>{{ s.at | appDate }}</bdi></span
+            ><bdi>{{ s.by | iepPerson }}</bdi> · <bdi>{{ s.at | appDate }}</bdi></span
           >
         </dd>
       }
@@ -39,7 +39,7 @@ export class StopFacts {
 @Component({
   selector: 'app-objective-facts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepTextPipe, MeasureText, Tag],
+  imports: [TranslocoPipe, AppDatePipe, IepTextPipe, MeasureText, Tag, TextLangDirective],
   template: `
     @let o = objective();
     <dl class="fields">

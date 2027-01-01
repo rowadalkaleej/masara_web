@@ -25,6 +25,8 @@ import {
   TitleActions,
   StudentAbovePipe,
   Skeleton,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { IepText } from '../data-access/models';
@@ -105,6 +107,8 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     TitleActions,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [ReportStore],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -271,7 +275,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
               <dd>
                 {{ 'iep.report.kinds.' + r.kind | transloco }}
                 @if (r.term; as term) {
-                  · <bdi>{{ term | iepTerm }}</bdi>
+                  · <app-sentence [names]="term | iepTerm" />
                 }
               </dd>
             }
@@ -282,11 +286,11 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             </dd>
             <dt>{{ 'iep.report.createdBy' | transloco }}</dt>
             <dd>
-              {{
+              <bdi>{{
                 r.created.by
                   ? (r.created.by | iepPerson)
                   : ('iep.report.preparedBySystem' | transloco)
-              }}
+              }}</bdi>
               ·
               <bdi>{{ r.created.at | appDate }}</bdi>
             </dd>
@@ -301,13 +305,13 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             @if (r.published; as p) {
               <dt>{{ 'iep.report.publishedBy' | transloco }}</dt>
               <dd>
-                {{ p.by | iepPerson }} · <bdi>{{ p.at | appDate }}</bdi>
+                <bdi>{{ p.by | iepPerson }}</bdi> · <bdi>{{ p.at | appDate }}</bdi>
               </dd>
               <dt>{{ 'iep.report.openedBy' | transloco }}</dt>
               <dd class="openings">
                 @for (o of r.openings; track $index) {
                   <div>
-                    {{ o.guardian | guardianName }} ·
+                    <bdi>{{ o.guardian | guardianName }}</bdi> ·
                     <bdi>{{ o.openedAt | appDate: 'datetime' }}</bdi>
                   </div>
                 } @empty {
@@ -318,7 +322,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             @if (r.discarded; as d) {
               <dt>{{ 'iep.report.discardedBy' | transloco }}</dt>
               <dd>
-                {{ d.by ? (d.by | iepPerson) : ('iep.history.bySystem' | transloco) }} ·
+                <bdi>{{ d.by ? (d.by | iepPerson) : ('iep.history.bySystem' | transloco) }}</bdi> ·
                 <bdi>{{ d.at | appDate }}</bdi>
               </dd>
               <dt>{{ 'iep.actions.reason' | transloco }}</dt>
@@ -329,7 +333,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             @if (r.withdrawn; as w) {
               <dt>{{ 'iep.report.withdrawnBy' | transloco }}</dt>
               <dd>
-                {{ w.by | iepPerson }} · <bdi>{{ w.at | appDate }}</bdi>
+                <bdi>{{ w.by | iepPerson }}</bdi> · <bdi>{{ w.at | appDate }}</bdi>
               </dd>
               <dt>{{ 'iep.actions.reason' | transloco }}</dt>
               <dd class="text">

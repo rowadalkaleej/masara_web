@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { ReportVersion } from '../data-access/report-models';
 import { IepIsolatedPipe } from '../ui/iep-ui';
 
@@ -9,7 +9,7 @@ import { IepIsolatedPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-report-versions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, RouterLink, TranslocoPipe],
+  imports: [AppDatePipe, IepIsolatedPipe, RouterLink, TranslocoPipe, TextLangDirective],
   template: `
     <details class="versions">
       <summary>{{ 'iep.report.versions.title' | transloco: { n: versions().length } }}</summary>

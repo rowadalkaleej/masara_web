@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, DEFINITION_TYPES } from '@core';
+import { APP_CONFIG, DEFINITION_TYPES, LanguageService } from '@core';
 import { DefinitionPicker } from './definition-picker';
 
 describe('DefinitionPicker', () => {
@@ -89,6 +89,25 @@ describe('DefinitionPicker', () => {
     expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
   });
 
+  it('marks a name in the other language, in the list and where it is chosen', async () => {
+    const { fixture, http } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    void TestBed.inject(LanguageService).use('en');
+    const arabic = { ...goal, nameEn: goal.nameAr };
+    fixture.componentInstance.selected.set([arabic]);
+    fixture.detectChanges();
+    expect(el.querySelector('input')!.lang).toBe('ar');
+    fixture.componentRef.setInput('multiple', true);
+    fixture.detectChanges();
+    expect(el.querySelector('mat-chip-row [lang=ar]')!.textContent).toBe('يحكي قصة');
+    el.querySelector('input')!.dispatchEvent(new Event('focusin'));
+    fixture.detectChanges();
+    vi.advanceTimersByTime(250);
+    http.expectOne((r) => !r.params.has('ids')).flush([{ ...arabic, id: 'g2' }]);
+    fixture.detectChanges();
+    expect(document.querySelector('mat-option [lang=ar]')!.textContent).toBe('يحكي قصة');
+  });
+
   it('keeps what is chosen when the names cannot be loaded', () => {
     const { fixture, http } = setup();
     const el = fixture.nativeElement as HTMLElement;
@@ -154,11 +173,43 @@ describe('DefinitionPicker', () => {
     const el = fixture.nativeElement as HTMLElement;
     el.querySelector('input')!.dispatchEvent(new Event('focusin'));
     fixture.detectChanges();
-    expect(options()).toEqual(['common.loading']);
+    expect(options()).toEqual(['common.searching']);
     vi.advanceTimersByTime(250);
     http.expectOne(lookup).flush([]);
     fixture.detectChanges();
     expect(options()).toEqual(['definitions.picker.none']);
+  });
+
+  it('offers nobody from the first key until the answer, and never what an older search found', () => {
+    const { fixture, http } = setup();
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input')!;
+    const type = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const asked = (search: string) =>
+      http.expectOne((r) => lookup(r) && (r.params.get('search') ?? '') === search);
+    input.dispatchEvent(new Event('focusin'));
+    vi.advanceTimersByTime(250);
+    asked('').flush([goal]);
+    fixture.detectChanges();
+    expect(options()).toEqual(['A_LONG_CODE يحكي قصة']);
+
+    type('a');
+    expect(options()).toEqual(['common.searching']);
+    expect(document.querySelector('mat-option')!.getAttribute('aria-disabled')).toBe('true');
+    vi.advanceTimersByTime(250);
+    const older = asked('a');
+    type('ab');
+    expect(older.cancelled).toBe(true);
+    expect(options()).toEqual(['common.searching']);
+    vi.advanceTimersByTime(250);
+    fixture.detectChanges();
+    expect(options()).toEqual(['common.searching']);
+    asked('ab').flush([{ ...goal, code: 'NEW' }]);
+    fixture.detectChanges();
+    expect(options()).toEqual(['NEW يحكي قصة']);
   });
 
   it.each([false, true])(

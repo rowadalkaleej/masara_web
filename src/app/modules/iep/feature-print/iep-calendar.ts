@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import {
   IepCalendar,
   IepSessionServiceRow,
@@ -34,7 +34,7 @@ type Row = IepWeekRow & Partial<Pick<IepSessionServiceRow, 'sessions'>>;
 @Component({
   selector: 'app-iep-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepTextPipe, WideTable],
+  imports: [TranslocoPipe, AppDatePipe, IepTextPipe, WideTable, TextLangDirective],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'iep.print.calendar.title' | transloco }}</h2>

@@ -42,6 +42,8 @@ import {
   localName,
   todayIn,
   Skeleton,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { ScheduleNextStep } from '../data-access/class-schedule-models';
 import {
@@ -123,6 +125,8 @@ function addMonths(month: string, months: number): string {
     TranslocoPipe,
     WeekRegister,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [ClassScheduleStore],
   template: `
@@ -221,15 +225,13 @@ function addMonths(month: string, months: number): string {
           }
           @if (w.schedule.approvedBy) {
             <p class="line">
-              {{
-                'iep.classSchedule.approvedBy'
-                  | transloco
-                    : {
-                        name: (w.schedule.approvedBy | iepPerson | iepIsolated),
-                        at: (w.schedule.approvedAt | appDate: 'datetime' | iepIsolated),
-                      }
-              }}
-              <button matButton type="button" (click)="showChanges()">
+              <app-sentence
+                key="iep.classSchedule.approvedBy"
+                [params]="{
+                  name: (w.schedule.approvedBy | iepPerson | iepIsolated),
+                  at: (w.schedule.approvedAt | appDate: 'datetime' | iepIsolated),
+                }"
+              />&ngsp;<button matButton type="button" (click)="showChanges()">
                 {{ 'iep.classSchedule.changes.open' | transloco }}
               </button>
             </p>
@@ -275,7 +277,9 @@ function addMonths(month: string, months: number): string {
                     'iep.classSchedule.filters.allPrograms' | transloco
                   }}</mat-option>
                   @for (p of w.programs; track p.id) {
-                    <mat-option [value]="p.id">{{ p | localName }}</mat-option>
+                    <mat-option [value]="p.id"
+                      ><bdi>{{ p | localName }}</bdi></mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>
@@ -297,7 +301,9 @@ function addMonths(month: string, months: number): string {
                       'iep.classSchedule.filters.allGrades' | transloco
                     }}</mat-option>
                     @for (g of w.grades; track g.id) {
-                      <mat-option [value]="g.id">{{ g | localName }}</mat-option>
+                      <mat-option [value]="g.id"
+                        ><bdi>{{ g | localName }}</bdi></mat-option
+                      >
                     }
                     @if (hasWithoutClass()) {
                       <mat-option [value]="withoutClass">{{
@@ -323,7 +329,9 @@ function addMonths(month: string, months: number): string {
                     'iep.classSchedule.filters.allTeachers' | transloco
                   }}</mat-option>
                   @for (t of w.teachers; track t.id) {
-                    <mat-option [value]="t.id">{{ t | iepPerson }}</mat-option>
+                    <mat-option [value]="t.id"
+                      ><bdi>{{ t | iepPerson }}</bdi></mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>

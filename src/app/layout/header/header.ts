@@ -6,6 +6,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
+import { MenuFocusDirective, TextLangDirective } from '@shared';
 import { BranchSwitcher } from './branch-switcher';
 import { NotificationBell } from './notification-bell';
 import { PortalSwitcher } from './portal-switcher';
@@ -29,7 +30,9 @@ import { PortalSwitcher } from './portal-switcher';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatDivider,
+    TextLangDirective,
   ],
   template: `
     <header class="top">
@@ -69,12 +72,16 @@ import { PortalSwitcher } from './portal-switcher';
           }
           <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
-            <span class="user-name" dir="auto">{{ user.fullName }}</span>
+            <span class="user-name" dir="auto"
+              ><bdi>{{ user.fullName }}</bdi></span
+            >
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <div class="menu-head">
-              <div class="menu-name">{{ user.fullName }}</div>
+              <div class="menu-name">
+                <bdi>{{ user.fullName }}</bdi>
+              </div>
               <div class="menu-email" dir="ltr">{{ user.email }}</div>
             </div>
             <mat-divider />

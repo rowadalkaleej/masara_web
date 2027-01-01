@@ -17,6 +17,8 @@ import {
   Tag,
   localName,
   translationChanges,
+  TextLangDirective,
+  joinNames,
 } from '@shared';
 import { map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -41,6 +43,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
     DataTable,
     LoadFailed,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -72,10 +75,14 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
         <h2 class="card-title">{{ 'education.teachers.specialization' | transloco }}</h2>
         <div class="chips">
           @for (s of m.subjects; track s.id) {
-            <app-tag tone="information">{{ s | localName }}</app-tag>
+            <app-tag tone="information"
+              ><bdi>{{ s | localName }}</bdi></app-tag
+            >
           }
           @for (g of m.grades; track g.id) {
-            <app-tag tone="neutral">{{ g | localName }}</app-tag>
+            <app-tag tone="neutral"
+              ><bdi>{{ g | localName }}</bdi></app-tag
+            >
           }
           @if (!m.subjects.length && !m.grades.length) {
             <span class="muted">—</span>
@@ -88,21 +95,26 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
           @if (names.failed()) {
             <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
           }
-          <app-data-table [columns]="columns()" [items]="m.assignments" [paginated]="false">
+          <app-data-table
+            [name]="'education.myTeaching.assignments' | transloco"
+            [columns]="columns()"
+            [items]="m.assignments"
+            [paginated]="false"
+          >
             <ng-template #cell let-row let-column="column">
               @switch (column.field) {
                 @case ('grade') {
-                  {{ nameOf(grades, row.gradeId) }}
+                  <bdi>{{ nameOf(grades, row.gradeId) }}</bdi>
                 }
                 @case ('subject') {
                   @if (row.kind === 'ClassTeacher') {
                     <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
                   } @else {
-                    {{ nameOf(subjects, row.subjectId) }}
+                    <bdi>{{ nameOf(subjects, row.subjectId) }}</bdi>
                   }
                 }
                 @case ('group') {
-                  {{ groupName(row.groupId) }}
+                  <bdi>{{ groupName(row.groupId) }}</bdi>
                 }
                 @case ('role') {
                   {{ 'education.assignments.roles.' + row.role | transloco }}
@@ -142,7 +154,7 @@ export class MyTeachingPage {
   });
   protected readonly terms = Loaded.now(() => this.api.gradeSubjectTerms());
   protected readonly termText = (t: GradeSubjectTermItem) =>
-    `${localName(this.lang(), t.nameAr, t.nameEn)} · ${this.yearName(t)}`;
+    joinNames([localName(this.lang(), t.nameAr, t.nameEn), this.yearName(t)], ' · ');
   protected readonly termId = computed(
     () => this.picked() ?? defaultYearAndTerm(this.terms.value() ?? []).termId,
   );

@@ -75,6 +75,7 @@
     "systemNote": "System role",
     "unsaved": "Unsaved changes",
     "discard": "Discard",
+    "nothingToDiscard": "Nothing to discard",
     "permissionsSaved": "Permissions saved."
   },
   "matrix": {
@@ -144,6 +145,8 @@
     "title": "User roles",
     "add": "Add a role",
     "assign": "Assign",
+    "chooseRole": "Choose a role first",
+    "chooseBranch": "Choose a branch first",
     "assigned": "Role assigned.",
     "none": "No roles here.",
     "remove": "Remove role",

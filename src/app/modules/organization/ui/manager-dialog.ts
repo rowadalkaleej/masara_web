@@ -67,8 +67,8 @@ import { UserPicker } from './user-picker';
       <button
         matButton="filled"
         type="button"
-        [disabled]="!userId()"
         [appWaits]="saving()"
+        [notNow]="!userId() && 'organization.manager.choose'"
         (click)="save(userId())"
       >
         {{ 'common.save' | transloco }}

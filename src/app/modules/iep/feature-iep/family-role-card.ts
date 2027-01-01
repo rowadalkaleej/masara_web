@@ -16,7 +16,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, Tag } from '@shared';
+import { FormField, HasUnsavedChanges, Tag, TextLangDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { Iep, IepObjective } from '../data-access/models';
@@ -152,6 +152,7 @@ export class FamilyContactForm extends SectionForm {
     MatOption,
     MatSelect,
     TextPair,
+    TextLangDirective,
   ],
   template: `
     <app-form-frame [error]="error()" (sent)="save()" (closed)="closed.emit()">
@@ -170,7 +171,9 @@ export class FamilyContactForm extends SectionForm {
               [formControl]="form.controls.objectiveId"
             >
               @for (o of objectives(); track o.id) {
-                <mat-option [value]="o.id">{{ o.performance | iepText }}</mat-option>
+                <mat-option [value]="o.id"
+                  ><bdi>{{ o.performance | iepText }}</bdi></mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
@@ -261,6 +264,7 @@ export class FamilyPracticeForm extends SectionForm {
     SectionCard,
     SectionEntry,
     Tag,
+    TextLangDirective,
   ],
   template: `
     @let i = iep();

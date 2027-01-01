@@ -15,6 +15,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_CONFIG, LanguageService, Portal, PortalLinks } from '@core';
+import { MenuFocusDirective } from '@shared';
 import { catchError, finalize, of } from 'rxjs';
 
 interface BellItem {
@@ -52,6 +53,7 @@ const REFRESH_MS = 60_000;
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatDivider,
   ],
   template: `

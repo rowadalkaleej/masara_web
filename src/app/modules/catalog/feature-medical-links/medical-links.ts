@@ -31,6 +31,8 @@ import {
   inlineApiErrorKey,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, Subscription, catchError, concatMap, from, map, of, tap, toArray } from 'rxjs';
@@ -205,6 +207,8 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (links.failed()) {
@@ -223,9 +227,13 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
         <div class="alert alert-danger refused" role="alert">
           <span>
             <strong
-              ><bdi dir="ltr">{{ r.entry.code }}</bdi> · {{ r.entry | localName }}</strong
+              ><bdi dir="ltr">{{ r.entry.code }}</bdi> ·
+              <bdi>{{ r.entry | localName }}</bdi></strong
             >:
-            {{ r.key | transloco: { name: r.linkedTo ? (r.linkedTo | localName) : '' } }}
+            <app-sentence
+              [key]="r.key"
+              [params]="{ name: r.linkedTo ? (r.linkedTo | localName) : '' }"
+            />
           </span>
         </div>
       }
@@ -249,23 +257,30 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             matButton="filled"
             type="button"
             class="add"
-            data-after-removal="add"
+            [attr.data-after-removal]="chosen().length ? 'add' : null"
             [appWaits]="links.saving()"
-            [disabled]="!chosen().length"
+            [notNow]="!chosen().length && 'common.nothingChosen'"
             (click)="add()"
           >
             <mat-icon svgIcon="add" /> {{ 'catalog.links.add' | transloco }}
           </button>
         </div>
       }
-      <app-data-table [columns]="columns()" [items]="entries()" [paginated]="false">
+      <app-data-table
+        [name]="nameKey() | transloco"
+        [columns]="columns()"
+        [items]="entries()"
+        [paginated]="false"
+      >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('code') {
               <a [routerLink]="[route(), row.id]" dir="ltr" class="mono">{{ row.code }}</a>
             }
             @case ('name') {
-              <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+              <span [class.muted]="!row.isEffectivelyActive"
+                ><bdi>{{ row | localName }}</bdi></span
+              >
               @if (links.marks().get(row.id); as mark) {
                 <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
               }
@@ -340,6 +355,10 @@ export class MedicalLinksTab {
   protected readonly chosen = signal<string[]>([]);
   private readonly picker = viewChild(DefinitionPicker);
 
+  /** The name of its tab, for the table in it. */
+  protected readonly nameKey = computed(
+    () => this.links.tabs().find((t) => t.key === this.tab())?.labelKey ?? 'catalog.sections.links',
+  );
   protected readonly entries = computed(() => this.links.entries(this.tab()));
   protected readonly ids = computed(() => this.entries().map((e) => e.id));
   protected readonly hasInherited = computed(() => this.entries().some((e) => e.isInherited));

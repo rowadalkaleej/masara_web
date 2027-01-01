@@ -15,7 +15,15 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
 import { IepApi } from '../data-access/iep.api';
@@ -23,7 +31,7 @@ import { MyWeekDay, MyWeekSession, MyWeek as Week } from '../data-access/today-m
 import { schoolToday } from '../feature-iep/day-field';
 import { boardOf } from '../feature-session/just-started';
 import { IepDayPipe } from '../ui/day-text';
-import { groupMark } from '../ui/group-text';
+import { groupMark, sentenceNames } from '../ui/group-text';
 import { IEP_STYLES, IepIsolatedPipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { SessionStatusTag } from '../ui/session-text';
 
@@ -46,6 +54,8 @@ import { SessionStatusTag } from '../ui/session-text';
     SessionStatusTag,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header [title]="'iep.myWeek.title' | transloco" />
@@ -112,9 +122,11 @@ import { SessionStatusTag } from '../ui/session-text';
                           <a [routerLink]="page.link" [queryParams]="page.queryParams">
                             <bdi>{{ one.student | iepStudentName }}</bdi>
                           </a>
-                          <span>{{ one.session.service | localName }}</span>
+                          <span
+                            ><bdi>{{ one.session.service | localName }}</bdi></span
+                          >
                           @if (one.groupId) {
-                            <span class="muted">{{ groupOf(one, day) }}</span>
+                            <span class="muted"><app-sentence [text]="groupOf(one, day)" /></span>
                           }
                           <bdi class="muted">{{
                             one.room?.name ?? ('iep.classSchedule.noRoom' | transloco)
@@ -212,7 +224,7 @@ export class MyWeek {
   private readonly api = inject(IepApi);
   private readonly context = inject(BranchContextService);
   private readonly router = inject(Router);
-  private readonly mark = groupMark();
+  private readonly mark = groupMark(sentenceNames);
   private readonly today = schoolToday();
 
   /** `?week=`: any day of it. Without one it is that of today. */

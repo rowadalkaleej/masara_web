@@ -16,7 +16,14 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  FormField,
+  LoadFailed,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -73,6 +80,7 @@ export function openPickSection(
     MatOption,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.pick.title' | transloco }}</h2>
@@ -97,7 +105,7 @@ export function openPickSection(
               >
                 @for (o of list; track o.discipline.id) {
                   <mat-option [value]="o.discipline.id">
-                    {{ o.discipline | localName }}
+                    <bdi>{{ o.discipline | localName }}</bdi>&ngsp;
                     @if (o.isSuggested) {
                       <span class="muted"
                         >· {{ 'diagnosis.sections.pick.suggested' | transloco }}</span

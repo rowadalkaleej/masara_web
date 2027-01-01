@@ -19,6 +19,7 @@ import {
   HasUnsavedChanges,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { IepGuardianView } from '../data-access/activation-models';
@@ -116,6 +117,7 @@ export class GuardianViewForm extends SectionForm {
     IepPersonPipe,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let v = view();
@@ -166,7 +168,8 @@ export class GuardianViewForm extends SectionForm {
       }
       <p class="parts">{{ parts() }}</p>
       <p class="muted">
-        {{ 'iep.guardianView.confirmedBy' | transloco }} {{ v.confirmedBy | iepPerson }} ·
+        {{ 'iep.guardianView.confirmedBy' | transloco }}
+        <bdi>{{ v.confirmedBy | iepPerson }}</bdi> ·
         <bdi>{{ v.confirmedAt | appDate: 'datetime' }}</bdi>
       </p>
     </app-edit-card>

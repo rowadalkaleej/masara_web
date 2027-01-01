@@ -55,6 +55,59 @@ export function faults(page: Page): Promise<string[]> {
         found.push(`no text for ${text}`);
       }
     }
+    // `app-sentence` takes out the signs around the names of a text. Anywhere else they would be read or drawn as a strange letter.
+    const signs = /[\uE000\uE001]/;
+    const plain = (text: string) => text.replace(/[\uE000\uE001]/g, '').trim();
+    const signed = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (signed.nextNode()) {
+      const text = signed.currentNode.textContent!;
+      if (signs.test(text)) found.push(`signs of app-sentence in the text «${plain(text)}»`);
+    }
+    for (const field of document.querySelectorAll<HTMLInputElement>('input, textarea')) {
+      if (signs.test(field.value)) found.push(`signs of app-sentence in ${field.id}`);
+    }
+    for (const attribute of ['aria-label', 'title', 'aria-description', 'alt']) {
+      for (const el of document.querySelectorAll(`[${attribute}]`)) {
+        const text = el.getAttribute(attribute)!;
+        if (signs.test(text)) {
+          found.push(`signs of app-sentence in the ${attribute} «${plain(text)}»`);
+        }
+      }
+    }
+    if (signs.test(document.title)) found.push('signs of app-sentence in the title of the page');
+    // A screen reader reads a text in the voice of its nearest `lang`. What stands alone in the script of the other language, such as
+    // the name of a person, says its own. Codes, single letters, and what people wrote in a
+    // field for more than a name have no mark.
+    const scripts = { ar: /\p{Script=Arabic}/u, en: /\p{Script=Latin}/u };
+    const other = root.lang === 'ar' ? 'en' : 'ar';
+    const isCode = /^(?=.*\d)\S+$|^[A-Z_.-]+$|^\S+@\S+$|^\{\w+\}\.?$|^\p{L}$/u;
+    const inOther = (text: string) =>
+      text
+        .replace(/[\u2066-\u2069]/g, '')
+        .split(/ · |[،,:›()/–]/)
+        .map((part) =>
+          part
+            .split(/\s+/)
+            .filter((word) => !isCode.test(word))
+            .join(' ')
+            .trim(),
+        )
+        .find((part) => scripts[other].test(part) && !scripts[root.lang as 'ar' | 'en'].test(part));
+    const isMarked = (el: Element) => el.closest('[lang]')?.getAttribute('lang') === other;
+    const names = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (names.nextNode()) {
+      const el = names.currentNode.parentElement!;
+      const unspoken = 'script, style, code, .mono, .cdk-visually-hidden, [aria-hidden=true]';
+      const foreign = inOther(names.currentNode.textContent!);
+      const isProse = !el.closest('bdi') && el.closest('[dir=auto]');
+      if (foreign && !isMarked(el) && !isProse && !el.closest(unspoken) && el.checkVisibility()) {
+        found.push(`no language for «${foreign}» in ${name(el)}`);
+      }
+    }
+    for (const field of document.querySelectorAll<HTMLInputElement>('input[role=combobox]')) {
+      const foreign = inOther(field.value);
+      if (foreign && !isMarked(field)) found.push(`no language for «${foreign}» in ${field.id}`);
+    }
     // Nobody comes to these from the main menu.
     const hasNoEntry = /^\/(me(\/.*)?|notifications)$/.test(location.pathname);
     const active = document.querySelectorAll('app-sidebar a[aria-current=page]').length;
@@ -96,6 +149,12 @@ export function faults(page: Page): Promise<string[]> {
     for (const table of document.querySelectorAll<HTMLTableElement>(
       'table:not(.mat-calendar-table)',
     )) {
+      // Who goes from table to table with a screen reader hears this alone.
+      const labels = (table.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+      const called = labels.length
+        ? labels.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+        : (table.getAttribute('aria-label') ?? table.caption?.textContent ?? '');
+      if (!called.trim() || key.test(called.trim())) found.push(`no name for ${name(table)}`);
       const head = table.querySelector('thead th');
       const navy = 'rgb(38, 64, 137)';
       const drawn = (el: Element) => getComputedStyle(el).backgroundColor;

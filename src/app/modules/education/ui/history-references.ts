@@ -10,6 +10,7 @@ import {
   namesOfList,
   namesOfType,
   namesOfUsers,
+  joinNames,
 } from '@shared';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -24,8 +25,8 @@ export function educationReferences(): AuditReferences {
         years.flatMap((year) =>
           year.terms.map(({ id, nameAr, nameEn }) => ({
             id,
-            nameAr: `${nameAr} · ${year.nameAr}`,
-            nameEn: `${nameEn} · ${year.nameEn}`,
+            nameAr: joinNames([nameAr, year.nameAr], ' · '),
+            nameEn: joinNames([nameEn, year.nameEn], ' · '),
           })),
         ),
       ),
@@ -72,8 +73,14 @@ function gradeSubjectNames(api: EducationApi): NameSource {
               if (!its) found.set(id, null);
               else if (its.every((name) => !!name && 'nameAr' in name)) {
                 found.set(id, {
-                  nameAr: its.map((name) => name.nameAr).join(' · '),
-                  nameEn: its.map((name) => name.nameEn).join(' · '),
+                  nameAr: joinNames(
+                    its.map((name) => name.nameAr),
+                    ' · ',
+                  ),
+                  nameEn: joinNames(
+                    its.map((name) => name.nameEn),
+                    ' · ',
+                  ),
                 });
               }
             }

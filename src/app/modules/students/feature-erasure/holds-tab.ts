@@ -10,6 +10,7 @@ import {
   LoadFailed,
   Loaded,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureHoldItem } from '../data-access/erasure.models';
@@ -32,12 +33,14 @@ import { StudentNamePipe } from '../ui/student-ui';
     LoadFailed,
     StatusTag,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     @if (holds.failed()) {
       <app-load-failed (retry)="holds.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.erasure.tabs.holds' | transloco"
         [columns]="columns()"
         [items]="holds.value() ?? []"
         [loading]="holds.loading()"

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { localText, translationChanges } from '@shared';
+import { localText, translationChanges, TextLangDirective, Sentence } from '@shared';
 import { GuardianObjectiveStatus } from '../data-access/guardian-models';
 import { GuardianReport, ReportSkill, SkillProgress } from '../data-access/report-models';
 import { shownResult } from '../data-access/session-values';
@@ -55,6 +55,8 @@ const ORDER: readonly GuardianObjectiveStatus[] = [
     SupervisorSays,
     TranslocoPipe,
     WideTable,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let r = report();
@@ -69,7 +71,7 @@ const ORDER: readonly GuardianObjectiveStatus[] = [
         @if (r.iepReopenedOn; as on) {
           <app-reopened-note [on]="on" [newOneComes]="r.newFinalReportComes" />
         }
-        <h2>{{ headline() }}</h2>
+        <h2><app-sentence [text]="headline()" /></h2>
         <app-report-period [content]="c" [about]="r" />
         @if (c.message; as message) {
           <app-supervisor-says [text]="message" [supervisor]="r.supervisor" />
@@ -77,7 +79,7 @@ const ORDER: readonly GuardianObjectiveStatus[] = [
         @if (skills().length) {
           @let isFinal = r.kind === 'Final';
           <app-wide-table [name]="'iep.report.print.skills' | transloco">
-            <table>
+            <table [attr.aria-label]="'iep.report.print.skills' | transloco">
               <thead>
                 <tr>
                   <th scope="col">{{ 'iep.report.print.skill' | transloco }}</th>
@@ -127,7 +129,7 @@ const ORDER: readonly GuardianObjectiveStatus[] = [
           </app-wide-table>
         }
         @if (sessions(); as line) {
-          <p class="sessions">{{ line }}</p>
+          <p class="sessions"><app-sentence [text]="line" /></p>
         }
         @if (c.atHome?.length) {
           <div class="home">

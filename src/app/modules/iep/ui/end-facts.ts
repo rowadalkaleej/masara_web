@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { IepEnded } from '../data-access/ending-models';
 import { IEP_STYLES, IepPersonPipe } from './iep-ui';
 
@@ -8,7 +8,7 @@ import { IEP_STYLES, IepPersonPipe } from './iep-ui';
 @Component({
   selector: 'app-end-facts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe],
+  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, TextLangDirective],
   template: `
     @let end = ended();
     <dl class="fields">
@@ -23,7 +23,7 @@ import { IEP_STYLES, IepPersonPipe } from './iep-ui';
       <dt>{{ 'iep.ended.by' | transloco }}</dt>
       <dd>
         @if (end.by) {
-          {{ end.by | iepPerson }}
+          <bdi>{{ end.by | iepPerson }}</bdi>
         } @else {
           {{ 'iep.ended.byItself' | transloco }}
         }

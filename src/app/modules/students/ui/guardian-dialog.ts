@@ -25,6 +25,7 @@ import {
   localPhone,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
@@ -44,6 +45,7 @@ import { nationalityList } from './student-form';
 import {
   AddressFields,
   NameFields,
+  LocalPairPipe,
   StudentNamePipe,
   addressForm,
   addressValue,
@@ -142,6 +144,7 @@ function linkForm() {
     FormField,
     ListSelect,
     LocalPhonePipe,
+    LocalPairPipe,
     StudentNamePipe,
     NameFields,
     AddressFields,
@@ -156,6 +159,7 @@ function linkForm() {
     MatCheckbox,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -212,13 +216,18 @@ function linkForm() {
         }
         @if (existing(); as p) {
           <div class="alert alert-info" role="status">
-            <strong>{{ p.fullName }}</strong>
+            <strong
+              ><bdi>{{ p.fullName }}</bdi></strong
+            >
             <span dir="ltr">{{ p.phone | localPhone }}</span>
             @if (existingChildren().length) {
               <div>
                 {{ 'students.guardians.alreadyParentOf' | transloco }}
                 @for (c of existingChildren(); track c.studentId) {
-                  <span class="chip">{{ c | studentName }} · {{ c.branchName }}</span>
+                  <span class="chip"
+                    ><bdi>{{ c | studentName }}</bdi> ·
+                    <bdi>{{ c | localPair: 'branch' }}</bdi></span
+                  >
                 }
               </div>
             }

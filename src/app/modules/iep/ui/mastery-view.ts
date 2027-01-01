@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, Tag, TagTone } from '@shared';
+import { AppDatePipe, Tag, TagTone, TextLangDirective } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepObjective, ObjectiveMastery } from '../data-access/models';
 import { FollowUpCheck } from '../data-access/progress-models';
@@ -12,7 +12,7 @@ import { MeasureText } from './measure-text';
 @Component({
   selector: 'app-follow-up-check',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, MeasureText, Tag, TranslocoPipe],
+  imports: [AppDatePipe, IepIsolatedPipe, MeasureText, Tag, TranslocoPipe, TextLangDirective],
   template: `
     @let o = objective();
     @let c = check();
@@ -68,7 +68,7 @@ export class FollowUpCheckView {
 @Component({
   selector: 'app-mastery-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, FollowUpCheckView, IepPersonPipe, TranslocoPipe],
+  imports: [AppDatePipe, FollowUpCheckView, IepPersonPipe, TranslocoPipe, TextLangDirective],
   template: `
     @let m = mastery();
     @if (m.followUpCheck; as check) {
@@ -77,7 +77,7 @@ export class FollowUpCheckView {
     <dl class="fields">
       <dt>{{ 'iep.objectives.masteredBy' | transloco }}</dt>
       <dd>
-        {{ m.by | iepPerson }} · <bdi>{{ m.at | appDate }}</bdi>
+        <bdi>{{ m.by | iepPerson }}</bdi> · <bdi>{{ m.at | appDate }}</bdi>
       </dd>
       @if (m.reason) {
         <dt>{{ 'iep.objectives.masteryReason' | transloco }}</dt>

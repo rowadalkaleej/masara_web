@@ -26,6 +26,7 @@ import { ScheduleWeek } from '../data-access/class-schedule-models';
 import { IP } from '../data-access/permissions';
 import { iepRoutes } from '../iep.routes';
 import { week } from './schedule-data';
+import { words } from './words';
 
 export const PAGE = '/iep/class-schedule';
 export const SCHEDULE = '/api/v1/iep/branches/ruh/class-schedule';
@@ -95,18 +96,7 @@ const texts = Object.fromEntries(
 @Component({ selector: 'app-stub', template: 'elsewhere' })
 class Stub {}
 
-/** The texts of an element one after the other, without the marks that keep a value in its place in the sentence. */
-export function words(el: Element | null | undefined): string {
-  const textsOf = (node: Node): string[] =>
-    node.nodeType === Node.TEXT_NODE
-      ? [node.textContent ?? '']
-      : [...node.childNodes].flatMap(textsOf);
-  return (el ? textsOf(el) : [])
-    .join(' ')
-    .replace(/[\u2066-\u2069]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export { words } from './words';
 
 export const REFUSED = (status: number) => ({ status, statusText: 'Refused' });
 

@@ -20,6 +20,7 @@ import {
   Tag,
   TagTone,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -63,13 +64,13 @@ export class SuggestionState {
 @Component({
   selector: 'app-suggestion-facts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepPersonPipe, TranslocoPipe],
+  imports: [AppDatePipe, IepPersonPipe, TranslocoPipe, TextLangDirective],
   template: `
     @let by = suggestion();
     <dl class="fields">
       <dt>{{ textKey() + '.by' | transloco }}</dt>
       <dd>
-        {{ by.suggestedBy | iepPerson }} · <bdi>{{ by.suggestedAt | appDate }}</bdi>
+        <bdi>{{ by.suggestedBy | iepPerson }}</bdi> · <bdi>{{ by.suggestedAt | appDate }}</bdi>
       </dd>
       @if (by.rejectCode; as code) {
         <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
@@ -79,7 +80,7 @@ export class SuggestionState {
       } @else if (by.status === 'Rejected') {
         <dt>{{ textKey() + '.rejectedBy' | transloco }}</dt>
         <dd>
-          {{ by.decidedBy | iepPerson }} · <bdi>{{ by.decidedAt | appDate }}</bdi>
+          <bdi>{{ by.decidedBy | iepPerson }}</bdi> · <bdi>{{ by.decidedAt | appDate }}</bdi>
           @if (by.reason) {
             <p class="text">
               <bdi>{{ by.reason }}</bdi>

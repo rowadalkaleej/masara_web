@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective, Sentence } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { isolated, personName } from '../ui/iep-ui';
 
@@ -8,14 +9,14 @@ import { isolated, personName } from '../ui/iep-ui';
 @Component({
   selector: 'app-supervisor-says',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, TextLangDirective, Sentence],
   template: `
     <p class="text">
       <bdi>{{ text() }}</bdi>
     </p>
     <p class="by">
       @if (name(); as name) {
-        {{ 'iep.report.signed' | transloco: { name } }}
+        <app-sentence key="iep.report.signed" [params]="{ name }" />
       } @else {
         {{ 'iep.report.supervisor' | transloco }}
       }

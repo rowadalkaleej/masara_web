@@ -9,7 +9,10 @@ export type TagTone = 'neutral' | 'information' | 'success' | 'waiting' | 'probl
 @Component({
   selector: 'app-tag',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span [class]="'tag tag-' + tone()"><ng-content /></span>`,
+  // The inner one keeps a name and the words beside it in one line of text, with the space between them.
+  template: `<span [class]="'tag tag-' + tone()"
+    ><span><ng-content /></span
+  ></span>`,
   styles: `
     .tag {
       display: inline-flex;

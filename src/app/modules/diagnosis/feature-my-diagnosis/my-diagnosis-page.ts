@@ -16,6 +16,7 @@ import {
   saveAs,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosisPage, GuardianFile } from '../data-access/guardian-models';
@@ -46,6 +47,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     Tag,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -62,7 +64,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
         <dl class="fields">
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
-            {{ p.student | dxName }} · <bdi dir="ltr">{{ p.student.studentNumber }}</bdi>
+            <bdi>{{ p.student | dxName }}</bdi> · <bdi dir="ltr">{{ p.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.facts.noorCategory' | transloco }}</dt>
           <dd [attr.dir]="p.facts.noorCategory ? 'auto' : null">
@@ -103,7 +105,9 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
         @for (r of p.medicalDiagnoses; track r.id) {
           <div class="record">
             <div class="head">
-              <h3>{{ r.diagnosis | localName }}</h3>
+              <h3>
+                <bdi>{{ r.diagnosis | localName }}</bdi>
+              </h3>
               <app-tag [tone]="r.state === 'Current' ? 'success' : 'neutral'">{{
                 'diagnosis.medical.states.' + r.state | transloco
               }}</app-tag>

@@ -21,6 +21,7 @@ import {
   PageHeader,
   Skeleton,
   UNSAVED,
+  TextLangDirective,
 } from '@shared';
 import { MatrixSelection, SelectionMatrix } from '@shared/definitions-ui';
 import { forkJoin, map } from 'rxjs';
@@ -55,6 +56,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
     MatTab,
     MatButtonToggleGroup,
     MatButtonToggle,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -70,11 +72,11 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
         [attr.aria-label]="'catalog.branchServices.view' | transloco"
       >
         <mat-button-toggle value="branch" [disabled]="!activeBranch()">
-          {{
+          <bdi>{{
             activeBranch()
               ? (activeBranch()! | localName)
               : ('catalog.branchServices.noBranch' | transloco)
-          }}
+          }}</bdi>
         </mat-button-toggle>
         <mat-button-toggle value="all">{{
           'catalog.branchServices.allBranches' | transloco

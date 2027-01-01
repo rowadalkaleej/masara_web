@@ -1,7 +1,7 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { Sentence } from '@shared';
 import { IepText } from '../data-access/models';
 import { IepIsolatedPipe, IepTextPipe, leadTo } from '../ui/iep-ui';
 
@@ -22,7 +22,7 @@ export interface Place {
 @Component({
   selector: 'app-place-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, TranslocoPipe, IepIsolatedPipe, IepTextPipe],
+  imports: [NgTemplateOutlet, RouterLink, IepIsolatedPipe, IepTextPipe, Sentence],
   template: `
     <ul>
       @for (place of places(); track $index) {
@@ -42,10 +42,10 @@ export interface Place {
       }
     </ul>
     <ng-template #sentence let-place>
-      {{
-        place.textKey
-          | transloco: { name: (place.name | iepText | iepIsolated), number: place.number }
-      }}
+      <app-sentence
+        [key]="place.textKey"
+        [params]="{ name: (place.name | iepText | iepIsolated), number: place.number }"
+      />
     </ng-template>
   `,
   styles: `

@@ -8,6 +8,7 @@ import {
   code,
   expect,
   expectNoViolations,
+  holdRequests,
   newSession,
   openedDialog,
   run,
@@ -116,8 +117,21 @@ test('a member reads the diagnosis of the student until they leave the care team
   await page.goto(`/diagnosis/students/${studentId}`);
   await expect(team(page).getByText('Not covered', { exact: true })).toBeVisible();
 
-  let dialog = await search(page, matching.name);
+  // While it searches, it offers nobody and the dialog stays as it is.
+  const staff = await holdRequests(page, /\/care-team\/candidates\?search=/, 'GET');
+  await team(page).getByRole('button', { name: 'Add a member' }).click();
+  let dialog = await openedDialog(page);
+  const people = dialog.locator('.name');
+  await expect(people.first()).toBeVisible();
+  const before = await dialog.boundingBox();
+  await dialog.locator('#care-team-search').fill(matching.name);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Searching' })).toBeVisible();
+  await expect(people).toHaveCount(0);
+  expect(await dialog.boundingBox()).toEqual(before);
+  staff.release();
+
   await expect(dialog.locator('.matching')).toContainText(matching.name);
+  expect(await dialog.boundingBox()).toEqual(before);
   await expectNoViolations(page, 'care team form', 'app-add-care-team-member-dialog');
   await dialog.locator('.matching').getByRole('button', { name: matching.name }).click();
   await expect(team(page).locator('.name', { hasText: matching.name })).toBeVisible();

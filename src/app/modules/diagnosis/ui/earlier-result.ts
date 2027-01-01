@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { RatingRange, SectionItem } from '../data-access/section-models';
 import { ItemAnswer } from './item-answer';
 
@@ -22,7 +22,7 @@ export function isMeasuredDifferently({ earlier: e, ...i }: SectionItem): boolea
 @Component({
   selector: 'app-earlier-result',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, ItemAnswer],
+  imports: [TranslocoPipe, AppDatePipe, ItemAnswer, TextLangDirective],
   template: `
     @if (item().earlier; as e) {
       {{ 'diagnosis.sections.items.earlier' | transloco }} (<bdi>{{ e.date | appDate }}</bdi

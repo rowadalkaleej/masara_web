@@ -15,6 +15,8 @@ import {
   listAbove,
   Skeleton,
   WaitsDirective,
+  Sentence,
+  focusAfterRemoval,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
 import { P } from '../data-access/permissions';
@@ -83,13 +85,14 @@ export const ENTRY_STYLES = `
     Skeleton,
     TitleActions,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let p = page();
     @let i18n = p.config().i18n;
     @if (p.failed()) {
       <app-page-header [title]="i18n + '.title' | transloco" [above]="above()" />
-      <app-load-failed (retry)="p.load()" />
+      <app-load-failed data-removes (retry)="p.load()" />
     } @else if (!p.ready()) {
       <app-skeleton kind="form" />
     } @else {
@@ -122,13 +125,13 @@ export const ENTRY_STYLES = `
           <div class="footer">
             @for (e of p.formErrors(); track e) {
               <div class="alert alert-danger" role="alert">
-                {{ e | transloco: p.errorArgs() }}
+                <app-sentence [key]="e" [params]="p.errorArgs()" />
               </div>
             }
             @if (p.conflict()) {
               <div class="alert alert-danger" role="alert">
                 {{ 'definitions.form.conflict' | transloco }}
-                <button type="button" class="reload link-button" (click)="p.load()">
+                <button type="button" class="reload link-button" data-removes (click)="p.load()">
                   {{ 'definitions.form.reload' | transloco }}
                 </button>
               </div>
@@ -217,6 +220,10 @@ export class EntryFrame {
   readonly subtitle = input<string>();
 
   protected readonly above = computed(() => listAbove(this.page().config(), this.types));
+  constructor() {
+    focusAfterRemoval(() => [this.page().failed(), this.page().conflict()]);
+  }
+
   /** The main one stands last. */
   protected readonly actions = computed<BarAction[]>(() => {
     const p = this.page();

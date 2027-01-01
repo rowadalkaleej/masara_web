@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { ScheduleDay, ScheduleItem, ScheduleTeacher } from '../data-access/class-schedule-models';
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
@@ -19,7 +20,15 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
 @Component({
   selector: 'app-teacher-week',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepCountPipe, IepDayPipe, IepPersonPipe, OpensOnToday, ScheduleDayHead, TranslocoPipe],
+  imports: [
+    IepCountPipe,
+    IepDayPipe,
+    IepPersonPipe,
+    OpensOnToday,
+    ScheduleDayHead,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     <div class="scroll" [appOpensOnToday]="today()" [days]="days()">
       <table>

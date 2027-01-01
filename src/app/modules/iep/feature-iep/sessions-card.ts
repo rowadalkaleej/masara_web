@@ -29,6 +29,8 @@ import {
   Tag,
   localName,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Iep } from '../data-access/models';
 import { DaySaved, SessionsStore } from '../data-access/sessions.store';
@@ -68,6 +70,8 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
     Tag,
     SectionTitle,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [SessionsStore],
   template: `
@@ -84,8 +88,11 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
       @if (store.refusalWithoutPlace(); as e) {
         <div class="alert alert-danger" role="alert">
           <div>
-            <strong>{{ e.session.service | localName }}, {{ e.session | iepSessionName }}</strong>
-            <p>{{ e.key | transloco: (e | iepRefusalParams) }}</p>
+            <strong
+              ><bdi>{{ e.session.service | localName }}</bdi
+              >, {{ e.session | iepSessionName }}</strong
+            >
+            <p><app-sentence [key]="e.key" [params]="e | iepRefusalParams" /></p>
           </div>
         </div>
       }
@@ -98,21 +105,22 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
           <ul>
             @for (c of toDecide(); track c.changeId) {
               <li>
-                {{ c.service | localName }}
-                <app-session-link
+                <bdi>{{ c.service | localName }}</bdi>&ngsp;<app-session-link
                   [session]="{ id: c.sessionId, service: c.service, number: c.number, total: null }"
                 />
                 @if (c.isOfFile) {
                   <app-tag>{{ 'iep.sessions.toDecide.file' | transloco }}</app-tag>
                 }
-                <span class="muted">{{
-                  (c.heldDate ? 'iep.sessions.toDecide.by' : 'iep.sessions.toDecide.byNoDay')
-                    | transloco
-                      : {
-                          day: (c.heldDate | appDate | iepIsolated),
-                          name: (c.by | iepPerson | iepIsolated),
-                        }
-                }}</span>
+                <span class="muted"
+                  ><app-sentence
+                    [key]="
+                      c.heldDate ? 'iep.sessions.toDecide.by' : 'iep.sessions.toDecide.byNoDay'
+                    "
+                    [params]="{
+                      day: (c.heldDate | appDate | iepIsolated),
+                      name: (c.by | iepPerson | iepIsolated),
+                    }"
+                /></span>
               </li>
             }
           </ul>
@@ -201,8 +209,9 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
             @let list = store.listOf(s.id);
             <div class="service">
               <h4 tabindex="-1" [id]="undatedIdOf(s.id)">
-                {{ s.service | localName }}
-                <span class="muted">{{ s.provider | iepPerson }}</span>
+                <bdi>{{ s.service | localName }}</bdi>&ngsp;<span class="muted"
+                  ><bdi>{{ s.provider | iepPerson }}</bdi></span
+                >
                 @if (s.hasEnded) {
                   <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
                 }

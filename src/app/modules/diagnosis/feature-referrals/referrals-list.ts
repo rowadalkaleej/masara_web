@@ -14,6 +14,7 @@ import {
   PageHeader,
   PageQuery,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -47,6 +48,7 @@ const NO_REFERRALS: Page<Referral> = { items: [], page: 1, pageSize: 20, totalCo
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -86,7 +88,9 @@ const NO_REFERRALS: Page<Referral> = { items: [], page: 1, pageSize: 20, totalCo
             >
               <mat-option value="">{{ 'diagnosis.referrals.allBranches' | transloco }}</mat-option>
               @for (b of branches(); track b.id) {
-                <mat-option [value]="b.id">{{ b | localName }}</mat-option>
+                <mat-option [value]="b.id"
+                  ><bdi>{{ b | localName }}</bdi></mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
@@ -99,6 +103,7 @@ const NO_REFERRALS: Page<Referral> = { items: [], page: 1, pageSize: 20, totalCo
       </div>
     }
     <app-data-table
+      [name]="texts() + '.title' | transloco"
       [columns]="columns()"
       [items]="result().items"
       [totalCount]="result().totalCount"
@@ -110,16 +115,18 @@ const NO_REFERRALS: Page<Referral> = { items: [], page: 1, pageSize: 20, totalCo
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('student') {
-            <a [routerLink]="['/diagnosis/referrals', row.id]">{{ row.student | dxName }}</a>
+            <a [routerLink]="['/diagnosis/referrals', row.id]"
+              ><bdi>{{ row.student | dxName }}</bdi></a
+            >
           }
           @case ('studentNumber') {
             <span dir="ltr" class="mono">{{ row.student.studentNumber }}</span>
           }
           @case ('branch') {
-            {{ (branchById().get(row.student.branchId) | localName) || '—' }}
+            <bdi>{{ (branchById().get(row.student.branchId) | localName) || '—' }}</bdi>
           }
           @case ('sentBy') {
-            {{ row.sentBy | dxName }}
+            <bdi>{{ row.sentBy | dxName }}</bdi>
           }
           @case ('sentAt') {
             {{ row.sentAt | appDate }}

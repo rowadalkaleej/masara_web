@@ -12,6 +12,7 @@ import {
   PageHeader,
   PageQuery,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
@@ -35,6 +36,7 @@ import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
     AppDatePipe,
     DxNamePipe,
     DxStudentStatusTag,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -45,6 +47,7 @@ import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
       <app-load-failed (retry)="again.next()" />
     } @else {
       <app-data-table
+        [name]="'diagnosis.myStudents.title' | transloco"
         [columns]="columns()"
         [items]="result()?.items ?? []"
         [totalCount]="result()?.totalCount ?? 0"
@@ -56,9 +59,9 @@ import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('student') {
-              <a [routerLink]="['/diagnosis/students', row.student.id]">{{
-                row.student | dxName
-              }}</a>
+              <a [routerLink]="['/diagnosis/students', row.student.id]"
+                ><bdi>{{ row.student | dxName }}</bdi></a
+              >
             }
             @case ('studentNumber') {
               <span dir="ltr" class="mono">{{ row.student.studentNumber }}</span>

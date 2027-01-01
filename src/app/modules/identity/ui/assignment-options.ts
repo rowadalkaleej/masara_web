@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { AuthService, BranchContextService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
-import { Loaded, localName, translationChanges } from '@shared';
+import { Loaded, localName, translationChanges, named } from '@shared';
 import { map } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, RoleListItem } from '../data-access/models';
@@ -81,7 +81,7 @@ export class AssignmentOptions {
   readonly roleText = (role: RoleListItem) => {
     this.translations();
     const name = localName(this.language.code(), role.nameAr, role.nameEn);
-    return `${name} · ${this.transloco.translate(`level.${role.level}`)}`;
+    return `${named(name)} · ${this.transloco.translate(`level.${role.level}`)}`;
   };
 
   load(): void {

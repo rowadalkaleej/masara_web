@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, SectionTitle, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  LocalNamePipe,
+  SectionTitle,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { IepSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -24,6 +30,7 @@ import { PartDialog } from './iep-dialog';
     SectionTitle,
     IepNonePipe,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -52,10 +59,13 @@ import { PartDialog } from './iep-dialog';
         @for (f of forms(); track f.id) {
           <li>
             <div class="form-name">
-              <strong>{{ f.sessionForm | localName }}</strong>
+              <strong
+                ><bdi>{{ f.sessionForm | localName }}</bdi></strong
+              >
               <div class="muted">
                 @if (f.addedBy) {
-                  {{ 'iep.sessionForms.addedBy' | transloco }} {{ f.addedBy | iepPerson }} ·
+                  {{ 'iep.sessionForms.addedBy' | transloco }}
+                  <bdi>{{ f.addedBy | iepPerson }}</bdi> ·
                   <bdi>{{ f.addedAt | appDate }}</bdi>
                 } @else {
                   {{ 'iep.sessionForms.bySystem' | transloco }}

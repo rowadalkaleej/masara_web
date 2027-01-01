@@ -13,6 +13,7 @@ import {
   applyDefinitionErrors,
   WaitsDirective,
   focusAfterRemoval,
+  TextLangDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DISABILITY_CARD_NUMBER_MAX, NOOR_CATEGORY_MAX, StudentFacts } from '../data-access/models';
@@ -45,6 +46,7 @@ import {
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -124,7 +126,8 @@ import {
         </dl>
         @if (facts().updatedAt; as at) {
           <p class="muted updated">
-            {{ 'diagnosis.facts.updatedBy' | transloco }} {{ facts().updatedBy | dxName }} ·
+            {{ 'diagnosis.facts.updatedBy' | transloco }}
+            <bdi>{{ facts().updatedBy | dxName }}</bdi> ·
             <bdi>{{ at | appDate: 'datetime' }}</bdi>
           </p>
         }

@@ -336,7 +336,9 @@ describe('the history of a session form', () => {
       });
     await page.render();
     const changes = [...page.el.querySelectorAll('app-audit-table .changes li')].map((c) =>
-      [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent!.trim()),
+      [...c.querySelectorAll('strong, .muted > app-sentence')].map((part) =>
+        part.textContent!.trim(),
+      ),
     );
     expect(changes).toEqual([
       [`${T}.changes.reaches`, `${T}.publish.newOnly.label`, `${T}.publish.alsoActive.label`],

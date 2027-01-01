@@ -19,6 +19,7 @@ import {
   focusAfterRemoval,
   todayIn,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis, StudentRef } from '../data-access/models';
@@ -41,6 +42,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
     FormField,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let r = reDiagnosis();
@@ -91,7 +93,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
               </strong>
             </p>
             <p class="muted">
-              {{ 'diagnosis.reDiagnosis.setBy' | transloco }} {{ r.setBy | dxName }} ·
+              {{ 'diagnosis.reDiagnosis.setBy' | transloco }} <bdi>{{ r.setBy | dxName }}</bdi> ·
               <bdi>{{ r.setAt | appDate: 'datetime' }}</bdi>
             </p>
           } @else {

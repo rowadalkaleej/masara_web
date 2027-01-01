@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TextLangDirective } from '@shared';
 import { StudentNamePipe } from './student-ui';
 
 /** The dialogs about an erasure are described by the element with this id: it says whose data they are about. */
@@ -14,7 +15,7 @@ export interface NamedStudent {
 @Component({
   selector: 'app-erasure-student',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StudentNamePipe],
+  imports: [StudentNamePipe, TextLangDirective],
   template: `
     <p [id]="id">
       <strong

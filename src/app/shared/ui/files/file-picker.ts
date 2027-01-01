@@ -3,17 +3,17 @@ import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '../../directives/text-lang.directive';
 
 /** Chooses one file for a control of the form, inside an `app-form-field`. */
 @Component({
   selector: 'app-file-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIcon, TextLangDirective],
   template: `
     <button matButton="outlined" type="button" [disabled]="disabled()" (click)="fileInput.click()">
-      <mat-icon svgIcon="upload_file" /> {{ 'common.files.choose' | transloco }}
-    </button>
-    <bdi>{{ fileName() }}</bdi>
+      <mat-icon svgIcon="upload_file" /> {{ 'common.files.choose' | transloco }}</button
+    ><bdi>{{ fileName() }}</bdi>
     <input
       #fileInput
       class="cdk-visually-hidden"

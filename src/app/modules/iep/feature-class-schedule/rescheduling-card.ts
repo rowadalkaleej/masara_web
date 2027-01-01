@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { LoadFailed, Loaded, LocalNamePipe, TextLangDirective } from '@shared';
 import { PRIORITIES } from '../data-access/class-schedule-models';
 import { ReschedulingApi } from '../data-access/rescheduling.api';
 import { IepCountPipe } from '../ui/count-text';
@@ -30,6 +30,7 @@ import { ReschedulingReasons } from './rescheduling-reasons';
     MatButton,
     ReschedulingReasons,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     @if (list.failed()) {
@@ -57,7 +58,10 @@ import { ReschedulingReasons } from './rescheduling-reasons';
                 <li>
                   <button type="button" class="session" (click)="opened.emit(i.sessionId)">
                     <bdi class="student">{{ i.student | iepStudentName }}</bdi>
-                    <span>{{ i.service | localName }} · {{ i.day | iepDay: 'dayAndMonth' }}</span>
+                    <span
+                      ><bdi>{{ i.service | localName }}</bdi> ·
+                      {{ i.day | iepDay: 'dayAndMonth' }}</span
+                    >
                   </button>
                   <app-rescheduling-reasons [item]="i" />
                 </li>

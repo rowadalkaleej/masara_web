@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Tag } from '@shared';
+import { AppDatePipe, LoadFailed, Tag, TextLangDirective } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosisSummary } from '../data-access/models';
@@ -24,6 +24,7 @@ import { EducationalStateTag } from '../ui/section-ui';
     EducationalStateTag,
     LoadFailed,
     Tag,
+    TextLangDirective,
   ],
   template: `
     <section class="card">
@@ -46,7 +47,8 @@ import { EducationalStateTag } from '../ui/section-ui';
                 }}</app-tag>
               }
               <span class="muted started">
-                {{ 'diagnosis.educational.startedBy' | transloco }} {{ d.startedBy | dxName }}
+                {{ 'diagnosis.educational.startedBy' | transloco }}
+                <bdi>{{ d.startedBy | dxName }}</bdi>
               </span>
             </li>
           } @empty {

@@ -31,6 +31,8 @@ import {
   Tag,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
@@ -94,6 +96,8 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
     Tag,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -103,7 +107,9 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
     />
     <app-student-chooser [choice]="choice" />
     @if (choice.error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      <div class="alert alert-danger" role="alert">
+        <app-sentence [key]="e.key" [params]="e.params" />
+      </div>
     }
     @if (offer(); as o) {
       <form class="card" [formGroup]="form" (ngSubmit)="send(o)" novalidate>
@@ -147,7 +153,9 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
               @let group = form.controls.activities.controls[i];
               <li [formGroup]="group">
                 <mat-checkbox formControlName="isChosen">
-                  <span dir="auto">{{ a.objective | sentText }}</span>
+                  <span dir="auto"
+                    ><bdi>{{ a.objective | sentText }}</bdi></span
+                  >
                   @if (a.isSuggested) {
                     <app-tag>{{ 'conversations.activityRequest.suggested' | transloco }}</app-tag>
                   }
@@ -191,7 +199,9 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
                     />
                   </app-form-field>
                 } @else {
-                  <p class="offered muted" dir="auto">{{ a.instruction | sentText }}</p>
+                  <p class="offered muted" dir="auto">
+                    <bdi>{{ a.instruction | sentText }}</bdi>
+                  </p>
                 }
               </li>
             }

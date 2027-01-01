@@ -14,7 +14,14 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  FormField,
+  applyDefinitionErrors,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { isolate, messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
@@ -44,6 +51,8 @@ export type RoomDialogResult = RoomItem | 'activated';
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -79,10 +88,10 @@ export type RoomDialogResult = RoomItem | 'activated';
               [appWaits]="saving()"
               (click)="activate(found.id)"
             >
-              {{
-                'education.scheduling.rooms.activateNamed'
-                  | transloco: { name: isolate(found.name) }
-              }}
+              <app-sentence
+                key="education.scheduling.rooms.activateNamed"
+                [params]="{ name: isolate(found.name) }"
+              />
             </button>
           </div>
         }

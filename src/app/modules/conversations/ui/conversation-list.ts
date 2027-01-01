@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState, Skeleton } from '@shared';
+import { AppDatePipe, EmptyState, Skeleton, TextLangDirective } from '@shared';
 import { LiveProblem } from '../data-access/live-connection';
 import { ConversationItem, ConversationReader, EMPTY_PAGE, Page } from '../data-access/models';
 import { ConversationStatusTag } from './conversation-status';
@@ -25,6 +25,7 @@ import { LiveNotice } from './live-notice';
     LiveNotice,
     MatButton,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-live-notice [problem]="problem()" (resumed)="resumed.emit()" />
@@ -40,7 +41,9 @@ import { LiveNotice } from './live-notice';
         @for (c of r.items; track c.id) {
           <li>
             <a class="card item" [routerLink]="['/conversations', c.id]">
-              <strong class="title" dir="auto">{{ c | conversationTitle }}</strong>
+              <strong class="title" dir="auto"
+                ><bdi>{{ c | conversationTitle }}</bdi></strong
+              >
               <span
                 ><bdi>{{ c.student | studentName }}</bdi></span
               >

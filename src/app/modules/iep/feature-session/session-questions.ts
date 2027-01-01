@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, TextLangDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { RecordEditing } from '../data-access/record-editing';
 import type { SessionQuestion } from '../data-access/session-file-models';
@@ -167,7 +167,7 @@ export class QuestionsBefore {
 @Component({
   selector: 'app-question-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, TranslocoPipe],
+  imports: [IepTextPipe, TranslocoPipe, TextLangDirective],
   template: `
     @for (part of parts(); track part.timing) {
       <h3>{{ 'iep.record.questions.' + part.timing | transloco }}</h3>

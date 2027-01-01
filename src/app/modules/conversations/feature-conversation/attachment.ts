@@ -13,7 +13,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, TextLangDirective } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationAttachment } from '../data-access/models';
 import { AddressedPipe } from '../ui/address';
@@ -28,7 +28,15 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
 @Component({
   selector: 'app-conversation-attachment',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AddressedPipe, TranslocoPipe, MatButton, MatIcon, FileSize, WaitsDirective],
+  imports: [
+    AddressedPipe,
+    TranslocoPipe,
+    MatButton,
+    MatIcon,
+    FileSize,
+    WaitsDirective,
+    TextLangDirective,
+  ],
   template: `
     @let file = attachment();
     @if (url(); as u) {

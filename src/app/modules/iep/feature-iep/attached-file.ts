@@ -12,6 +12,7 @@ import {
   StoredFile,
   scanFileProblem,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { IepFile } from '../data-access/accommodation-models';
 import { FileKind, IepApi } from '../data-access/iep.api';
@@ -49,7 +50,7 @@ const INPUTS: Record<FileKind, string> = {
 @Component({
   selector: 'app-attached-file-record',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, StoredFile],
+  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, StoredFile, TextLangDirective],
   template: `
     @let f = file();
     @let texts = keys().texts;
@@ -58,7 +59,8 @@ const INPUTS: Record<FileKind, string> = {
       <dd><app-stored-file [file]="stored()" /></dd>
       <dt>{{ texts + '.attachedBy' | transloco }}</dt>
       <dd>
-        {{ f.attachedBy | iepPerson }} · <bdi>{{ f.attachedAt | appDate: 'datetime' }}</bdi>
+        <bdi>{{ f.attachedBy | iepPerson }}</bdi> ·
+        <bdi>{{ f.attachedAt | appDate: 'datetime' }}</bdi>
       </dd>
       @if (f.replacedAt) {
         <dt>{{ texts + '.replacedAt' | transloco }}</dt>

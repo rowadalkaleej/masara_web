@@ -24,6 +24,7 @@ import {
   FileOpeningsDialog,
   saveAs,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -34,7 +35,7 @@ import { OutsideReportDialog } from './outside-report-dialog';
 @Component({
   selector: 'app-outside-report-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, MatButton, WaitsDirective],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, MatButton, WaitsDirective, TextLangDirective],
   template: `
     <section class="card">
       <div class="title">
@@ -75,7 +76,8 @@ import { OutsideReportDialog } from './outside-report-dialog';
           }
           <dt>{{ 'diagnosis.sections.outside.addedBy' | transloco }}</dt>
           <dd>
-            {{ report.addedBy | dxName }} · <bdi>{{ report.addedAt | appDate: 'datetime' }}</bdi>
+            <bdi>{{ report.addedBy | dxName }}</bdi> ·
+            <bdi>{{ report.addedAt | appDate: 'datetime' }}</bdi>
           </dd>
         </dl>
       } @else {

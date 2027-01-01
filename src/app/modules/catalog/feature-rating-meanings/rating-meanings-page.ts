@@ -27,6 +27,7 @@ import {
   refuseDefinition,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -60,6 +61,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     MatInput,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -138,7 +140,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
             <bdi dir="ltr" class="range">{{ range(m) }}</bdi>
           </dt>
           <dd>
-            {{ m | localName }}
+            <bdi>{{ m | localName }}</bdi>&ngsp;
             @if (!m.isReviewed) {
               <app-review-badge />
             }

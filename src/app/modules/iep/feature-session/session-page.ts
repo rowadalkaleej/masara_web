@@ -23,6 +23,8 @@ import {
   Tag,
   PageAbove,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
@@ -99,6 +101,8 @@ import { SubstitutePart } from './substitute-part';
     TranslocoPipe,
     WaitingChange,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [
     SessionRecordStore,
@@ -112,7 +116,7 @@ import { SubstitutePart } from './substitute-part';
     @if (store.session(); as s) {
       <app-page-header
         [title]="s.student | iepStudentName"
-        [subtitle]="(s.service | localName) + ' · ' + (s | iepSessionName)"
+        [subtitle]="(s.service | localName | iepIsolated) + ' · ' + (s | iepSessionName)"
         [above]="above()"
       >
         <!-- It leads to the sessions on the page of the IEP. The other ways back are the page above. -->
@@ -221,14 +225,13 @@ import { SubstitutePart } from './substitute-part';
               @if (n.by) {
                 <dt>{{ 'iep.record.notHeld.by' | transloco }}</dt>
                 <dd>
-                  {{
-                    'iep.record.byAt'
-                      | transloco
-                        : {
-                            name: (n.by | iepPerson | iepIsolated),
-                            at: (n.at | appDate: 'datetime' | iepIsolated),
-                          }
-                  }}
+                  <app-sentence
+                    key="iep.record.byAt"
+                    [params]="{
+                      name: (n.by | iepPerson | iepIsolated),
+                      at: (n.at | appDate: 'datetime' | iepIsolated),
+                    }"
+                  />
                 </dd>
               }
             </dl>

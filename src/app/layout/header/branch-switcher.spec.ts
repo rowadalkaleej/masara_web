@@ -157,6 +157,18 @@ describe('BranchSwitcher, choosing another branch', () => {
     },
   );
 
+  it('has each role of a branch as an element of its own', async () => {
+    const role = (nameEn: string) => ({ id: nameEn, nameAr: nameEn, nameEn, systemKey: null });
+    branches[1].roles = [role('معلم'), role('Supervisor')];
+    await choose('jed', '/home');
+    const roles = [...document.querySelectorAll('.roles')].at(-1)!;
+    expect(roles.textContent).toBe('معلم, Supervisor');
+    expect([...roles.querySelectorAll('bdi')].map((name) => name.textContent)).toEqual([
+      'معلم',
+      'Supervisor',
+    ]);
+  });
+
   it('leaves the page alone when the switch did not happen', async () => {
     switchBranch.mockResolvedValue(false);
     await choose('jed', '/home');

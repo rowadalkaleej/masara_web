@@ -14,8 +14,8 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded } from '@shared';
-import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs';
+import { FormField, LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
+import { switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepPerson } from '../data-access/models';
@@ -39,6 +39,7 @@ const LISTED = 20;
     MatFormField,
     MatInput,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-form-field
@@ -50,6 +51,7 @@ const LISTED = 20;
     >
       <mat-form-field>
         <input
+          #input
           matInput
           dir="auto"
           autocomplete="off"
@@ -66,23 +68,25 @@ const LISTED = 20;
           [displayWith]="display"
           (closed)="control().markAsTouched()"
         >
-          @if (staff.value(); as found) {
+          @if (staff.loading()) {
+            <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
+          } @else if (staff.value(); as found) {
             @for (person of found.items; track person.id) {
-              <mat-option [value]="person">{{ person | iepPerson }}</mat-option>
+              <mat-option [value]="person"
+                ><bdi>{{ person | iepPerson }}</bdi></mat-option
+              >
             } @empty {
               <mat-option disabled>{{ 'iep.services.staff.none' | transloco }}</mat-option>
             }
             @if (found.totalCount > found.items.length) {
               <mat-option disabled>{{ 'iep.services.staff.more' | transloco }}</mat-option>
             }
-          } @else if (staff.loading()) {
-            <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
           }
         </mat-autocomplete>
       </mat-form-field>
     </app-form-field>
     @if (staff.failed()) {
-      <app-load-failed (retry)="staff.reload()" />
+      <app-load-failed (retry)="input.focus(); staff.reload()" />
     }
   `,
   styles: `
@@ -119,18 +123,10 @@ export class StaffSearch {
   protected readonly display = (who: string | IepPerson | null): string =>
     who && typeof who === 'object' ? personName(who, this.language.code()) : (who ?? '');
 
-  private readonly term = toSignal(
-    this.text.valueChanges.pipe(
-      map((typed) => (typeof typed === 'string' ? typed.trim() : '')),
-      debounceTime(250),
-      distinctUntilChanged(),
-    ),
-    { initialValue: '' },
-  );
   private readonly iepId = computed(() => this.store.iep()?.id);
-  protected readonly staff = Loaded.following(() => {
+  protected readonly staff = Loaded.search(typedIn(this.text), (text) => {
     const id = this.iepId();
-    return id ? this.api.branchStaff(id, this.term(), LISTED) : null;
+    return id ? this.api.branchStaff(id, text, LISTED) : null;
   });
 
   constructor() {

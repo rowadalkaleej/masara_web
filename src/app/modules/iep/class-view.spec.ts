@@ -58,8 +58,10 @@ describe('the accommodations of one student, for a teacher of the group', () => 
       'Shorter homework',
     ]);
     expect(items[0].textContent).toContain('iep.accommodations.types.ClassroomEnvironment');
-    expect(items[0].textContent).toContain('Math');
-    expect(items[0].querySelector('dd bdi')!.textContent).toBe('Near the board');
+    expect([...items[0].querySelectorAll('dd bdi')].map((b) => b.textContent)).toEqual([
+      'Math',
+      'Near the board',
+    ]);
     expect(items[1].textContent).toContain('iep.accommodations.allSubjects');
     expect(items[1].textContent).not.toContain('iep.accommodations.note');
   });

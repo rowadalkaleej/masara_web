@@ -24,7 +24,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { WaitsDirective, staysOpenWhile } from '@shared';
+import { WaitsDirective, staysOpenWhile, TextLangDirective, Sentence } from '@shared';
 import { map, startWith } from 'rxjs';
 import { SettingRow, SettingValue, SettingsTarget } from '../data-access/models';
 import { ConfigurationApi } from '../data-access/configuration.api';
@@ -74,6 +74,8 @@ export function timeZones(): string[] {
     MatAutocomplete,
     MatAutocompleteTrigger,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title>{{ label }}</h2>
@@ -92,7 +94,9 @@ export function timeZones(): string[] {
         </p>
       }
       @if (error(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+        <div class="alert alert-danger" role="alert">
+          <app-sentence [key]="e.key" [params]="e.params" />
+        </div>
       }
 
       @switch (kind) {

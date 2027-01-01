@@ -25,6 +25,7 @@ import {
   AppDatePipe,
   focusAfterRemoval,
   wholeDays,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { SecurityEventItem } from '../data-access/models';
@@ -48,6 +49,7 @@ import { SecurityEventDetails } from './security-event-details';
     LevelBadge,
     ListSelect,
     MatButton,
+    TextLangDirective,
   ],
   template: `
     @if (filters()) {
@@ -110,6 +112,7 @@ import { SecurityEventDetails } from './security-event-details';
     }
 
     <app-data-table
+      [name]="'identity.events.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
@@ -131,10 +134,10 @@ import { SecurityEventDetails } from './security-event-details';
             </button>
           }
           @case ('actor') {
-            {{ row.actorName ?? ('identity.events.system' | transloco) }}
+            <bdi>{{ row.actorName ?? ('identity.events.system' | transloco) }}</bdi>
           }
           @case ('target') {
-            {{ row.targetName ?? row.targetEmail ?? '—' }}
+            <bdi>{{ row.targetName ?? row.targetEmail ?? '—' }}</bdi>
           }
           @case ('scope') {
             @if (row.scopeType) {
