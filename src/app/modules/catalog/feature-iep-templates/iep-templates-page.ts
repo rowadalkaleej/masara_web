@@ -30,6 +30,7 @@ import {
   localName,
   translationChanges,
   unreviewedKey,
+  TextLangDirective,
 } from '@shared';
 import { listAll } from '@shared/definitions-ui';
 import {
@@ -83,6 +84,7 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
     MatPrefix,
     MatProgressBar,
     MatSelect,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -158,7 +160,9 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
           >
             <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
             @for (r of ranges(); track r.id) {
-              <mat-option [value]="r.id">{{ r.name }}</mat-option>
+              <mat-option [value]="r.id"
+                ><bdi>{{ r.name }}</bdi></mat-option
+              >
             }
           </mat-select>
         </mat-form-field>

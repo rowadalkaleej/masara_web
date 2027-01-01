@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ReviewBadge, StatusBadge, Tag, Translate, translationChanges } from '@shared';
+import {
+  ReviewBadge,
+  StatusBadge,
+  Tag,
+  Translate,
+  translationChanges,
+  TextLangDirective,
+} from '@shared';
 import { EntryName } from '../data-access/catalog.api';
 import { EntryCard } from './entry-card';
 import { sectionsText, settingText } from './template-settings';
@@ -16,7 +23,7 @@ export type DefaultOf = 'this range' | { ranges: string };
 @Component({
   selector: 'app-catalog-template-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, EntryCard, ReviewBadge, StatusBadge, Tag],
+  imports: [TranslocoPipe, EntryCard, ReviewBadge, StatusBadge, Tag, TextLangDirective],
   template: `
     @let t = template();
     <app-entry-card

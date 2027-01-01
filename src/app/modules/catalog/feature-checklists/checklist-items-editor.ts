@@ -28,6 +28,8 @@ import {
   focusAfterRemoval,
   WaitsDirective,
   MenuFocusDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin } from 'rxjs';
@@ -84,6 +86,8 @@ const NONE: readonly Problem[] = [];
     MatMenuTrigger,
     MenuFocusDirective,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   host: { '(keydown.enter)': 'keepOpen($event)' },
   template: `
@@ -119,7 +123,9 @@ const NONE: readonly Problem[] = [];
             >
               <mat-icon [svgIcon]="shown ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" />
             </button>
-            <h3>{{ name }}</h3>
+            <h3>
+              <bdi>{{ name }}</bdi>
+            </h3>
             <span class="muted">({{ section.items.length }})</span>
             <span class="grow"></span>
             <button
@@ -187,7 +193,7 @@ const NONE: readonly Problem[] = [];
           @if (problemsOf(section.key).length) {
             <ul class="problems">
               @for (p of problemsOf(section.key); track $index) {
-                <li>{{ p.code | transloco: p.args }}</li>
+                <li><app-sentence [key]="p.code" [params]="p.args" /></li>
               }
             </ul>
           }
@@ -228,12 +234,14 @@ const NONE: readonly Problem[] = [];
                       [attr.aria-expanded]="open"
                       (click)="this.open(open ? null : item.key)"
                     >
-                      <span class="title">{{ title }}</span>
+                      <span class="title"
+                        ><bdi>{{ title }}</bdi></span
+                      >
                     </button>
                     <span class="meta muted">
                       {{ 'catalog.values.skillItemTypes.' + item.type | transloco }}
                       @if (item.skillArea; as area) {
-                        · {{ area | localName }}
+                        · <bdi>{{ area | localName }}</bdi>&ngsp;
                       }
                       @if (item.ageFromMonths !== null && item.ageToMonths !== null) {
                         · <bdi dir="ltr">{{ item.ageFromMonths }}–{{ item.ageToMonths }}</bdi>
@@ -262,7 +270,7 @@ const NONE: readonly Problem[] = [];
                           @if (labels[p.field]; as label) {
                             {{ label | transloco }}:
                           }
-                          {{ p.code | transloco: p.args }}
+                          <app-sentence [key]="p.code" [params]="p.args" />
                         </li>
                       }
                     </ul>

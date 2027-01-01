@@ -15,6 +15,7 @@ import {
   listAbove,
   Skeleton,
   WaitsDirective,
+  Sentence,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
 import { P } from '../data-access/permissions';
@@ -83,6 +84,7 @@ export const ENTRY_STYLES = `
     Skeleton,
     TitleActions,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let p = page();
@@ -122,7 +124,7 @@ export const ENTRY_STYLES = `
           <div class="footer">
             @for (e of p.formErrors(); track e) {
               <div class="alert alert-danger" role="alert">
-                {{ e | transloco: p.errorArgs() }}
+                <app-sentence [key]="e" [params]="p.errorArgs()" />
               </div>
             }
             @if (p.conflict()) {

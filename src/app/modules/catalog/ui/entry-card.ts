@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, TextLangDirective } from '@shared';
 
 /** The grid that entry cards stand in: one column on a phone. */
 export const CARDS_STYLES = `
@@ -20,7 +20,7 @@ export const CARDS_STYLES = `
 @Component({
   selector: 'app-entry-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, LocalNamePipe, MatIcon],
+  imports: [RouterLink, TranslocoPipe, LocalNamePipe, MatIcon, TextLangDirective],
   template: `
     <article class="card">
       <div class="name" role="heading" [attr.aria-level]="level()">

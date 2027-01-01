@@ -31,6 +31,8 @@ import {
   inlineApiErrorKey,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, Subscription, catchError, concatMap, from, map, of, tap, toArray } from 'rxjs';
@@ -205,6 +207,8 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
     MatIconButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (links.failed()) {
@@ -223,9 +227,13 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
         <div class="alert alert-danger refused" role="alert">
           <span>
             <strong
-              ><bdi dir="ltr">{{ r.entry.code }}</bdi> · {{ r.entry | localName }}</strong
+              ><bdi dir="ltr">{{ r.entry.code }}</bdi> ·
+              <bdi>{{ r.entry | localName }}</bdi></strong
             >:
-            {{ r.key | transloco: { name: r.linkedTo ? (r.linkedTo | localName) : '' } }}
+            <app-sentence
+              [key]="r.key"
+              [params]="{ name: r.linkedTo ? (r.linkedTo | localName) : '' }"
+            />
           </span>
         </div>
       }
@@ -270,7 +278,9 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
               <a [routerLink]="[route(), row.id]" dir="ltr" class="mono">{{ row.code }}</a>
             }
             @case ('name') {
-              <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+              <span [class.muted]="!row.isEffectivelyActive"
+                ><bdi>{{ row | localName }}</bdi></span
+              >
               @if (links.marks().get(row.id); as mark) {
                 <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
               }

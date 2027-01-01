@@ -19,6 +19,7 @@ import {
   LoadFailed,
   Tag,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -83,7 +84,16 @@ export class ChecklistTabs implements DefinitionEntryTabs {
 @Component({
   selector: 'app-checklist-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, AppDatePipe, DataTable, LoadFailed, Tag, ChecklistSections],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    AppDatePipe,
+    DataTable,
+    LoadFailed,
+    Tag,
+    ChecklistSections,
+    TextLangDirective,
+  ],
   template: `
     @if (tab() === items) {
       <p class="muted">{{ 'catalog.checklists.itemsNote' | transloco }}</p>
@@ -127,7 +137,7 @@ export class ChecklistTabs implements DefinitionEntryTabs {
               {{ row.createdAt | appDate }}
             }
             @case ('createdByName') {
-              {{ row.createdByName ?? '—' }}
+              <bdi>{{ row.createdByName ?? '—' }}</bdi>
             }
           }
         </ng-template>

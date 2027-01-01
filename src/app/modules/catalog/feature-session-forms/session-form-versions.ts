@@ -26,6 +26,7 @@ import {
   inlineApiErrorKey,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
@@ -323,7 +324,15 @@ export class SessionFormAsks {
 @Component({
   selector: 'app-session-form-content-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, Tag, MatExpansionModule, SessionFormAsks, Skeleton],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    Tag,
+    MatExpansionModule,
+    SessionFormAsks,
+    Skeleton,
+    TextLangDirective,
+  ],
   template: `
     @if (form.page(); as page) {
       <div class="columns">

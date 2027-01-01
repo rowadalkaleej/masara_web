@@ -11,6 +11,7 @@ import {
   Tag,
   translationChanges,
   Skeleton,
+  TextLangDirective,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { ChecklistsApi } from '../data-access/checklists.api';
@@ -32,6 +33,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
     Tag,
     ChecklistSections,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     @if (version(); as v) {
@@ -70,9 +72,9 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
         }
         <dt>{{ 'catalog.fields.discipline' | transloco }}</dt>
         <dd>
-          <a [routerLink]="['/catalog/disciplines', v.discipline.id]">{{
-            v.discipline | localName
-          }}</a>
+          <a [routerLink]="['/catalog/disciplines', v.discipline.id]"
+            ><bdi>{{ v.discipline | localName }}</bdi></a
+          >
         </dd>
         <dt>{{ 'catalog.fields.masteryRule' | transloco }}</dt>
         <dd>

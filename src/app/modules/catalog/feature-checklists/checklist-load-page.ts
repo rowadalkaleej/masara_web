@@ -28,6 +28,7 @@ import {
   refuseDefinition,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -65,6 +66,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
     MatProgressBar,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `

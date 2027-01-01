@@ -4,7 +4,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, focusAfterRemoval } from '@shared';
+import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
 
 export interface ScaleLevel {
   value: number;
@@ -271,14 +271,13 @@ export class ScaleLevelsField implements OnInit {
 @Component({
   selector: 'app-scale-levels-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe],
+  imports: [TranslocoPipe, LocalNamePipe, TextLangDirective],
   template: `
     <ol class="levels">
       @for (l of value() ?? []; track l.code) {
         <li>
           <strong dir="ltr">{{ l.value }}</strong> ·
-          <span dir="ltr" class="mono">{{ l.code }}</span> ·
-          {{ l | localName }}
+          <span dir="ltr" class="mono">{{ l.code }}</span> · <bdi>{{ l | localName }}</bdi>&ngsp;
           @if (l.meetsMastery) {
             <span class="mastery">{{ 'catalog.scales.meetsMastery' | transloco }}</span>
           }

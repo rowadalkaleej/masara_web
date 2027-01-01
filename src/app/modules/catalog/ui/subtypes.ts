@@ -12,7 +12,7 @@ import { AbstractControl } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, focusAfterRemoval } from '@shared';
+import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
 
 /** A sub-type of a medical diagnosis: a label only, with no cut-off value. */
 export interface Subtype {
@@ -268,12 +268,12 @@ export class SubtypesField implements OnInit {
 @Component({
   selector: 'app-subtypes-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LocalNamePipe],
+  imports: [LocalNamePipe, TextLangDirective],
   template: `
     <ul>
       @for (s of value() ?? []; track s.code) {
         <li>
-          <bdi dir="ltr" class="mono">{{ s.code }}</bdi> · {{ s | localName }}
+          <bdi dir="ltr" class="mono">{{ s.code }}</bdi> · <bdi>{{ s | localName }}</bdi>
         </li>
       }
     </ul>

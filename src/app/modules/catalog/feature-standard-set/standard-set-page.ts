@@ -27,6 +27,7 @@ import {
   translationChanges,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -69,6 +70,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     MatTabContent,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -131,7 +133,9 @@ const SKILL_ITEM = 'catalog.skill_item';
                           'definitions.list.any' | transloco
                         }}</mat-option>
                         @for (d of disciplines(); track d.id) {
-                          <mat-option [value]="d.id">{{ d | localName }}</mat-option>
+                          <mat-option [value]="d.id"
+                            ><bdi>{{ d | localName }}</bdi></mat-option
+                          >
                         }
                       </mat-select>
                     </mat-form-field>
@@ -150,14 +154,16 @@ const SKILL_ITEM = 'catalog.skill_item';
                       <a [routerLink]="[k.route, row.id]" dir="ltr" class="mono">{{ row.code }}</a>
                     }
                     @case ('name') {
-                      <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+                      <span [class.muted]="!row.isEffectivelyActive"
+                        ><bdi>{{ row | localName }}</bdi></span
+                      >
                       @if (marks().get(row.id); as mark) {
                         <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
                       }
                     }
                     @case ('discipline') {
                       @if (disciplineOf(row); as d) {
-                        {{ d | localName }}
+                        <bdi>{{ d | localName }}</bdi>
                       } @else {
                         —
                       }

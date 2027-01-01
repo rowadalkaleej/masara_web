@@ -30,6 +30,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   closesByButtonOnly,
+  TextLangDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { CatalogApi, LocalizedText, OwnTextItem } from '../data-access/catalog.api';
@@ -76,6 +77,7 @@ const pair = (text: LocalizedText, max: number) => {
     MatInput,
     MatButton,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -88,8 +90,9 @@ const pair = (text: LocalizedText, max: number) => {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
         <p>
-          <span class="muted">{{ 'catalog.skillItems.singular' | transloco }}:</span>
-          {{ data.item.skillItem | localName }}
+          <span class="muted">{{ 'catalog.skillItems.singular' | transloco }}:</span>&ngsp;<bdi>{{
+            data.item.skillItem | localName
+          }}</bdi>
         </p>
         <app-form-field
           [label]="'catalog.goals.singular' | transloco"
