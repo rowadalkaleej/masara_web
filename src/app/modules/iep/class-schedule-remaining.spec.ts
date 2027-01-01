@@ -38,7 +38,9 @@ const toPlace = (
     const code = refused[date] ?? (date < TUESDAY ? 'day_past' : null);
     return {
       date,
-      refusal: code ? { code: `iep.sessions.${code}`, dayOffName: null } : null,
+      refusal: code
+        ? { code: `iep.sessions.${code}`, dayOffNameAr: null, dayOffNameEn: null }
+        : null,
       fullRoomIds: [],
     };
   }),

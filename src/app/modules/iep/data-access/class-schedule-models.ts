@@ -35,7 +35,8 @@ export interface ScheduleDay {
   date: string;
   /** Also of a day off. */
   isSchoolDay: boolean;
-  dayOffName: string | null;
+  dayOffNameAr: string | null;
+  dayOffNameEn: string | null;
   isPast: boolean;
 }
 
@@ -175,7 +176,8 @@ export interface ScheduleWeekPlanned {
 export interface ScheduleRefusal {
   code: string;
   /** Only of a day off. */
-  dayOffName: string | null;
+  dayOffNameAr: string | null;
+  dayOffNameEn: string | null;
 }
 
 export interface ScheduleDayChoice {
@@ -213,7 +215,8 @@ export interface SchedulePlan {
 export interface ScheduleMonthDay {
   date: string;
   isSchoolDay: boolean;
-  dayOffName: string | null;
+  dayOffNameAr: string | null;
+  dayOffNameEn: string | null;
   /** Those in force. */
   sessions: number;
 }

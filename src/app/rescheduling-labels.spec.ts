@@ -43,7 +43,11 @@ const item: ReschedulingItem = {
   priority: 'High',
   minutes: 45,
   teacher: mona,
-  reasons: REASONS.map((code) => ({ code, dayOffName: code === 'DayOff' ? 'العيد' : null })),
+  reasons: REASONS.map((code) => ({
+    code,
+    dayOffNameAr: code === 'DayOff' ? 'العيد' : null,
+    dayOffNameEn: code === 'DayOff' ? 'Eid' : null,
+  })),
   waitingSince: TUESDAY,
   version: 7,
 };
@@ -70,7 +74,7 @@ describe('the sessions that need rescheduling, with the real translations', () =
     {
       ...english,
       texts: [
-        'Day off: العيد',
+        'Day off: Eid',
         'The teacher is absent',
         'Waiting since Tuesday 7 April',
         'Priority: High',
@@ -106,7 +110,7 @@ describe('the sessions that need rescheduling, with the real translations', () =
         { date: WEDNESDAY, refusal: null, fullRoomIds: [] },
         {
           date: TUESDAY,
-          refusal: { code: 'iep.sessions.room_full', dayOffName: null },
+          refusal: { code: 'iep.sessions.room_full', dayOffNameAr: null, dayOffNameEn: null },
           fullRoomIds: [],
         },
       ],

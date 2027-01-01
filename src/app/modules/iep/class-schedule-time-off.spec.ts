@@ -19,7 +19,7 @@ const waiting = {
   priority: 'High',
   minutes: 45,
   teacher: mona,
-  reasons: [{ code: 'DayOff', dayOffName: 'Rain' }],
+  reasons: [{ code: 'DayOff', dayOffNameAr: 'مطر', dayOffNameEn: 'Rain' }],
   waitingSince: WEDNESDAY,
   version: 7,
 };
@@ -57,20 +57,28 @@ describe('an absence or a day off, from the Class Schedule', () => {
     const p = await open([DAYS_OFF, ABSENCES]);
     await p.openSheet();
     // First who, and only then what belongs to the choice.
-    expect(p.field('name')).toBeNull();
+    expect(p.field('name-ar')).toBeNull();
     await p.click(p.dialog()!.querySelector('input[value="daysOff"]'));
-    p.type('name', 'Rain');
+    p.type('name-ar', 'مطر');
+    p.type('name-en', 'Rain');
     p.type('start', THURSDAY);
     await p.save();
     const request = p.http.expectOne(TIME_OFF);
-    expect(request.request.body).toEqual({ wholeBranch: true, name: 'Rain', startDate: THURSDAY });
+    expect(request.request.body).toEqual({
+      wholeBranch: true,
+      nameAr: 'مطر',
+      nameEn: 'Rain',
+      startDate: THURSDAY,
+    });
     p.none('GET');
     request.flush({});
     await p.dialogGone();
 
     await p.answer('GET', '', {
       ...week,
-      days: week.days.map((d) => (d.date === THURSDAY ? { ...d, dayOffName: 'Rain' } : d)),
+      days: week.days.map((d) =>
+        d.date === THURSDAY ? { ...d, dayOffNameAr: 'مطر', dayOffNameEn: 'Rain' } : d,
+      ),
     });
     await p.answer('GET', LIST, [waiting]);
     expect(words(p.el.querySelector('app-week-register thead'))).toContain('Rain');
@@ -108,7 +116,7 @@ describe('an absence or a day off, from the Class Schedule', () => {
     const p = await open([DAYS_OFF]);
     await p.openSheet();
     expect(p.dialog()!.querySelector('mat-radio-group')).toBeNull();
-    expect(p.field('name')).not.toBeNull();
+    expect(p.field('name-ar')).not.toBeNull();
     expect(p.field('person')).toBeNull();
   });
 
@@ -120,7 +128,8 @@ describe('an absence or a day off, from the Class Schedule', () => {
   it('stays open with the reason when the API refuses it, and the week is not read again', async () => {
     const p = await open([DAYS_OFF]);
     await p.openSheet();
-    p.type('name', 'Rain');
+    p.type('name-ar', 'مطر');
+    p.type('name-en', 'Rain');
     p.type('start', THURSDAY);
     await p.save();
     p.http.expectOne(TIME_OFF).flush({ code: 'education.days_off.overlap' }, REFUSED(409));
@@ -161,7 +170,8 @@ describe('an absence or a day off, from the Class Schedule', () => {
       p.context.setActiveBranch('jed');
       await p.render();
       await p.openSheet();
-      p.type('name', 'Rain');
+      p.type('name-ar', 'مطر');
+      p.type('name-en', 'Rain');
       p.type('start', THURSDAY);
       await p.save();
       p.http.expectNone(TIME_OFF);

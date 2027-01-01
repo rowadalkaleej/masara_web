@@ -128,7 +128,7 @@ describe('the sessions, with the real translations', () => {
         'علاج النطق',
         'الجلسة 1 من 24',
         'منى · 45 دقيقة',
-        'يوم إجازة: Founding day',
+        'يوم إجازة: يوم التأسيس',
         '23 من 24 بلا يوم',
       ],
       total: '26 · محسوب، منها جلستان إضافيتان',
@@ -152,6 +152,8 @@ describe('the sessions, with the real translations', () => {
       const { el, card } = await openCard(given as Language, 2);
       expect(document.documentElement.dir).toBe(given.dir);
       for (const text of texts) expect(words(card)).toContain(text);
+      const off = given.language === 'ar' ? 'يوم التأسيس' : 'Founding day';
+      expect(words(card.querySelector('.off')!)).toContain(off);
       expect(card.textContent).not.toMatch(RAW);
       expect(words(el.querySelector('app-session-service-item')!)).toContain(total);
       const now = [...card.querySelectorAll('.turn button')].find((b) =>
@@ -168,7 +170,7 @@ describe('the sessions, with the real translations', () => {
       ...arabic,
       refused: [
         'لا دراسة في الفرع في هذا اليوم من الأسبوع',
-        'هذا يوم إجازة في الفرع: Founding day.',
+        'هذا يوم إجازة في الفرع: يوم التأسيس.',
         'اختر 02/07/2026 أو يومًا قبله',
         'الغرفة Blue ممتلئة في هذا اليوم',
         'عدّل شخص آخر هذه الجلسة',
@@ -201,7 +203,14 @@ describe('the sessions, with the real translations', () => {
       const input = item.querySelector<HTMLInputElement>('input')!;
       const answers = [
         [{ code: 'iep.sessions.no_school_day' }, 400],
-        [{ code: 'iep.sessions.day_off', dayOffName: 'Founding day' }, 400],
+        [
+          {
+            code: 'iep.sessions.day_off',
+            dayOffNameAr: 'يوم التأسيس',
+            dayOffNameEn: 'Founding day',
+          },
+          400,
+        ],
         [{ code: 'iep.sessions.day_after_end', lastDay: '2026-07-02' }, 400],
         [{ code: 'iep.sessions.room_full', roomId: 'r1', roomName: 'Blue' }, 400],
         [{ code: 'common.concurrency_conflict' }, 409],

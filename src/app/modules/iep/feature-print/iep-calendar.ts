@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, TextLangDirective } from '@shared';
+import { AppDatePipe, TextLangDirective, LocalNamePipe } from '@shared';
 import {
   IepCalendar,
   IepSessionServiceRow,
@@ -34,7 +34,7 @@ type Row = IepWeekRow & Partial<Pick<IepSessionServiceRow, 'sessions'>>;
 @Component({
   selector: 'app-iep-calendar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepTextPipe, WideTable, TextLangDirective],
+  imports: [LocalNamePipe, TranslocoPipe, AppDatePipe, IepTextPipe, WideTable, TextLangDirective],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'iep.print.calendar.title' | transloco }}</h2>
@@ -120,8 +120,8 @@ type Row = IepWeekRow & Partial<Pick<IepSessionServiceRow, 'sessions'>>;
             @for (w of block.daysOff; track w.number) {
               <li>
                 {{ 'iep.print.calendar.daysOff' | transloco: { n: w.number } }}
-                @for (name of w.daysOff; track name) {
-                  <bdi>{{ name }}</bdi>{{ $last ? '' : ' · ' }}
+                @for (off of w.daysOff; track $index) {
+                  <bdi>{{ off | localName }}</bdi>{{ $last ? '' : ' · ' }}
                 }
               </li>
             }

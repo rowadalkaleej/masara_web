@@ -306,7 +306,7 @@ describe('SchedulingSettings', () => {
           [...r.querySelectorAll('bdi')].map((b) => b.textContent),
         );
         expect(rows).toEqual([
-          [nationalDay.name, '23/09/2026', '24/09/2026'],
+          [nationalDay.nameEn, '23/09/2026', '24/09/2026'],
           ['Noura Saad', '10/01/2027', '10/01/2027'],
         ]);
       },

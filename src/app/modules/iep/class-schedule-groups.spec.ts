@@ -63,7 +63,10 @@ async function openPlaced(id: string, of: ScheduleWeek, group: ScheduleGroupChoi
       ...{ sessionServiceId: 'v', sessionId: id, number: 1 },
       days: DAYS.map(({ date }) => ({
         date,
-        refusal: date < TUESDAY ? { code: 'iep.sessions.day_past', dayOffName: null } : null,
+        refusal:
+          date < TUESDAY
+            ? { code: 'iep.sessions.day_past', dayOffNameAr: null, dayOffNameEn: null }
+            : null,
         fullRoomIds: [],
       })),
     },

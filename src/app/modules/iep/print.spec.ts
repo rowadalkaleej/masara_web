@@ -37,7 +37,7 @@ const weeks = (count: number, inIep = count): IepWeek[] =>
       startDate: day(0),
       endDate: day(4),
       schoolDays: i === 2 ? 0 : 5,
-      daysOff: i === 2 ? ['Spring break'] : [],
+      daysOff: i === 2 ? [{ nameAr: 'إجازة الربيع', nameEn: 'Spring break' }] : [],
       isInIep: i < inIep,
     };
   });

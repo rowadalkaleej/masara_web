@@ -357,7 +357,8 @@ describe('the Class Schedule', () => {
         return {
           date,
           isSchoolDay: weekday < 5,
-          dayOffName: date === WEDNESDAY ? 'Founding day' : null,
+          dayOffNameAr: date === WEDNESDAY ? 'يوم التأسيس' : null,
+          dayOffNameEn: date === WEDNESDAY ? 'Founding day' : null,
           sessions: date === TUESDAY ? 3 : 0,
         };
       }),

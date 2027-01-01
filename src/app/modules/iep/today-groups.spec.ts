@@ -37,7 +37,7 @@ const weekWith = (groups: Record<string, string | null>) => ({
   ...{ today: '2026-04-07', startDate: '2026-04-05', endDate: '2026-04-09' },
   days: [
     {
-      ...{ date: '2026-04-07', isSchoolDay: true, dayOffName: null },
+      ...{ date: '2026-04-07', isSchoolDay: true, dayOffNameAr: null, dayOffNameEn: null },
       sessions: [omar, reem].map((one, i) => ({
         ...{ ...one, position: i + 1, groupId: groups[one.session.id] ?? null },
       })),

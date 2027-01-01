@@ -307,7 +307,12 @@ describe('the printed IEP, with the real translations', () => {
       supportServices: [row('w1')],
       weeks: [
         { number: 1, schoolDays: 5, daysOff: [], isInIep: true },
-        { number: 2, schoolDays: 0, daysOff: ['Break'], isInIep: true },
+        {
+          number: 2,
+          schoolDays: 0,
+          daysOff: [{ nameAr: 'إجازة الربيع', nameEn: 'Spring break' }],
+          isInIep: true,
+        },
         { number: 3, schoolDays: 5, daysOff: [], isInIep: false },
       ].map((w) => ({ ...w, startDate: '2026-03-08', endDate: '2026-03-12' })),
     },
@@ -330,6 +335,9 @@ describe('the printed IEP, with the real translations', () => {
     await page.tick();
     expect(words(page.el)).toContain(given.translations.app.school);
     expect(words(page.el).includes(t.print.isDraft)).toBe(status === 'Draft');
+    expect(words(page.el).includes(given.language === 'ar' ? 'إجازة الربيع' : 'Spring break')).toBe(
+      !!answer.calendar,
+    );
     expect(words(page.el)).not.toMatch(RAW);
     expect(page.el.textContent).not.toContain(t.notes.medications.title);
     // A copy can reach the family, so it does not even name the consultation.

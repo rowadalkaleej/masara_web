@@ -21,9 +21,10 @@ import {
 } from './testing/schedule-data';
 
 const GRADE_1 = `${PAGE}?grade=g1`;
-const refusal = (code: string, dayOffName: string | null = null) => ({
+const refusal = (code: string, dayOffNameAr: string | null = null) => ({
   code: `iep.sessions.${code}`,
-  dayOffName,
+  dayOffNameAr,
+  dayOffNameEn: dayOffNameAr,
 });
 /** The days for one session: past, past, free, a day off and free, but for what is given. */
 const choice = (
@@ -243,7 +244,12 @@ describe('planning in the Class Schedule', () => {
 
     it.each([
       ['teacher_absent', {}, '#day-refused', 'iep.errors.sessions.teacher_absent'],
-      ['day_off', { dayOffName: 'Eid' }, '#day-refused', 'iep.errors.sessions.day_off Eid'],
+      [
+        'day_off',
+        { dayOffNameAr: 'العيد', dayOffNameEn: 'Eid' },
+        '#day-refused',
+        'iep.errors.sessions.day_off Eid',
+      ],
       ['room_full', { roomName: 'Red' }, '#room-refused', 'iep.errors.sessions.room_full Red'],
     ])('says the refusal %s at its field', async (code, args, place, says) => {
       const p = await openSession('x-salem');
@@ -540,7 +546,13 @@ describe('planning in the Class Schedule', () => {
 
   it('drops the column of a free day once nothing stands on it any more', async () => {
     const friday = '2026-04-03';
-    const extra = { date: friday, isSchoolDay: false, dayOffName: null, isPast: true };
+    const extra = {
+      date: friday,
+      isSchoolDay: false,
+      dayOffNameAr: null,
+      dayOffNameEn: null,
+      isPast: true,
+    };
     const p = await openClassSchedule({
       url: GRADE_1,
       week: {

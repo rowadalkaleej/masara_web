@@ -257,8 +257,7 @@
       "choosePerson": "Choose a person from the list.",
       "noMatch": "No matches",
       "more": "More people match. Type more of the name.",
-      "searchFailed": "The search failed.",
-      "name": "Name of the day off"
+      "searchFailed": "The search failed."
     },
     "errors": {
       "branch_inactive": "This branch is inactive, so its settings cannot be changed.",

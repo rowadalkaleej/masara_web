@@ -170,9 +170,7 @@ export class TimeOffCard implements OnInit {
 
   private read(): Observable<TimeOffRow[]> {
     return this.kind() === 'daysOff'
-      ? this.api
-          .daysOff(this.branchId())
-          .pipe(map((days) => days.map((d) => ({ ...d, nameAr: d.name, nameEn: d.name }))))
+      ? this.api.daysOff(this.branchId())
       : this.api.absences(this.branchId()).pipe(
           map((absences) =>
             absences.map((a) => ({

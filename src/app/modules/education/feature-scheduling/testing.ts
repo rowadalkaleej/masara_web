@@ -48,7 +48,8 @@ export const speech: RoomItem = { id: 'r1', name: 'غرفة النطق', isActiv
 export const oldRoom: RoomItem = { id: 'r2', name: 'Old room', isActive: false, version: 4 };
 export const nationalDay: DayOffItem = {
   id: 'd1',
-  name: 'اليوم الوطني',
+  nameAr: 'اليوم الوطني',
+  nameEn: 'National Day',
   startDate: '2026-09-23',
   endDate: '2026-09-24',
 };

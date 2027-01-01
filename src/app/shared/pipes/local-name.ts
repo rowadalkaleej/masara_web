@@ -14,6 +14,20 @@ export class LocalNamePipe implements PipeTransform {
   }
 }
 
+/** `{{ row | localPair: 'grade' }}`: `gradeNameAr` / `gradeNameEn` in the active language, or "—". */
+@Pipe({ name: 'localPair', pure: false })
+export class LocalPairPipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+
+  transform(value: object | null | undefined, prefix: string): string {
+    if (!value) return '—';
+    const v = value as Record<string, string | null | undefined>;
+    const ar = v[`${prefix}NameAr`];
+    const en = v[`${prefix}NameEn`];
+    return (this.language.code() === 'ar' ? ar : en || ar) || '—';
+  }
+}
+
 /** The same choice for code, given the two names. */
 export function localName(language: string, nameAr: string, nameEn: string): string {
   return language === 'ar' ? nameAr : nameEn;

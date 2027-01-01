@@ -105,7 +105,8 @@ export const item = (
 const day = (date: string, extra: Partial<ScheduleDay> = {}): ScheduleDay => ({
   date,
   isSchoolDay: true,
-  dayOffName: null,
+  dayOffNameAr: null,
+  dayOffNameEn: null,
   isPast: date < TUESDAY,
   ...extra,
 });
@@ -113,7 +114,7 @@ export const DAYS = [
   day(SUNDAY),
   day(MONDAY),
   day(TUESDAY),
-  day(WEDNESDAY, { dayOffName: 'Founding day' }),
+  day(WEDNESDAY, { dayOffNameAr: 'يوم التأسيس', dayOffNameEn: 'Founding day' }),
   day(THURSDAY),
 ];
 

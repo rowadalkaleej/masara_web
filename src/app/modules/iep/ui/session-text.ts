@@ -9,7 +9,16 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tag, TagTone, Translate, appDateText, listText, unitText, Sentence } from '@shared';
+import {
+  Tag,
+  TagTone,
+  Translate,
+  appDateText,
+  listText,
+  localName,
+  unitText,
+  Sentence,
+} from '@shared';
 import {
   DayRefusal,
   IepSession,
@@ -53,10 +62,14 @@ export function sinceText(): (at: string | null) => string {
  */
 export function refusalParams(): (refusal: Pick<DayRefusal, 'args'>) => Record<string, string> {
   const dateText = appDateText();
+  const language = inject(LanguageService);
+  const text = (args: DayRefusal['args'], name: string) => (args?.[name] as string) ?? '';
   return ({ args }) => ({
     lastDay: isolated(dateText((args?.['lastDay'] as string) ?? null)),
-    name: isolated((args?.['dayOffName'] as string) ?? ''),
-    room: isolated((args?.['roomName'] as string) ?? ''),
+    name: isolated(
+      localName(language.code(), text(args, 'dayOffNameAr'), text(args, 'dayOffNameEn')),
+    ),
+    room: isolated(text(args, 'roomName')),
   });
 }
 

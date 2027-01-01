@@ -42,7 +42,13 @@ const waiting = (
   priority,
   minutes: 45,
   teacher: mona,
-  reasons: [{ code, dayOffName: code === 'DayOff' ? 'Founding day' : null }],
+  reasons: [
+    {
+      code,
+      dayOffNameAr: code === 'DayOff' ? 'يوم التأسيس' : null,
+      dayOffNameEn: code === 'DayOff' ? 'Founding day' : null,
+    },
+  ],
   waitingSince: TUESDAY,
   version: 7,
   ...extra,
@@ -55,7 +61,7 @@ const SECOND = waiting('x2', omar, 'Low', 'DayOff');
 
 const day = (date: string, code: string | null = null): ScheduleDayChoice => ({
   date,
-  refusal: code ? { code: `iep.sessions.${code}`, dayOffName: null } : null,
+  refusal: code ? { code: `iep.sessions.${code}`, dayOffNameAr: null, dayOffNameEn: null } : null,
   fullRoomIds: [],
 });
 /** Rami can stand in and Huda is absent. Tuesday and Thursday are free, and Tuesday is suggested. */
@@ -69,7 +75,7 @@ const choice = (
     {
       person: huda,
       isProvider: false,
-      refusal: { code: 'iep.sessions.teacher_absent', dayOffName: null },
+      refusal: { code: 'iep.sessions.teacher_absent', dayOffNameAr: null, dayOffNameEn: null },
     },
   ],
   holders: [],
