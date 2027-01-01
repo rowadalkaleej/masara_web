@@ -60,7 +60,7 @@ export function faults(page: Page): Promise<string[]> {
     // field for more than a name have no mark.
     const scripts = { ar: /\p{Script=Arabic}/u, en: /\p{Script=Latin}/u };
     const other = root.lang === 'ar' ? 'en' : 'ar';
-    const isCode = /^(?=.*\d)\S+$|^[A-Z_.\-]+$|^\S+@\S+$|^\{\w+\}\.?$|^\p{L}$/u;
+    const isCode = /^(?=.*\d)\S+$|^[A-Z_.-]+$|^\S+@\S+$|^\{\w+\}\.?$|^\p{L}$/u;
     const inOther = (text: string) =>
       text
         .replace(/[\u2066-\u2069]/g, '')
