@@ -8,6 +8,7 @@ import { RecordEditing } from '../data-access/record-editing';
 /** In reach of the thumb below the board: how the record stands, which goes in it, the last tap to take back, and the way to the end. */
 @Component({
   selector: 'app-record-bar',
+  host: { class: 'in-reach' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButton, MatIcon, MatTooltip, TranslocoPipe],
   template: `

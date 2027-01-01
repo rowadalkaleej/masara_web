@@ -98,10 +98,6 @@ import { CHOICE_STYLES } from './section-ui';
         min-inline-size: 5rem;
         padding-inline: 12px;
       }
-      /* The save bar at the bottom of the section page must not cover the answer that has the focus. */
-      .choices input {
-        scroll-margin-block-end: 96px;
-      }
       .quantity {
         display: block;
         max-inline-size: 16rem;

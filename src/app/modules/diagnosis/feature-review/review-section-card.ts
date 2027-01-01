@@ -177,10 +177,6 @@ import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './revi
       .decisions span {
         padding-inline: 12px;
       }
-      /* The bar at the bottom of the page must not cover the choice that has the focus. */
-      .choices input {
-        scroll-margin-block-end: 96px;
-      }
     `,
   ],
 })

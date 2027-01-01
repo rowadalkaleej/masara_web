@@ -221,7 +221,7 @@ const ITEMS_CHANGED = [
           </div>
         </section>
         <!-- The page is long: the messages stay in sight with the button. -->
-        <div class="bar">
+        <div class="bar in-reach">
           @for (e of errors(); track e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }

@@ -282,7 +282,6 @@ const SCORES = [
       cursor: pointer;
       /* Two quick taps are two taps, and no zoom. */
       touch-action: manipulation;
-      scroll-margin-block-end: 9rem;
     }
     .choice {
       min-inline-size: 44px;
