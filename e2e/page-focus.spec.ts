@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { Locator, Page, devices } from '@playwright/test';
 import {
   AHMED,
   asHeadSupervisor,
@@ -6,6 +6,8 @@ import {
   code,
   countTitles,
   expect,
+  holdRequests,
+  newSession,
   settingRow,
   signIn,
   test,
@@ -17,6 +19,9 @@ const title = (page: Page, name?: string | RegExp): Locator =>
 /** The outline that shows where the keyboard is. */
 const outline = (element: Locator): Promise<string> =>
   element.evaluate((e) => getComputedStyle(e).outlineStyle);
+
+/** As long as a page with more on it, so that it scrolls. */
+const makeLong = (page: Page) => page.addStyleTag({ content: 'main { min-block-size: 3000px; }' });
 
 /** A page that loads something shows so from the start. */
 const settled = (page: Page) =>
@@ -153,27 +158,71 @@ test.describe('on a phone', () => {
   });
 });
 
-test.describe('a button that waits keeps the focus when its request fails', () => {
-  /** Holds each request until it is let go, and then refuses it. */
-  async function failing(page: Page, url: RegExp, method: string) {
-    let sent = 0;
-    let letGo!: () => void;
-    const held = new Promise<void>((resolve) => (letGo = resolve));
-    await page.route(url, async (route) => {
-      if (route.request().method() !== method) return route.fallback();
-      sent++;
-      await held;
-      await route.fulfill({ status: 503, json: { code: 'test.unavailable' } });
-    });
-    return { sent: () => sent, letGo };
-  }
+test.describe('the first page that opens', () => {
+  test('moves nothing, also when the app goes on to "Page not found" by itself', async ({
+    page,
+  }) => {
+    await signIn(page, AHMED);
+    const unknown = '/identity/users/00000000-0000-4000-8000-000000000000';
+    await page.goto(unknown);
+    await expect(title(page, 'Page not found')).toBeVisible();
+    await settled(page);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
+    // From here on somebody is there.
+    await page.keyboard.press('Tab');
+    await page.locator('main').getByRole('link').press('Enter');
+    await expect(title(page, 'Page not found')).toHaveCount(0);
+    await expect(title(page)).toBeFocused();
+  });
+});
+
+test('a page that fails to load has a title, and "Try again" gives the focus to the one that comes', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  await page.goto('/identity/users');
+  const person = page.getByRole('row').nth(1).getByRole('link').first();
+  const request = await holdRequests(page, /\/api\/v1\/identity\/users\/[\w-]{36}$/, 'GET');
+  await person.press('Enter');
+  await expect.poll(request.sent).toBe(1);
+  request.refuse();
+  const again = page.getByRole('button', { name: 'Try again' });
+  await expect(again).toBeVisible();
+  await expect(title(page, 'Users')).toBeFocused();
+
+  await again.press('Enter');
+  await expect(again).toHaveCount(0);
+  await expect(title(page, 'Users')).toHaveCount(0);
+  await expect(title(page)).toBeFocused();
+});
+
+test('a title that comes late does not pull back who has scrolled', async ({ page }) => {
+  await signIn(page, AHMED);
+  await page.goto('/identity/users');
+  const person = page.getByRole('row').nth(1).getByRole('link').first();
+  const request = await holdRequests(page, /\/api\/v1\/identity\/users\/[\w-]{36}$/, 'GET');
+  await person.click();
+  await expect.poll(request.sent).toBe(1);
+  await expect(page.locator('main app-skeleton').first()).toBeVisible();
+  await makeLong(page);
+  await page.mouse.move(600, 300);
+  await page.mouse.wheel(0, 600);
+  const scrolled = () => page.evaluate(() => document.documentElement.scrollTop);
+  await expect.poll(scrolled).toBe(600);
+  const before = await scrolled();
+  request.release();
+  await expect(title(page)).toBeFocused();
+  expect(await scrolled()).toBe(before);
+});
+
+test.describe('a button that waits keeps the focus when its request fails', () => {
   test('in a form, which Enter sends once', async ({ page }) => {
     await signIn(page, AHMED);
     await page.goto('/identity/roles/new');
     await page.locator('#nameAr').fill('دور');
     await page.locator('#nameEn').fill('Role that is refused');
-    const request = await failing(page, /\/api\/v1\/identity\/roles$/, 'POST');
+    const request = await holdRequests(page, /\/api\/v1\/identity\/roles$/, 'POST');
     const save = page.getByRole('button', { name: 'Save' });
     // Enter in a field presses the button too.
     await page.locator('#nameEn').press('Enter');
@@ -182,7 +231,7 @@ test.describe('a button that waits keeps the focus when its request fails', () =
     await save.focus();
     await page.keyboard.press('Enter');
     await expect(save).toBeFocused();
-    request.letGo();
+    request.refuse();
     await expect(save).not.toHaveAttribute('aria-disabled', 'true');
     await expect(save).toBeFocused();
     expect(request.sent()).toBe(1);
@@ -195,7 +244,7 @@ test.describe('a button that waits keeps the focus when its request fails', () =
     await row.getByRole('button', { name: 'Edit' }).click();
     const dialog = page.getByRole('dialog');
     await choose(dialog.locator('#setting-value'), 'Monday', { exact: true });
-    const request = await failing(page, /\/configuration\/settings\//, 'PUT');
+    const request = await holdRequests(page, /\/configuration\/settings\//, 'PUT');
     const save = dialog.getByRole('button', { name: 'Save' });
     await save.focus();
     await page.keyboard.press('Enter');
@@ -205,9 +254,45 @@ test.describe('a button that waits keeps the focus when its request fails', () =
     await page.keyboard.press('Enter');
     await expect(dialog).toBeVisible();
     await save.focus();
-    request.letGo();
+    request.refuse();
     await expect(save).not.toHaveAttribute('aria-disabled', 'true');
     await expect(save).toBeFocused();
     expect(request.sent()).toBe(1);
+  });
+
+  test('and the page still scrolls when a swipe starts on it', async ({ browser }) => {
+    const page = await newSession(browser, 'en', devices['Pixel 7']);
+    await signIn(page, AHMED);
+    await page.goto('/identity/roles/new');
+    const save = page.getByRole('button', { name: 'Save' });
+    await expect(save).toBeVisible();
+    await makeLong(page);
+    const cdp = await page.context().newCDPSession(page);
+    /** How far the page moves with a swipe that starts on the button. */
+    const swipe = async () => {
+      await save.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+      const top = () => page.evaluate(() => document.documentElement.scrollTop);
+      const before = await top();
+      const { x, y, width, height } = (await save.boundingBox())!;
+      const finger = { x: x + width / 2, y: y + height / 2 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] });
+      for (let moved = 20; moved <= 200; moved += 20) {
+        const touchPoints = [{ ...finger, y: finger.y - moved }];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      return (await top()) - before;
+    };
+    expect(await swipe()).toBeGreaterThan(50);
+
+    await page.locator('#nameAr').fill('دور');
+    await page.locator('#nameEn').fill('Role that is refused');
+    const request = await holdRequests(page, /\/api\/v1\/identity\/roles$/, 'POST');
+    await save.tap();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    request.refuse();
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    expect(await swipe()).toBeGreaterThan(50);
+    await page.context().close();
   });
 });

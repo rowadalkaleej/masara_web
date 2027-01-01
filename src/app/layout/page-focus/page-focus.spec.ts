@@ -60,12 +60,15 @@ class Students {
     @if (name() !== null) {
       <h1 tabindex="-1">{{ name() }}</h1>
     }
-    <button>Try again</button>
+    @if (!isTrying()) {
+      <button>Try again</button>
+    }
     <a routerLink="/students">All students</a>
   `,
 })
 class Student {
   readonly name = signal<string | null>(null);
+  readonly isTrying = signal(false);
 }
 
 /** A page that puts the focus on a part of it. */
@@ -104,7 +107,8 @@ class Plan {
 class Unavailable {}
 
 describe('focusNewPage', () => {
-  async function open(url: string) {
+  /** With `hasInput` the person has done something since the app opened, as somebody has who opens another page. */
+  async function open(url: string, hasInput = true) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -122,6 +126,7 @@ describe('focusNewPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     await router.navigateByUrl(url);
     await fixture.whenStable();
+    if (hasInput) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
     const find = (text: string) =>
       [...el.querySelectorAll<HTMLElement>('h1, h2, a, button, input')].find(
         (e) => e.textContent.trim() === text,
@@ -151,6 +156,13 @@ describe('focusNewPage', () => {
 
   it('gives it to nobody when the app opens', async () => {
     await open('/students');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('gives it to nobody when the app itself goes on to another page before anybody did something', async () => {
+    const { router, stable } = await open('/students/unknown', false);
+    await router.navigateByUrl('/students');
+    await stable();
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -205,6 +217,82 @@ describe('focusNewPage', () => {
       const { press } = await openStudent();
       await press('All students');
       expectFocusOn('Students');
+    });
+  });
+
+  describe('when the title comes after somebody has scrolled', () => {
+    /** Opens a page whose title comes after `input`, and answers how that gets the focus. */
+    async function titleAfter(input?: Event) {
+      const { router, stable, change } = await open('/students');
+      await router.navigateByUrl('/students/1');
+      await stable();
+      if (input) document.body.dispatchEvent(input);
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      onTestFinished(() => focus.mockRestore());
+      await change(Student, (page) => page.name.set('Sara'));
+      expectFocusOn('Sara');
+      return focus.mock.lastCall![0];
+    }
+    const key = (name: string) => new KeyboardEvent('keydown', { key: name, bubbles: true });
+
+    const scrolls: [string, () => Event][] = [
+      ['the wheel', () => new Event('wheel', { bubbles: true })],
+    ];
+    for (const name of ['PageDown', 'PageUp', 'End', 'Home', ' ', 'ArrowDown', 'ArrowUp']) {
+      scrolls.push([name, () => key(name)]);
+    }
+
+    it.each(scrolls)(
+      'gives the focus to it and leaves the page where it is: %s',
+      async (_, input) => {
+        expect(await titleAfter(input())).toEqual({ preventScroll: true });
+      },
+    );
+
+    it.each([
+      ['nothing', undefined],
+      ['another key', key('Shift')],
+    ])('shows it to who did not: %s', async (_, input) => {
+      expect(await titleAfter(input)).toEqual({ preventScroll: false });
+    });
+  });
+
+  describe('when what has the focus goes away with "Try again"', () => {
+    it('gives it to the title that then comes, on a page that had none', async () => {
+      const { change, find } = await open('/students/1');
+      find('Try again').focus();
+      await change(Student, (page) => page.isTrying.set(true));
+      await change(Student, (page) => page.name.set('Sara'));
+      expectFocusOn('Sara');
+    });
+
+    it('does so too when the page had another title while it had failed', async () => {
+      const { change, find } = await open('/students/1');
+      await change(Student, (page) => page.name.set('Students'));
+      find('Try again').focus();
+      await change(Student, (page) => {
+        page.name.set(null);
+        page.isTrying.set(true);
+      });
+      await change(Student, (page) => page.name.set('Sara'));
+      expectFocusOn('Sara');
+    });
+
+    it('leaves it to the page while the title stays', async () => {
+      const { change, find } = await open('/students/1');
+      await change(Student, (page) => page.name.set('Sara'));
+      find('Try again').focus();
+      await change(Student, (page) => page.isTrying.set(true));
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves alone who pressed on the page meanwhile', async () => {
+      const { change, find, el } = await open('/students/1');
+      find('Try again').focus();
+      await change(Student, (page) => page.isTrying.set(true));
+      el.querySelector('main')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await change(Student, (page) => page.name.set('Sara'));
+      expect(document.activeElement).toBe(document.body);
     });
   });
 
