@@ -9,7 +9,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, safeReturnUrl } from '@core';
-import { FormField, WaitsDirective } from '@shared';
+import { FormField, WaitsDirective, Sentence } from '@shared';
 import { PAUSED, SignInMessage, signInError } from './sign-in-error';
 
 /**
@@ -33,6 +33,7 @@ import { PAUSED, SignInMessage, signInError } from './sign-in-error';
     MatButtonToggleGroup,
     MatButtonToggle,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     <h1 class="title" tabindex="-1">{{ 'identity.signIn.title' | transloco }}</h1>
@@ -47,7 +48,7 @@ import { PAUSED, SignInMessage, signInError } from './sign-in-error';
       @if (message(); as m) {
         <div class="alert">
           <mat-icon svgIcon="error" />
-          <span>{{ m.key | transloco: m.params }}</span>
+          <span><app-sentence [key]="m.key" [params]="m.params" /></span>
         </div>
       }
     </div>

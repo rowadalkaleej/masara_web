@@ -17,6 +17,7 @@ import {
   Skeleton,
   StatusBadge,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { NEVER, catchError } from 'rxjs';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -43,6 +44,7 @@ import { P } from '../data-access/permissions';
     LocalNamePipe,
     LoadFailed,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -99,13 +101,13 @@ import { P } from '../data-access/permissions';
                 <a [routerLink]="['branches', row.id]" dir="ltr">{{ row.code }}</a>
               }
               @case ('name') {
-                {{ row | localName }}
+                <bdi>{{ row | localName }}</bdi>
               }
               @case ('city') {
-                {{ row.city }}
+                <bdi>{{ row.city }}</bdi>
               }
               @case ('manager') {
-                {{ row.managerName ?? '—' }}
+                <bdi>{{ row.managerName ?? '—' }}</bdi>
               }
               @case ('userCount') {
                 {{ row.userCount }}

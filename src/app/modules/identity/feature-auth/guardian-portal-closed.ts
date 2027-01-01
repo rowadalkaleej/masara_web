@@ -12,7 +12,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService, LanguageService } from '@core';
-import { localText, WaitsDirective } from '@shared';
+import { localText, WaitsDirective, TextLangDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { GuardianPortalNotice } from '../data-access/models';
 
@@ -24,7 +24,7 @@ import { GuardianPortalNotice } from '../data-access/models';
 @Component({
   selector: 'app-guardian-portal-closed',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, RouterLink, WaitsDirective],
+  imports: [TranslocoPipe, MatButton, RouterLink, WaitsDirective, TextLangDirective],
   template: `
     <h1 #heading class="title" tabindex="-1">
       {{ 'identity.guardianPortalClosed.title' | transloco }}

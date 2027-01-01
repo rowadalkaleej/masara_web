@@ -5,7 +5,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { LoadFailed, Loaded, localName, typedIn } from '@shared';
+import { LoadFailed, Loaded, localName, typedIn, TextLangDirective } from '@shared';
 import { BranchListItem } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -26,6 +26,7 @@ import { OrganizationApi } from '../data-access/organization.api';
     MatAutocomplete,
     MatAutocompleteTrigger,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <mat-form-field class="picker">
@@ -49,7 +50,9 @@ import { OrganizationApi } from '../data-access/organization.api';
         } @else if (found.value(); as page) {
           @for (branch of page.items; track branch.id) {
             <mat-option [value]="branch">
-              <span dir="ltr" class="code">{{ branch.code }}</span> {{ display(branch) }}
+              <span dir="ltr" class="code">{{ branch.code }}</span>&ngsp;<bdi>{{
+                display(branch)
+              }}</bdi>
             </mat-option>
           } @empty {
             <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>

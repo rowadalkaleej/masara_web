@@ -4,7 +4,7 @@ import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/mat
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, typedIn } from '@shared';
+import { LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
 import { UserOption } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -25,6 +25,7 @@ import { OrganizationApi } from '../data-access/organization.api';
     MatAutocomplete,
     MatAutocompleteTrigger,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <mat-form-field class="picker">
@@ -48,7 +49,9 @@ import { OrganizationApi } from '../data-access/organization.api';
         } @else if (found.value(); as page) {
           @for (user of page.items; track user.id) {
             <mat-option [value]="user">
-              <span class="name">{{ user.fullName }}</span>
+              <span class="name"
+                ><bdi>{{ user.fullName }}</bdi></span
+              >
               <span class="muted email" dir="ltr">{{ user.email }}</span>
             </mat-option>
           } @empty {

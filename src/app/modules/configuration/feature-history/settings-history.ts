@@ -19,6 +19,7 @@ import {
   PageQuery,
   translationChanges,
   wholeDays,
+  TextLangDirective,
 } from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingChange, SettingLevel } from '../data-access/models';
@@ -50,6 +51,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     MatFormField,
     MatSelect,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -106,7 +108,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
             <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
             @for (b of branches(); track b.id) {
               <mat-option [value]="b.id"
-                ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+                ><span dir="ltr">{{ b.code }}</span> · <bdi>{{ b | localName }}</bdi></mat-option
               >
             }
           </mat-select>
@@ -159,7 +161,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
             <span dir="ltr">{{ row.changedAt | appDate: 'datetime' }}</span>
           }
           @case ('user') {
-            {{ row.changedByName ?? row.changedByEmail ?? '—' }}
+            <bdi>{{ row.changedByName ?? row.changedByEmail ?? '—' }}</bdi>
           }
           @case ('setting') {
             {{ 'configuration.settings.' + row.key + '.label' | transloco }}

@@ -27,6 +27,8 @@ import {
   namesOfUsers,
   Skeleton,
   LoadFailed,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -65,6 +67,8 @@ const AUDIT_VIEW = 'audit.view';
     BranchUsers,
     Skeleton,
     LoadFailed,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (notFound()) {
@@ -108,14 +112,16 @@ const AUDIT_VIEW = 'audit.view';
               </dd>
               <dt>{{ 'organization.fields.nameAr' | transloco }}</dt>
               <dd>
-                <span dir="rtl">{{ b.nameAr }}</span>
+                <span dir="rtl" lang="ar">{{ b.nameAr }}</span>
               </dd>
               <dt>{{ 'organization.fields.nameEn' | transloco }}</dt>
               <dd>
-                <span dir="ltr">{{ b.nameEn }}</span>
+                <span dir="ltr" lang="en">{{ b.nameEn }}</span>
               </dd>
               <dt>{{ 'organization.fields.city' | transloco }}</dt>
-              <dd>{{ b.city }}</dd>
+              <dd>
+                <bdi>{{ b.city }}</bdi>
+              </dd>
               <dt>{{ 'organization.fields.email' | transloco }}</dt>
               <dd>
                 <span dir="ltr">{{ b.email ?? '—' }}</span>
@@ -125,7 +131,9 @@ const AUDIT_VIEW = 'audit.view';
                 <span dir="ltr">{{ b.phoneNumber ?? '—' }}</span>
               </dd>
               <dt>{{ 'organization.fields.address' | transloco }}</dt>
-              <dd>{{ b.address ?? '—' }}</dd>
+              <dd>
+                <bdi>{{ b.address ?? '—' }}</bdi>
+              </dd>
               <dt>{{ 'organization.fields.status' | transloco }}</dt>
               <dd>
                 <app-status-badge [status]="b.isActive ? 'active' : 'inactive'" />
@@ -136,7 +144,9 @@ const AUDIT_VIEW = 'audit.view';
               <dt>{{ 'organization.fields.manager' | transloco }}</dt>
               <dd class="manager">
                 @if (b.manager; as m) {
-                  <span>{{ m.fullName }}</span>
+                  <span
+                    ><bdi>{{ m.fullName }}</bdi></span
+                  >
                   <span class="muted" dir="ltr">{{ m.email }}</span>
                   @if (!m.isActive) {
                     <app-status-badge status="inactive" />
@@ -157,7 +167,10 @@ const AUDIT_VIEW = 'audit.view';
             </dl>
             @if (b.manager && !b.manager.hasManagerRole) {
               <div class="alert alert-warning" role="status">
-                {{ 'organization.manager.noRole' | transloco: { name: b.manager.fullName } }}
+                <app-sentence
+                  key="organization.manager.noRole"
+                  [params]="{ name: b.manager.fullName }"
+                />&ngsp;
                 @if (canViewUsers()) {
                   <a [routerLink]="['/identity/users', b.manager.userId]">{{
                     'organization.manager.openAccess' | transloco

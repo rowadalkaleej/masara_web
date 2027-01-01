@@ -15,6 +15,7 @@ import {
   Skeleton,
   WaitsDirective,
   applyApiErrors,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AccessLevel, RoleDetails } from '../data-access/models';
@@ -41,6 +42,7 @@ import { inlineErrorKey } from '../ui/errors';
     WaitsDirective,
     LoadFailed,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

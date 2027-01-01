@@ -31,6 +31,7 @@ import {
   focusAfterRemoval,
   localPhone,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { inlineErrorKey } from '../ui/errors';
@@ -59,6 +60,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
     MatButton,
     MatIcon,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header [title]="'identity.me.title' | transloco" />
@@ -176,10 +178,12 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
           <ul class="branches">
             @for (b of branches(); track b.id) {
               <li>
-                <strong>{{ b | localName }}</strong>
+                <strong
+                  ><bdi>{{ b | localName }}</bdi></strong
+                >
                 <span class="muted">
                   @for (r of b.roles; track r.id; let last = $last) {
-                    {{ r | localName }}{{ last ? '' : ' · ' }}
+                    <bdi>{{ r | localName }}</bdi>{{ last ? '' : ' · ' }}
                   }
                 </span>
               </li>

@@ -20,6 +20,7 @@ import {
   StatusBadge,
   translationChanges,
   Tag,
+  TextLangDirective,
 } from '@shared';
 import { IdentityApi, RoleListQuery } from '../data-access/identity.api';
 import { AccessLevel } from '../data-access/models';
@@ -49,6 +50,7 @@ import { LocalNamePipe } from '../ui/local-name';
     MatSelect,
     MatOption,
     Tag,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -125,7 +127,9 @@ import { LocalNamePipe } from '../ui/local-name';
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.id">{{ row | localName }}</a>
+            <a [routerLink]="row.id"
+              ><bdi>{{ row | localName }}</bdi></a
+            >
             @if (row.isSystem) {
               <app-tag class="tag">{{ 'identity.roles.system' | transloco }}</app-tag>
             }
@@ -137,7 +141,7 @@ import { LocalNamePipe } from '../ui/local-name';
             <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>

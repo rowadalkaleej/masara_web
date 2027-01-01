@@ -34,6 +34,7 @@ import {
   focusAfterRemoval,
   WaitsDirective,
   MenuFocusDirective,
+  TextLangDirective,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -82,6 +83,7 @@ import { UserAccessTab } from './user-access';
     Skeleton,
     LoadFailed,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (user(); as u) {

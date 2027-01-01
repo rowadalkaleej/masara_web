@@ -2,7 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, LanguageService } from '@core';
 import { UserPicker } from './user-picker';
 
 /** How long typing must pause before the API is asked. */
@@ -77,6 +77,19 @@ describe('UserPicker', () => {
     asked().flush(page());
     show();
     expect(options()).toEqual(['organization.pickers.noMatch']);
+  });
+
+  it('marks a name in the other language, in the list and once it is chosen', () => {
+    const { el, input, type, asked, show } = setup();
+    void TestBed.inject(LanguageService).use('en');
+    type('sar', PICKER_DEBOUNCE_MS);
+    asked().flush(page({ id: 'u1', fullName: 'سارة', email: 'sara@demo.masara.local' }));
+    show();
+    expect(document.querySelector('mat-option [lang=ar]')!.textContent).toBe('سارة');
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    show();
+    expect(input.value).toBe('سارة');
+    expect(el.querySelector('input')!.lang).toBe('ar');
   });
 
   it('offers nobody while another text is searched, nor for one letter', () => {

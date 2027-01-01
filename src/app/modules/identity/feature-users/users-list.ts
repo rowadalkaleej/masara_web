@@ -20,6 +20,7 @@ import {
   StatusBadge,
   translationChanges,
   AppDatePipe,
+  TextLangDirective,
 } from '@shared';
 import { map } from 'rxjs';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
@@ -53,6 +54,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     MatSelect,
     MatOption,
     ListSelect,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -136,7 +138,9 @@ type StatusFilter = 'active' | 'inactive' | null;
           @case ('name') {
             @let name = lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
             <!-- The name goes along for the access-only page, which cannot ask the API for it. -->
-            <a [routerLink]="row.id" [state]="{ name }">{{ name }}</a>
+            <a [routerLink]="row.id" [state]="{ name }"
+              ><bdi>{{ name }}</bdi></a
+            >
             <div class="muted small">
               <bdi dir="ltr">
                 {{ row.email }}
@@ -147,7 +151,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             </div>
           }
           @case ('roles') {
-            {{ roleNames(row) }}
+            <bdi>{{ roleNames(row) }}</bdi>
           }
           @case ('lastSignInAt') {
             <span dir="ltr">{{
@@ -161,7 +165,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             }
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>

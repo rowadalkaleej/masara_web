@@ -16,6 +16,7 @@ import {
   Tag,
   translationChanges,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { catchError, firstValueFrom, map, of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
@@ -45,6 +46,7 @@ const isolate = (text: string) => `\u2068${text}\u2069`;
     PersonNamePipe,
     Tag,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <app-page-header

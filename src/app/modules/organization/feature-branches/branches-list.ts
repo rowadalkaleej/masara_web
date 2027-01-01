@@ -23,6 +23,7 @@ import {
   StatusBadge,
   translationChanges,
   MenuFocusDirective,
+  TextLangDirective,
 } from '@shared';
 import { BranchListItem, BranchListQuery } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -57,6 +58,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
     MatSelect,
     MatOption,
     ListSelect,
+    TextLangDirective,
   ],
   template: `
     <app-page-header
@@ -136,10 +138,10 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
             <a [routerLink]="row.id" dir="ltr">{{ row.code }}</a>
           }
           @case ('name') {
-            {{ row | localName }}
+            <bdi>{{ row | localName }}</bdi>
           }
           @case ('managerName') {
-            {{ row.managerName ?? '—' }}
+            <bdi>{{ row.managerName ?? '—' }}</bdi>
           }
           @case ('status') {
             <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
@@ -170,7 +172,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
             }
           }
           @default {
-            {{ row[column.field] }}
+            <bdi>{{ row[column.field] }}</bdi>
           }
         }
       </ng-template>
