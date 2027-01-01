@@ -3,21 +3,10 @@ import { Iep, IepObjective } from './data-access/models';
 import { completed, inProgress, mastered, point, readOnly, sara, worked } from './testing/iep-data';
 import { CONFLICT, IEP, openPlan } from './testing/open-iep';
 import { Opened, choose, typeIn } from './testing/page-actions';
+import { words } from './testing/words';
 
 const O1 = `${IEP}/objectives/o1`;
 const NEEDS_REASON = 'iep.errors.objectives.mastery_reason_needed';
-/** Each text apart, as they stand on the page, without the marks that keep a value in its place. */
-const words = (el: Element | null | undefined) => {
-  if (!el) return '';
-  const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const found: string[] = [];
-  while (texts.nextNode()) found.push(texts.currentNode.textContent!);
-  return found
-    .join(' ')
-    .replace(/[\u2066-\u2069]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
 const item = (p: Opened) => p.el.querySelector<HTMLElement>('app-objective-item')!;
 const buttons = (p: Opened) =>
   [...item(p).querySelectorAll('.actions button .mdc-button__label')].map((b) =>

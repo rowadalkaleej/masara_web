@@ -10,6 +10,7 @@ import {
   StatusBadge,
   focusAfterRemoval,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { SessionItem } from '../data-access/models';
 
@@ -17,7 +18,15 @@ import { SessionItem } from '../data-access/models';
 @Component({
   selector: 'app-sessions-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, TranslocoPipe, MatButton, StatusBadge, DataTable, LoadFailed],
+  imports: [
+    AppDatePipe,
+    TranslocoPipe,
+    MatButton,
+    StatusBadge,
+    DataTable,
+    LoadFailed,
+    TextLangDirective,
+  ],
   template: `
     @if (sessions().failed()) {
       <app-load-failed (retry)="sessions().reload()" />
@@ -35,7 +44,9 @@ import { SessionItem } from '../data-access/models';
           @switch (column.field) {
             @case ('device') {
               <span class="device">
-                <span [title]="row.userAgent ?? ''">{{ device(row.userAgent) }}</span>
+                <span [title]="row.userAgent ?? ''"
+                  ><bdi>{{ device(row.userAgent) }}</bdi></span
+                >
                 @if (row.isCurrent) {
                   <app-status-badge status="current" />
                 }

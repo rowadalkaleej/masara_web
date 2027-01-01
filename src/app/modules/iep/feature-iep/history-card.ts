@@ -26,6 +26,8 @@ import {
   localText,
   translationChanges,
   TextLangDirective,
+  Sentence,
+  named,
 } from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -156,6 +158,14 @@ const namesItself = ({ kind, changes }: HistoryItem): boolean =>
   /ServiceAdded$/.test(kind) && changes.some(({ field }) => field === 'service');
 const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of: null });
 
+/** "Speech therapy (Mona) · Session 3" with each of its names marked for `app-sentence`. */
+function marked(owner: string): string {
+  const [names, ...rest] = owner.split(' · ');
+  const both = /^(.+) \((.+)\)$/.exec(names);
+  const first = both ? `${named(both[1])} (${named(both[2])})` : named(names);
+  return [first, ...rest].join(' · ');
+}
+
 /**
  * What was done to the IEP, by whom and when, the newest first. It is read again after every change. A print changes nothing, so it
  * has a log of its own, for who may print.
@@ -171,6 +181,7 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
     MatButton,
     SectionTitle,
     TextLangDirective,
+    Sentence,
   ],
   template: `
     <section class="card">
@@ -205,14 +216,14 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
               @for (c of line.changes; track $index) {
                 @if (c.isLong && c.only) {
                   <details>
-                    <summary>{{ c.label }}</summary>
+                    <summary><app-sentence [text]="c.label" /></summary>
                     <p class="text">
                       <bdi>{{ c.only }}</bdi>
                     </p>
                   </details>
                 } @else if (c.isLong) {
                   <details>
-                    <summary>{{ c.label }}</summary>
+                    <summary><app-sentence [text]="c.label" /></summary>
                     <dl class="fields">
                       <dt>{{ 'iep.history.before' | transloco }}</dt>
                       <dd class="text">
@@ -226,12 +237,14 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
                   </details>
                 } @else if (c.only) {
                   <div>
-                    {{ c.label }}: <bdi>{{ c.only }}</bdi>
+                    <app-sentence [text]="c.label + ':'" />&ngsp;<bdi>{{ c.only }}</bdi>
                   </div>
                 } @else {
                   <div>
-                    {{ c.label }}:
-                    {{ 'iep.history.change' | transloco: { before: c.before, after: c.after } }}
+                    <app-sentence [text]="c.label + ':'" />&ngsp;<app-sentence
+                      key="iep.history.change"
+                      [params]="{ before: c.before, after: c.after }"
+                    />
                   </div>
                 }
               }
@@ -390,7 +403,7 @@ export class HistoryCard {
     return {
       only: only && inWords(only),
       label: ownerName
-        ? `${label} · ${isOfSession ? this.withSessionNumber(ownerName) : ownerName}`
+        ? `${label} · ${marked(isOfSession ? this.withSessionNumber(ownerName) : ownerName)}`
         : label,
       isLong: LONG.has(field),
       before: inWords(before),

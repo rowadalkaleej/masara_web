@@ -10,12 +10,15 @@ const [NAME, OPENS, CLOSES] = ['\u2068', '\u2066\u2067\u2068', '\u2069'];
 /** A name in a text that is put together in code, for `Sentence`. */
 export const isolated = (name: string): string => `\u2068${name}\u2069`;
 
+/** The same without the marks of Unicode in the text, where the words around the name need none. */
+export const named = (name: string): string => BEGIN + name + END;
+
 /** What is put into a translated text, with its names marked for `Sentence`. A list whose names are `isolated` stays as it is. */
 export function markNames(params: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(params).map(([key, value]) => [
       key,
-      typeof value === 'string' && value && !value.includes(NAME) ? BEGIN + value + END : value,
+      typeof value === 'string' && value && !value.includes(NAME) ? named(value) : value,
     ]),
   );
 }
@@ -48,7 +51,7 @@ export function splitNames(text: string): Part[] {
 /**
  * A translated text with names in it. Each name is a `<bdi>` of its own, so that a screen reader reads it in its language and the words
  * around it do not move it: `<app-sentence key="users.addedBy" [params]="{ name: user.name }" />`. A `text` that is put together in
- * code has its names between `\u2068` and `\u2069`.
+ * code has its names between `\u2068` and `\u2069`, or in `named`.
  */
 @Component({
   selector: 'app-sentence',

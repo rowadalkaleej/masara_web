@@ -512,6 +512,19 @@ describe('the history of an IEP', () => {
     expect(lines(page)[0].textContent).toContain('12/03/2026 11:00');
   });
 
+  it('has each name of a line as an element of its own, which says its language', async () => {
+    const hours = {
+      field: 'sessionsPerWeek',
+      ...{ before: value('1'), after: value('2') },
+      of: { value: null, ar: 'علاج النطق (منى)', en: 'Speech therapy (منى)' },
+    };
+    const page = await openPlan(started, [line('h1', { changes: [hours] })]);
+    const names = [
+      ...lines(page)[0].querySelectorAll('div:last-child app-sentence:first-child bdi'),
+    ];
+    expect(names.map((name) => name.textContent)).toEqual(['Speech therapy', 'منى']);
+  });
+
   it('folds the long texts away, with the domain of a present level', async () => {
     const needs = {
       field: 'needs',
