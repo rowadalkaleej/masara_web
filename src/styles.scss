@@ -562,8 +562,9 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--color-surface);
 }
 
-/* What takes the focus is not left behind what stays at the bottom of the window. Everything that stays there has this class.
-   Safari heeds no `scroll-margin` of a field that takes the focus, and brings only its text into view, not its border. */
+/* What takes the focus is not left behind what stays at the bottom of the window. Every bar that stays there over the width of
+   its content has this class. Safari heeds no `scroll-margin` of a field that takes the focus, and brings only its text into view,
+   not its border. */
 html:has(.in-reach) {
   scroll-padding-block-end: 9rem;
 }

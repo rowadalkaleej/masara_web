@@ -133,7 +133,7 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
       }
     </div>
     @if (changes().length) {
-      <div class="bar" role="status">
+      <div class="bar in-reach" role="status">
         <span>{{ 'definitions.matrix.summary' | transloco: summary() }}</span>
         <button matButton type="button" data-removes [appWaits]="saving()" (click)="discard()">
           {{ 'definitions.matrix.discard' | transloco }}

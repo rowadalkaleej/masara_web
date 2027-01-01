@@ -11,6 +11,10 @@ import { focusPressed } from './pressed-focus';
     <a id="link" href="#students">Students</a>
     <label id="label"><input id="box" type="checkbox" />Active</label>
     <p id="text">Text</p>
+    <form (submit)="$event.preventDefault()">
+      <input id="email" />
+      <button id="save">Save</button>
+    </form>
   `,
 })
 class Page {
@@ -52,5 +56,27 @@ describe('focusPressed', () => {
     at('name').focus();
     at('text').click();
     expect(document.activeElement).toBe(at('name'));
+  });
+
+  const key = (type: string, name: string, on: string) =>
+    at(on).dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true }));
+
+  it('leaves it in a field that sends its form with Enter, for which the browser clicks on the button', () => {
+    at('email').focus();
+    key('keydown', 'Enter', 'email');
+    at('save').click();
+    expect(document.activeElement).toBe(at('email'));
+  });
+
+  it('gives it to the button that a screen reader presses, whose click looks the same, also after an Enter', () => {
+    at('email').focus();
+    at('save').click();
+    expect(document.activeElement).toBe(at('save'));
+
+    at('email').focus();
+    key('keydown', 'Enter', 'email');
+    key('keyup', 'Enter', 'email');
+    at('save').click();
+    expect(document.activeElement).toBe(at('save'));
   });
 });

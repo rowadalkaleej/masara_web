@@ -205,7 +205,7 @@ type Mode = 'grade' | 'subject';
         </section>
       }
       @if (changes(d.items).length) {
-        <div class="bar" role="status">
+        <div class="bar in-reach" role="status">
           <span>{{
             'education.gradeSubjects.pending' | transloco: { n: changes(d.items).length }
           }}</span>

@@ -3,6 +3,7 @@ import { RANGES, deactivate } from './iep/iep-support';
 import {
   AHMED,
   EVERY_BROWSER,
+  SARA,
   asHeadSupervisor,
   chooseMore,
   choose,
@@ -15,6 +16,7 @@ import {
   pressAsInSafari,
   settingRow,
   signIn,
+  switchBranch,
   test,
 } from './support';
 
@@ -370,36 +372,66 @@ test.describe('in Safari, where a button that is pressed gets no focus from the 
   });
 });
 
-test(
-  'what Tab reaches is not behind the buttons that stay at the bottom',
-  { tag: EVERY_BROWSER },
-  async ({ page, request }) => {
+/** Presses the key up to so many times, and says in how many places the focus was before it came to the buttons at the bottom. */
+async function placesInView(page: Page, key: string, times: number): Promise<number> {
+  const save = page.getByRole('button', { name: 'Save' });
+  await expect(save).toBeInViewport();
+  for (let places = 0; places < times; places++) {
+    await page.keyboard.press(key);
+    const isAtBar = await save.evaluate((button) =>
+      button.closest('.bar')!.contains(document.activeElement),
+    );
+    if (isAtBar) return places;
+    // WebKit scrolls a moment after the focus has moved.
+    await expect
+      .poll(() =>
+        save.evaluate((button) => {
+          const active = document.activeElement!;
+          const bar = button.closest('.bar')!;
+          const covered = active.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+          return covered > 0 ? `${active.tagName} ${active.id}: ${Math.round(covered)} px` : null;
+        }),
+      )
+      .toBeNull();
+  }
+  return times;
+}
+
+test.describe('what the keyboard reaches is not behind the buttons that stay at the bottom', () => {
+  test.use({ viewport: { width: 900, height: 500 } });
+
+  test('of a form', { tag: EVERY_BROWSER }, async ({ page, request }) => {
     await asHeadSupervisor(page, request, 'page-focus-bottom');
     await page.goto('/catalog/checklists/new');
-    await page.setViewportSize({ width: 900, height: 500 });
-    const save = page.getByRole('button', { name: 'Save' });
-    await expect(save).toBeInViewport();
     await title(page).focus();
-    let reached = 0;
-    for (let steps = 0; steps < 40; steps++) {
-      await page.keyboard.press('Tab');
-      const isAtBar = await save.evaluate((button) =>
-        button.parentElement!.parentElement!.contains(document.activeElement),
-      );
-      if (isAtBar) break;
-      reached++;
-      // WebKit scrolls a moment after the focus has moved.
-      await expect
-        .poll(() =>
-          save.evaluate((button) => {
-            const active = document.activeElement!;
-            const bar = button.parentElement!.parentElement!;
-            const covered = active.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-            return covered > 0 ? `${active.tagName} ${active.id}: ${Math.round(covered)} px` : null;
-          }),
-        )
-        .toBeNull();
-    }
-    expect(reached).toBeGreaterThan(5);
+    expect(await placesInView(page, 'Tab', 40)).toBeGreaterThan(5);
+  });
+
+  test(
+    'of a grid, where they come with the first change',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      await signIn(page, SARA);
+      await switchBranch(page, /Riyadh/);
+      await page.goto('/catalog/branch-services');
+      await page.getByRole('tab', { name: 'Services' }).click();
+      const cells = page.locator('button[data-cell]');
+      await cells.first().click();
+      expect(await cells.count()).toBeGreaterThan(8);
+      await placesInView(page, 'ArrowDown', await cells.count());
+    },
+  );
+});
+
+test(
+  'Enter in a field that is refused leaves the focus there',
+  { tag: EVERY_BROWSER },
+  async ({ page }) => {
+    await page.goto('/auth/sign-in');
+    await page.locator('#email').fill(AHMED);
+    await page.locator('#password').fill('Wrong-password-1');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+    await expect(page.locator('#password')).toBeFocused();
   },
 );
