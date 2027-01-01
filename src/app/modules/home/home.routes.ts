@@ -7,6 +7,7 @@ export const homeRoutes: Routes = [
   {
     path: '',
     ...moduleTexts('home'),
+    title: 'nav.home',
     loadComponent: () => import('./feature-home/home-page').then((c) => c.HomePage),
   },
 ];

@@ -23,6 +23,7 @@ export const conversationsRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(CP.myChildrenView)],
+            title: 'conversations.mine.title',
             loadComponent: () =>
               import('./feature-my-conversations/my-conversations').then((c) => c.MyConversations),
           },
@@ -35,6 +36,7 @@ export const conversationsRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(CP.myChildrenView)],
+            title: 'conversations.ask.title',
             loadComponent: () =>
               import('./feature-my-conversations/ask-question').then((c) => c.AskQuestion),
           },
@@ -51,6 +53,7 @@ export const conversationsRoutes: Routes = [
               {
                 path: '',
                 canMatch: [permissionGuard(CP.studentsView)],
+                title: 'conversations.inbox.title',
                 loadComponent: () =>
                   import('./feature-branch-inbox/branch-inbox').then((c) => c.BranchInbox),
               },
@@ -66,6 +69,7 @@ export const conversationsRoutes: Routes = [
             path: '',
             canMatch: [permissionGuard(CP.studentsView)],
             canDeactivate: [unsavedChangesGuard],
+            title: 'conversations.activityRequest.title',
             loadComponent: () =>
               import('./feature-activity-request/new-activity-request').then(
                 (c) => c.NewActivityRequest,
@@ -81,6 +85,7 @@ export const conversationsRoutes: Routes = [
             path: '',
             canMatch: [permissionGuard(CP.studentsView)],
             canDeactivate: [unsavedChangesGuard],
+            title: 'conversations.start.title',
             loadComponent: () =>
               import('./feature-new-conversation/new-conversation').then((c) => c.NewConversation),
           },
@@ -90,6 +95,7 @@ export const conversationsRoutes: Routes = [
         // Both sides write about a report, each from its page of the portal they are in.
         path: 'report-discussion',
         canDeactivate: [unsavedChangesGuard],
+        title: 'conversations.report.about',
         loadComponent: () =>
           import('./feature-report-discussion/new-report-discussion').then(
             (c) => c.NewReportDiscussion,
@@ -99,6 +105,7 @@ export const conversationsRoutes: Routes = [
         // No permission: the list is the caller's own, and empty for who was added to no conversation.
         path: 'added',
         canMatch: [portalGuard('staff')],
+        title: 'conversations.added.title',
         loadComponent: () =>
           import('./feature-added-conversations/added-conversations').then(
             (c) => c.AddedConversations,
@@ -108,11 +115,13 @@ export const conversationsRoutes: Routes = [
         // No permission says who may read it: the API refuses the others.
         path: ':id/audit',
         canMatch: [portalGuard('staff')],
+        title: 'conversations.audit.title',
         loadComponent: () =>
           import('./feature-audit/conversation-audit').then((c) => c.ConversationAudit),
       },
       {
         path: ':id',
+        title: 'conversations.singular',
         loadComponent: () =>
           import('./feature-conversation/conversation').then((c) => c.ConversationPage),
       },

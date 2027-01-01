@@ -280,14 +280,20 @@ export function definitionRoutes(config: DefinitionScreenConfig): Routes {
         {
           path: '',
           pathMatch: 'full',
+          title: `${config.i18n}.title`,
           ...guardOf(config.pages?.list),
           loadComponent: list,
           data: { config },
         },
-        { path: 'new', ...formRoute },
-        { path: ':id/edit', ...formRoute },
+        { path: 'new', title: `definitions.form.create · ${config.i18n}.singular`, ...formRoute },
+        {
+          path: ':id/edit',
+          title: `definitions.form.edit · ${config.i18n}.singular`,
+          ...formRoute,
+        },
         {
           path: ':id',
+          title: `${config.i18n}.singular`,
           ...guardOf(config.pages?.details),
           loadComponent: details,
           data: { config },

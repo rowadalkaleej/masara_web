@@ -1,9 +1,10 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   DEFINITION_TYPES,
   MY_CHILD_CARDS,
   NAV_ITEMS,
+  PageTitleStrategy,
   STUDENT_ACTIONS,
   STUDENT_LINKS,
   STUDENT_MARKS,
@@ -40,6 +41,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideHttp(),
     provideI18n(),
     provideTheme(),

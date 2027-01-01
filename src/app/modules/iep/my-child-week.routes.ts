@@ -14,6 +14,7 @@ export const myChildWeekRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'iep.myChildWeek.title',
         loadComponent: () => import('./feature-my-iep/my-child-week').then((c) => c.MyChildWeek),
       },
     ],

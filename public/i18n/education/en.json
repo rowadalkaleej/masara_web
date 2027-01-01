@@ -79,6 +79,7 @@
   },
   "years": {
     "title": "Academic years",
+    "singular": "Academic year",
     "subtitle": "The academic years of the whole organization and their terms. One year is active at a time.",
     "new": "New academic year",
     "edit": "Edit academic year",
@@ -146,6 +147,7 @@
   },
   "groups": {
     "title": "Groups",
+    "singular": "Group",
     "subtitle": "Classes and therapy groups of the active branch.",
     "new": "New group",
     "edit": "Edit group",
@@ -335,6 +337,7 @@
   },
   "teachers": {
     "title": "Teachers",
+    "singular": "Teacher",
     "subtitle": "Teachers of the active branch, their subjects and grades.",
     "new": "New teacher",
     "search": "Search name, English name, employee code or email",

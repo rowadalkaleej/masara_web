@@ -39,6 +39,7 @@
     "noEnrol": "The student will be registered as an applicant, without a group."
   },
   "file": {
+    "title": "Student file",
     "notFound": "This student was not found, or is not in your branch.",
     "photo": "Change photo",
     "photoAlt": "Photo of {{name}}",
@@ -317,6 +318,7 @@
   },
   "parents": {
     "title": "Parents",
+    "singular": "Parent",
     "search": "Search by name, mobile or ID",
     "empty": "No parents match.",
     "notFound": "This parent was not found.",

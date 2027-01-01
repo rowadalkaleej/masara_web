@@ -1,4 +1,5 @@
 {
+  "singular": "Conversation",
   "fields": {
     "title": "Title",
     "kind": "Kind",

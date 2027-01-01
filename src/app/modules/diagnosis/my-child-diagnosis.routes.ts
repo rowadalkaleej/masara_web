@@ -15,12 +15,14 @@ export const myChildDiagnosisRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'diagnosis.studentPage.title',
         loadComponent: () =>
           import('./feature-my-diagnosis/my-diagnosis-page').then((c) => c.MyDiagnosisPage),
       },
       {
         // Notification links, like the page above.
         path: ':id',
+        title: 'diagnosis.educational.title',
         loadComponent: () =>
           import('./feature-my-diagnosis/my-educational-diagnosis-page').then(
             (c) => c.MyEducationalDiagnosisPage,

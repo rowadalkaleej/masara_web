@@ -77,6 +77,7 @@ export const diagnosisRoutes: Routes = [
         path: 'referrals/to-decide',
         canMatch: [supervisorGuard],
         data: { mine: false },
+        title: 'diagnosis.referrals.toDecide.title',
         loadComponent: () =>
           import('./feature-referrals/referrals-list').then((c) => c.ReferralsList),
       },
@@ -84,12 +85,14 @@ export const diagnosisRoutes: Routes = [
         path: 'referrals/mine',
         canMatch: [permissionGuard(DP.referralsSend)],
         data: { mine: true },
+        title: 'diagnosis.referrals.mine.title',
         loadComponent: () =>
           import('./feature-referrals/referrals-list').then((c) => c.ReferralsList),
       },
       {
         // Notification links. No guard: a sender keeps sight of a referral, and the API refuses everyone else.
         path: 'referrals/:id',
+        title: 'diagnosis.referrals.title',
         loadComponent: () =>
           import('./feature-referrals/referral-page').then((c) => c.ReferralPage),
       },
@@ -97,6 +100,7 @@ export const diagnosisRoutes: Routes = [
         // No guard: every reader of the student's diagnosis may open it, and the API refuses everyone else.
         path: 'educational-diagnoses/:id',
         canDeactivate: [unsavedChangesGuard],
+        title: 'diagnosis.educational.title',
         loadComponent: () =>
           import('./feature-educational-diagnosis/educational-diagnosis-page').then(
             (c) => c.EducationalDiagnosisPage,
@@ -106,12 +110,14 @@ export const diagnosisRoutes: Routes = [
         path: 'educational-diagnoses/:id/review',
         canMatch: [supervisorGuard],
         canDeactivate: [unsavedChangesGuard],
+        title: 'diagnosis.approval.title',
         loadComponent: () =>
           import('./feature-review/diagnosis-review-page').then((c) => c.DiagnosisReviewPage),
       },
       {
         path: 'sections/to-reassign',
         canMatch: [supervisorGuard],
+        title: 'diagnosis.sections.toReassign.title',
         loadComponent: () =>
           import('./feature-section/sections-to-reassign').then((c) => c.SectionsToReassign),
       },
@@ -120,16 +126,19 @@ export const diagnosisRoutes: Routes = [
         // everyone else.
         path: 'sections/:id',
         canDeactivate: [unsavedChangesGuard],
+        title: 'diagnosis.sections.one',
         loadComponent: () => import('./feature-section/section-page').then((c) => c.SectionPage),
       },
       {
         // No guard: the list is the caller's own, and empty for who is on no care team.
         path: 'my-students',
+        title: 'diagnosis.myStudents.title',
         loadComponent: () => import('./feature-care-team/my-students').then((c) => c.MyStudents),
       },
       {
         // No guard: no permission says who may read it, and the API refuses everyone else.
         path: 'students/:studentId',
+        title: 'diagnosis.studentPage.title',
         loadComponent: () =>
           import('./feature-student-diagnosis/student-diagnosis-page').then(
             (c) => c.StudentDiagnosisPageView,

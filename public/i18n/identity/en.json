@@ -49,6 +49,7 @@
   },
   "roles": {
     "title": "Roles & permissions",
+    "singular": "Role",
     "subtitle": "Roles group permissions; users get them through role assignments.",
     "create": "New role",
     "searchPlaceholder": "Search by name",
@@ -84,6 +85,7 @@
   },
   "users": {
     "title": "Users",
+    "singular": "User",
     "subtitle": "Accounts, their roles per branch, and their access.",
     "create": "New user",
     "searchPlaceholder": "Search by name or email",

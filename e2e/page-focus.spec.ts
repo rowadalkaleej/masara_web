@@ -27,6 +27,23 @@ const makeLong = (page: Page) => page.addStyleTag({ content: 'main { min-block-s
 const settled = (page: Page) =>
   expect(page.locator('main :is(mat-progress-bar, app-skeleton)')).toHaveCount(0);
 
+test('the tab says which page is open, in the language of the app, and never whose', async ({
+  page,
+}) => {
+  await page.goto('/auth/sign-in');
+  await expect(page).toHaveTitle('Sign in · Masara');
+  await signIn(page, AHMED);
+  await expect(page).toHaveTitle('Home · Masara');
+  await page.locator('app-sidebar').getByRole('link', { name: 'Users', exact: true }).click();
+  await expect(page).toHaveTitle('Users · Masara');
+  await page.getByRole('row').nth(1).getByRole('link').first().click();
+  await expect(page).toHaveTitle('User · Masara');
+  await page.getByRole('button', { name: 'العربية' }).click();
+  await expect(page).toHaveTitle('المستخدم · مسارة');
+  await page.goto('/nowhere');
+  await expect(page).toHaveTitle('الصفحة غير موجودة · مسارة');
+});
+
 test.describe('the title of a page that opens gets the focus', () => {
   test('from the menu, from a link of the page and with "Back", and is read once', async ({
     page,

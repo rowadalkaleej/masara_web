@@ -26,6 +26,7 @@ export * from './navigation/definition-types';
 export * from './navigation/extensions';
 export * from './navigation/nav-badges';
 export * from './navigation/open-again';
+export * from './navigation/page-title';
 export * from './navigation/portal-links';
 export * from './theme/provide-theme';
 export * from './notifications/notification.service';

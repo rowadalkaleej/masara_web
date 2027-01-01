@@ -15,6 +15,7 @@ export const notificationsRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'notifications.title',
         loadComponent: () =>
           import('./feature/my-notifications').then((c) => c.MyNotificationsPage),
       },
@@ -26,6 +27,7 @@ export const notificationsRoutes: Routes = [
             path: '',
             canMatch: [permissionGuard(NP.templatesManage)],
             canDeactivate: [unsavedChangesGuard],
+            title: 'notifications.templates.title',
             loadComponent: () => import('./feature/templates').then((c) => c.TemplatesPage),
           },
         ],
@@ -37,6 +39,7 @@ export const notificationsRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(NP.deliveriesView)],
+            title: 'notifications.deliveries.title',
             loadComponent: () => import('./feature/deliveries').then((c) => c.DeliveriesPage),
           },
         ],

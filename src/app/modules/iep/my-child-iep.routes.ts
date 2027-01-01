@@ -14,6 +14,7 @@ export const myChildIepRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: 'iep.myIep.title',
         loadComponent: () => import('./feature-my-iep/my-iep-page').then((c) => c.MyIepPage),
       },
     ],

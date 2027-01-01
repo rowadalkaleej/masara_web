@@ -44,35 +44,45 @@ export const iepRoutes: Routes = [
       {
         path: 'students/:studentId',
         canDeactivate: [unsavedChangesGuard],
+        title: 'iep.list.title',
         loadComponent: () =>
           import('./feature-student-ieps/student-ieps').then((c) => c.StudentIeps),
       },
       // For the teachers of the students' groups. Notifications link to the first, and the home page to the second.
-      { path: 'students/:studentId/accommodations', loadComponent: classView },
-      { path: 'accommodations', loadComponent: classView },
+      {
+        path: 'students/:studentId/accommodations',
+        title: 'iep.classView.title',
+        loadComponent: classView,
+      },
+      { path: 'accommodations', title: 'iep.classView.title', loadComponent: classView },
       // The caller's own, and empty for who has none.
       {
         path: 'today',
+        title: 'iep.today.title',
         loadComponent: () => import('./feature-today/today-page').then((c) => c.TodayPage),
       },
       {
         path: 'my-week',
+        title: 'iep.myWeek.title',
         loadComponent: () => import('./feature-my-week/my-week').then((c) => c.MyWeek),
       },
       {
         path: 'sessions',
         pathMatch: 'full',
         canMatch: [weekOfMessage],
+        title: 'iep.mySessions.title',
         loadComponent: () => import('./feature-my-sessions/my-sessions').then((c) => c.MySessions),
       },
       {
         path: 'sessions/:id',
         canDeactivate: [leaveSessionGuard],
+        title: 'iep.record.title',
         loadComponent: () => import('./feature-session/session-page').then((c) => c.SessionPage),
       },
       {
         path: 'groups/:id',
         canDeactivate: [leaveGroupGuard],
+        title: 'iep.group.session',
         loadComponent: () => import('./feature-session/group-page').then((c) => c.GroupPage),
       },
       {
@@ -84,6 +94,7 @@ export const iepRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(IP.classSchedulesManage)],
+            title: 'iep.classSchedule.title',
             loadComponent: () =>
               import('./feature-class-schedule/class-schedule-page').then(
                 (c) => c.ClassSchedulePage,
@@ -94,25 +105,30 @@ export const iepRoutes: Routes = [
       {
         // No guard: the staff role says who may open it, and the API refuses everyone else.
         path: 'overview/:branchId',
+        title: 'iep.overview.title',
         loadComponent: () => import('./feature-overview/overview-page').then((c) => c.OverviewPage),
       },
       {
         // Notification links.
         path: 'ieps/:id',
+        title: 'iep.title',
         canDeactivate: [unsavedChangesGuard],
         loadComponent: iepPage,
       },
       {
         path: 'reports/:id',
         canDeactivate: [unsavedChangesGuard],
+        title: 'iep.report.title',
         loadComponent: () => import('./feature-report/report-page').then((c) => c.ReportPage),
       },
       {
         path: 'ieps/:id/print',
+        title: 'iep.print.title',
         loadComponent: () => import('./feature-print/iep-print-page').then((c) => c.IepPrintPage),
       },
       {
         path: 'ieps/:id/set-up',
+        title: 'iep.setUp.changeTitle',
         data: { setUp: true },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: iepPage,
