@@ -24,6 +24,17 @@ export function faults(page: Page): Promise<string[]> {
         found.push(`text at the ${stands} of ${input.id || input.getAttribute('aria-label')}`);
       }
     }
+    // Each browser gives the icon of a button another height, and what is drawn outside that is not shown.
+    for (const icon of document.querySelectorAll('mat-icon:has(svg)')) {
+      const shown = icon.getBoundingClientRect();
+      const drawn = icon.querySelector('svg')!.getBoundingClientRect();
+      const cut = Math.max(drawn.bottom - shown.bottom, shown.top - drawn.top);
+      if (cut > 1) {
+        found.push(
+          `${cut.toFixed(1)} px cut off the icon ${icon.getAttribute('data-mat-icon-name')}`,
+        );
+      }
+    }
     for (const card of document.querySelectorAll('.card + .card')) {
       const box = getComputedStyle(card.parentElement!);
       if (
@@ -74,7 +85,17 @@ export function faults(page: Page): Promise<string[]> {
       }
     }
 
-    for (const table of document.querySelectorAll('table')) {
+    /** How many lines this takes. Firefox also gives empty boxes, for the spaces around a text. */
+    const linesOf = (range: Range, edge: 'top' | 'bottom') =>
+      new Set(
+        [...range.getClientRects()]
+          .filter(({ width }) => width > 0)
+          .map((line) => Math.round(line[edge])),
+      ).size;
+    // The calendar of a date field is a table of Material's own.
+    for (const table of document.querySelectorAll<HTMLTableElement>(
+      'table:not(.mat-calendar-table)',
+    )) {
       const head = table.querySelector('thead th');
       const navy = 'rgb(38, 64, 137)';
       const drawn = (el: Element) => getComputedStyle(el).backgroundColor;
@@ -91,7 +112,7 @@ export function faults(page: Page): Promise<string[]> {
         if (!isTime && (!text || text.length > 12)) continue;
         const range = document.createRange();
         range.selectNodeContents(cells.currentNode);
-        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) {
+        if (linesOf(range, 'top') > 1) {
           const what = isTime ? 'a time' : 'a short value';
           found.push(`${what} on two lines: ${name(cells.currentNode.parentElement!)}`);
         }
@@ -173,7 +194,7 @@ export function faults(page: Page): Promise<string[]> {
     if (h1) {
       const text = document.createRange();
       text.selectNodeContents(h1);
-      const lines = new Set([...text.getClientRects()].map((line) => Math.round(line.bottom))).size;
+      const lines = linesOf(text, 'bottom');
       if (lines > 2) found.push(`the title of the page has ${lines} lines`);
     }
     // Beside a menu stand the main actions alone.

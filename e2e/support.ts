@@ -70,6 +70,12 @@ export function uniqueEmail(prefix: string, domain = 'demo.masara.local'): strin
   return once(`${prefix}.${run}@${domain}`, `uniqueEmail('${prefix}')`);
 }
 
+/**
+ * What runs each night in Firefox and WebKit too: `test('…', { tag: EVERY_BROWSER }, …)`, or the same on a `test.describe`. Chromium
+ * runs every test.
+ */
+export const EVERY_BROWSER = '@every-browser';
+
 type Language = 'ar' | 'en';
 
 /** Every page starts in English unless a spec asks for Arabic with `test.use({ language: 'ar' })`. */
@@ -196,6 +202,35 @@ export async function choose(
   }).toPass();
   // eslint-disable-next-line no-restricted-syntax -- the list is open here
   await select.page().getByRole('option', { name: option, exact }).click();
+}
+
+/** The main menu, which is opened first where it is a drawer, as on a phone. */
+export async function openMainMenu(page: Page): Promise<Locator> {
+  await page.locator('app-header').waitFor();
+  const toggle = page.locator('#nav-toggle');
+  const menu = page.locator('app-sidebar');
+  if (await toggle.isVisible()) {
+    await toggle.click();
+    await expect(menu.getByRole('link').first()).toBeFocused();
+  }
+  return menu;
+}
+
+/**
+ * Makes each press on a button, a link or a check box take the focus to what is around it, as Safari does on a Mac and on an iPhone.
+ * The WebKit of these tests runs on Linux and gives the focus to what is pressed.
+ */
+export async function pressAsInSafari(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    document.addEventListener('mousedown', (event) => {
+      const target = event.target as Element;
+      if (!target.closest('button, a[href], [type=checkbox], [type=radio]')) return;
+      event.preventDefault();
+      const around = target.closest<HTMLElement>('[tabindex]:not(button, a, input)');
+      if (around) around.focus({ preventScroll: true });
+      else (document.activeElement as HTMLElement | null)?.blur();
+    });
+  });
 }
 
 /** Opens the menu "More" of the title bar, as on the student file, and answers with it. */
