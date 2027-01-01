@@ -287,4 +287,15 @@ describe('the entry of scores', () => {
     await enter('15');
     expect(canBePressed(button('students.scores.submit'))).toBe(true);
   });
+
+  it('does not submit a sheet whose mark was typed the moment before', async () => {
+    const { cell, button, sheetAction, settle } = await openMarked({ canApprove: true });
+    cell('0:0').value = '12';
+    cell('0:0').dispatchEvent(new Event('change'));
+    // The buttons do not show it yet.
+    for (const name of ['submit', 'approve', 'publish']) button(`students.scores.${name}`).click();
+    await settle();
+    expect(sheetAction).not.toHaveBeenCalled();
+    expect(cell('0:0').value).toBe('12');
+  });
 });

@@ -585,7 +585,8 @@ export class ScoreSheetPage {
 
   protected act(action: ScoreSheetAction): void {
     const s = this.sheet();
-    if (!s) return;
+    // A mark typed the moment before is not known to the buttons yet, and the sheet that is read afterwards would take it away.
+    if (!s || this.dirty()) return;
     this.run(
       this.api.sheetAction(
         {
