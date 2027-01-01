@@ -23,7 +23,13 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { IepSession, NotHeldReason } from '../data-access/session-models';
 import { StartRefusal, blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
@@ -65,6 +71,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
     NotHeldForm,
     StartRefusalAlert,
     TranslocoPipe,
+    WaitsDirective,
   ],
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => TodaySheet) }],
   template: `
@@ -132,7 +139,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
           class="start"
           matButton="filled"
           type="button"
-          [disabled]="!!step()"
+          [appWaits]="!!step()"
           (click)="start()"
         >
           <mat-icon svgIcon="play_arrow" aria-hidden="true" />
@@ -144,7 +151,9 @@ export type TodaySheetResult = 'started' | 'notHeld';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
+      <button matButton type="button" mat-dialog-close [appWaits]="!!step()">
+        {{ 'common.close' | transloco }}
+      </button>
     </mat-dialog-actions>
 
     <!-- What can become of one session, alone or in a group. -->
@@ -158,7 +167,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="!!step()"
+                [appWaits]="!!step()"
                 (click)="enterAsHeld(one.session)"
               >
                 {{ 'iep.record.alreadyHeld' | transloco }}
@@ -172,7 +181,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
                 matButton="outlined"
                 type="button"
                 [id]="notHeldId(one.session.id)"
-                [disabled]="!!step()"
+                [appWaits]="!!step()"
                 (click)="openNotHeld(one.session.id)"
               >
                 {{ 'iep.record.notHeld.open' | transloco }}
@@ -299,7 +308,7 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
       if (id && !canMark) untracked(() => this.place.close());
     });
     // Only the buttons close it over a reason that was chosen.
-    effect(() => (this.ref.disableClose = !!this.place.opened()));
+    staysOpenWhile(() => !!this.place.opened() || !!this.step());
   }
 
   hasUnsavedChanges(): boolean {

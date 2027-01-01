@@ -29,6 +29,7 @@ import {
   clearApiErrors,
   todayIn,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -89,6 +90,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     MatInput,
     MatButton,
     Skeleton,
+    WaitsDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -103,12 +105,12 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     >
       <div actions>
         @if (section()?.canAssign) {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="reassign()">
+          <button matButton="outlined" type="button" [appWaits]="busy()" (click)="reassign()">
             {{ 'diagnosis.sections.give.reassign' | transloco }}
           </button>
         }
         @if (section()?.canReturn) {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="giveBack()">
+          <button matButton="outlined" type="button" [appWaits]="busy()" (click)="giveBack()">
             {{ 'diagnosis.sections.return.action' | transloco }}
           </button>
         }
@@ -261,10 +263,10 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
                 <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
               }
               <div class="actions">
-                <button matButton="outlined" type="button" [disabled]="busy()" (click)="sign()">
+                <button matButton="outlined" type="button" [appWaits]="busy()" (click)="sign()">
                   {{ 'diagnosis.sections.sign.action' | transloco }}
                 </button>
-                <button matButton="filled" type="submit" [disabled]="busy()">
+                <button matButton="filled" type="submit" [appWaits]="busy()">
                   {{ 'common.save' | transloco }}
                 </button>
               </div>

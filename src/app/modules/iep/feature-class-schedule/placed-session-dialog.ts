@@ -21,7 +21,14 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import {
+  FormField,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { Observable, of } from 'rxjs';
 import {
   PRIORITIES,
@@ -97,6 +104,7 @@ interface Refusal {
     ScheduleDays,
     SessionStatusTag,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -155,7 +163,7 @@ interface Refusal {
             <app-schedule-days
               [days]="days()"
               [chosen]="day()"
-              [disabled]="saving()"
+              [waits]="saving()"
               (picked)="choose({ day: $event })"
             />
             @if (refusal(); as r) {
@@ -221,7 +229,7 @@ interface Refusal {
             </mat-form-field>
           </app-form-field>
           @if (i.isGroupService && (i.groupId || !isPast())) {
-            <app-placed-group [item]="i" [disabled]="saving()" (saving)="busy($event)" />
+            <app-placed-group [item]="i" [waits]="saving()" (saving)="saving.set($event)" />
           }
         } @else {
           <dl>
@@ -238,15 +246,15 @@ interface Refusal {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (i.canRemove && store.canPlan()) {
-          <button matButton type="button" class="remove" [disabled]="saving()" (click)="remove(i)">
+          <button matButton type="button" class="remove" [appWaits]="saving()" (click)="remove(i)">
             {{ 'iep.classSchedule.session.remove' | transloco }}
           </button>
         }
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ (canChange() ? 'common.cancel' : 'common.close') | transloco }}
         </button>
         @if (canChange()) {
-          <button matButton="filled" type="button" [disabled]="saving()" (click)="save(i)">
+          <button matButton="filled" type="button" [appWaits]="saving()" (click)="save(i)">
             {{ 'common.save' | transloco }}
           </button>
         }
@@ -395,6 +403,7 @@ export class PlacedSessionDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     // Another version can have another day, and then the others are free for it.
     const version = computed(() => this.item()?.version);
     effect(() => {
@@ -445,12 +454,12 @@ export class PlacedSessionDialog {
     result: (saved: ScheduleItem | null) => PlacedSessionResult,
   ): void {
     if (this.saving()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.refusal.set(null);
     step().subscribe({
       next: ({ item }) => this.ref.close(result(item)),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         // Another Room is one for the whole group, and any of it can be the reason.
         const key =
           e.code === 'iep.sessions.not_planned' && this.item()?.groupId
@@ -471,10 +480,5 @@ export class PlacedSessionDialog {
     return item && this.canChange()
       ? this.api.days(this.branchId, item.day, { sessionId: item.sessionId })
       : of([]);
-  }
-
-  protected busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

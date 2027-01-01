@@ -32,6 +32,7 @@ import {
   LoadFailed,
   Loaded,
   focusAfterRemoval,
+  WaitsDirective,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -78,6 +79,7 @@ import { UserAccessTab } from './user-access';
     MatMenuTrigger,
     Skeleton,
     LoadFailed,
+    WaitsDirective,
   ],
   template: `
     @if (user(); as u) {
@@ -242,7 +244,12 @@ import { UserAccessTab } from './user-access';
             <app-person-profile-fields [group]="form.controls.profile" />
             @if (auth.hasPermission(P.usersUpdate)) {
               <div class="form-actions">
-                <button matButton="filled" type="submit" [disabled]="saving() || form.pristine">
+                <button
+                  matButton="filled"
+                  type="submit"
+                  [disabled]="form.pristine"
+                  [appWaits]="saving()"
+                >
                   {{ 'common.save' | transloco }}
                 </button>
               </div>
@@ -280,6 +287,10 @@ import { UserAccessTab } from './user-access';
         </mat-tab>
       </mat-tab-group>
     } @else if (failed()) {
+      <app-page-header
+        [title]="'nav.users' | transloco"
+        [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+      />
       <app-load-failed (retry)="load()" />
     } @else {
       <app-skeleton kind="form" />

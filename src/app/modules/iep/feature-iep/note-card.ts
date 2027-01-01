@@ -15,7 +15,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
 import { IepApi, NoteKind } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
@@ -36,6 +36,7 @@ import { FormInPlace } from './form-in-place';
     MatFormField,
     MatInput,
     SectionTitle,
+    WaitsDirective,
   ],
   template: `
     @let title = 'iep.notes.' + kind() + '.title' | transloco;
@@ -73,10 +74,10 @@ import { FormInPlace } from './form-in-place';
             </mat-form-field>
           </app-form-field>
           <div class="form-actions">
-            <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+            <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="store.busy()">
+            <button matButton="filled" type="submit" [appWaits]="store.busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>

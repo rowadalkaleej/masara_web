@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, closesByButtonOnly } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { textControl } from './controls';
 import { DialogFrame } from './dialog-frame';
-import { closesByButtonOnly } from './iep-dialog';
 import { END_TITLE } from './iep-titles';
 import { WrittenField } from './section-form';
 
@@ -58,7 +57,7 @@ export class CancelDialog implements HasUnsavedChanges {
   protected readonly reason = textControl(NOTE_MAX);
 
   constructor() {
-    closesByButtonOnly(this.ref, this.reason);
+    closesByButtonOnly(this.reason);
     // It is Cancelled now, or the page behind says why it can no longer be.
     effect(() => {
       if (!this.store.iep()?.canCancel) this.ref.close(END_TITLE);

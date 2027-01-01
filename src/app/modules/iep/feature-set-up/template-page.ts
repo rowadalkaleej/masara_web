@@ -112,7 +112,7 @@ export class TemplatePage {
         key: 'use',
         labelKey: 'iep.setUp.use',
         isMain: true,
-        isDisabled: this.busy(),
+        waits: this.busy(),
         run: () => this.use.emit(),
       },
     ];

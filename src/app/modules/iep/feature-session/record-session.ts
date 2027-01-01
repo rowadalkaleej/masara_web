@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
 import { IepGapsPipe, SessionStatusTag, sinceText } from '../ui/session-text';
@@ -45,6 +45,7 @@ import { QuestionsBefore, WrittenIn } from './session-questions';
     SessionFiles,
     SessionStatusTag,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     @if (store.session(); as s) {
@@ -114,7 +115,7 @@ import { QuestionsBefore, WrittenIn } from './session-questions';
             <button
               matButton="outlined"
               type="button"
-              [disabled]="!!store.step()"
+              [appWaits]="!!store.step()"
               (click)="later.emit()"
             >
               {{ 'iep.record.saveForLater' | transloco }}
@@ -124,7 +125,7 @@ import { QuestionsBefore, WrittenIn } from './session-questions';
             <button
               matButton="outlined"
               type="button"
-              [disabled]="!!store.step()"
+              [appWaits]="!!store.step()"
               (click)="steps().undoStart()"
             >
               {{ 'iep.record.undoStart' | transloco }}

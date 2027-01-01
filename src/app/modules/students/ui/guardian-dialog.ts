@@ -23,6 +23,8 @@ import {
   LocalPhonePipe,
   applyDefinitionErrors,
   localPhone,
+  WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
@@ -153,6 +155,7 @@ function linkForm() {
     MatOption,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -193,7 +196,7 @@ function linkForm() {
             </app-form-field>
           </div>
           <div class="row">
-            <button matButton="outlined" type="button" (click)="lookUp()" [disabled]="busy()">
+            <button matButton="outlined" type="button" (click)="lookUp()" [appWaits]="busy()">
               {{ 'students.guardians.findButton' | transloco }}
             </button>
             <button matButton type="button" (click)="startNew()">
@@ -479,11 +482,11 @@ function linkForm() {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
         @if (mode() !== 'find' || data.guardian) {
-          <button matButton="filled" type="submit" [disabled]="busy()">
+          <button matButton="filled" type="submit" [appWaits]="busy()">
             {{ 'common.save' | transloco }}
           </button>
         }
@@ -560,6 +563,7 @@ export class GuardianDialog {
   protected readonly link = linkForm();
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     for (const part of ['first', 'family'] as const) {
       this.parent.controls.nameAr.controls[part].addValidators(Validators.required);
     }
@@ -770,10 +774,8 @@ export class GuardianDialog {
     });
   }
 
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
   private setSaving(saving: boolean): void {
     this.busy.set(saving);
     this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

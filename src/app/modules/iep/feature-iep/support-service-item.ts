@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, Tag, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSupportService } from '../data-access/service-models';
@@ -44,6 +44,7 @@ import { SupportServiceForm } from './support-service-form';
     SuggestionState,
     SupportServiceForm,
     Tag,
+    WaitsDirective,
   ],
   template: `
     @let s = service();
@@ -106,7 +107,7 @@ import { SupportServiceForm } from './support-service-form';
             </button>
           }
           @if (canRemove()) {
-            <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+            <button matButton="outlined" type="button" [appWaits]="store.busy()" (click)="remove()">
               {{ 'common.remove' | transloco }}
               <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
             </button>

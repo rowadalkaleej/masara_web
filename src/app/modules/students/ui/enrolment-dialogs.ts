@@ -30,6 +30,8 @@ import {
   LocalNamePipe,
   applyDefinitionErrors,
   localName,
+  WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -241,6 +243,7 @@ export interface EnrolmentDialogData {
     MatOption,
     MatButton,
     ListSelect,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.enrolment.actions.' + data.action | transloco }}</h2>
@@ -328,8 +331,10 @@ export interface EnrolmentDialogData {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -379,6 +384,7 @@ export class EnrolmentDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     effect(() => {
       const terms = this.terms.value() ?? [];
       const t = terms.find((x) => x.status === 'Active') ?? terms[0];
@@ -465,6 +471,7 @@ export interface PreviousSchoolDialogData {
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -499,8 +506,10 @@ export interface PreviousSchoolDialogData {
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -536,6 +545,10 @@ export class PreviousSchoolDialog {
       Validators.max(100),
     ]),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();

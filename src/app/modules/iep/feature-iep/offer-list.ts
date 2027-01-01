@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, translationChanges } from '@shared';
+import { LocalNamePipe, Tag, translationChanges, WaitsDirective } from '@shared';
 import { IepPoint, MasteryRule, OfferedObjective } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepTextPipe } from '../ui/iep-ui';
 import { MeasureText } from '../ui/measure-text';
@@ -27,6 +27,7 @@ export interface PickedOffer {
     MatCheckbox,
     MeasureText,
     Tag,
+    WaitsDirective,
   ],
   template: `
     <ul>
@@ -107,7 +108,8 @@ export interface PickedOffer {
             <button
               matButton="outlined"
               type="button"
-              [disabled]="busy() || !isReady(o)"
+              [disabled]="!isReady(o)"
+              [appWaits]="busy()"
               (click)="pick(o)"
             >
               {{ 'iep.offer.pick' | transloco }}

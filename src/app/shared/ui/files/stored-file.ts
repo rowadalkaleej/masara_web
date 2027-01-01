@@ -14,6 +14,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
 import { FILE_OPENINGS_DIALOG, FileOpening, FileOpeningsDialog } from './file-openings-dialog';
 import { saveAs } from './scan-file';
+import { WaitsDirective } from '../../directives/waits.directive';
 
 /** How a stored file is reached. */
 export interface FileAccess {
@@ -32,10 +33,10 @@ export interface FileAccess {
 @Component({
   selector: 'app-stored-file',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton],
+  imports: [TranslocoPipe, MatButton, WaitsDirective],
   template: `
     @let f = file();
-    <button type="button" class="link-button" [disabled]="downloading()" (click)="download()">
+    <button type="button" class="link-button" [appWaits]="downloading()" (click)="download()">
       <span class="cdk-visually-hidden">{{ 'common.files.download' | transloco }}</span>
       <bdi>{{ f.fileName }}</bdi>
     </button>

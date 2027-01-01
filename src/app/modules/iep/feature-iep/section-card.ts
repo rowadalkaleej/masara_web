@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, SectionTitle, Tag } from '@shared';
+import { ConfirmService, SectionTitle, Tag, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -40,7 +40,7 @@ export const sectionTitleId = (section: SectionName): string => `section-${secti
 @Component({
   selector: 'app-section-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, Tag, SectionTitle],
+  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, Tag, SectionTitle, WaitsDirective],
   template: `
     @let name = 'iep.sections.names.' + section() | transloco;
     <section class="card">
@@ -50,7 +50,7 @@ export const sectionTitleId = (section: SectionName): string => `section-${secti
         </h2>
         <div class="buttons">
           @if (state().canRemove) {
-            <button matButton type="button" [disabled]="store.busy()" (click)="hide()">
+            <button matButton type="button" [appWaits]="store.busy()" (click)="hide()">
               {{ 'iep.sections.hide' | transloco }}
               <span class="cdk-visually-hidden">{{ name }}</span>
             </button>
@@ -153,7 +153,7 @@ export class SectionCard {
 @Component({
   selector: 'app-section-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, MatButton],
+  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, WaitsDirective],
   template: `
     @if (isOpen() === null) {
       <h3 #heading tabindex="-1" [attr.id]="titleId()">
@@ -190,7 +190,7 @@ export class SectionCard {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
                 (click)="askToRemove()"
               >
                 {{ 'common.remove' | transloco }}

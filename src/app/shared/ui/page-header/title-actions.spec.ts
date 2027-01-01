@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
+import { expectFocusWaitsOn } from '../../testing';
 import { PageHeader } from './page-header';
 import { TitleActions } from './title-actions';
 import { BarAction } from './title-menu';
@@ -343,6 +344,27 @@ describe('the actions of a title bar', () => {
     );
     expect(el.querySelector<HTMLButtonElement>('.edit')!.disabled).toBe(true);
     expect((more() as HTMLButtonElement).disabled).toBe(false);
+    expect(await inMore()).toEqual(['Close']);
+    expect(document.querySelector<HTMLButtonElement>('[mat-menu-item]')!.disabled).toBe(true);
+  });
+
+  it('can wait in the bar, where the button keeps the focus, and in the menu', async () => {
+    const run = vi.fn();
+    const waiting = [
+      { ...close, run },
+      { ...edit, run },
+    ];
+    const { fixture, el, inMore } = await open({ inBar: waiting }, { isPhone: true });
+    const button = el.querySelector<HTMLButtonElement>('.edit')!;
+    button.focus();
+    fixture.componentRef.setInput(
+      'inBar',
+      waiting.map((action) => ({ ...action, waits: true })),
+    );
+    await fixture.whenStable();
+    expectFocusWaitsOn('Edit');
+    button.click();
+    expect(run).not.toHaveBeenCalled();
     expect(await inMore()).toEqual(['Close']);
     expect(document.querySelector<HTMLButtonElement>('[mat-menu-item]')!.disabled).toBe(true);
   });

@@ -23,7 +23,15 @@ import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, Loaded, applyDefinitionErrors, localName } from '@shared';
+import {
+  DateField,
+  FormField,
+  Loaded,
+  applyDefinitionErrors,
+  localName,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -79,6 +87,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.scheduling.addTimeOff' | transloco }}</h2>
@@ -198,10 +207,10 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -259,6 +268,7 @@ export class TimeOffDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     const { who, name, person, startDate, endDate } = this.form.controls;
     name.disable();
     person.disable();
@@ -307,12 +317,12 @@ export class TimeOffDialog {
       v.who === 'daysOff'
         ? { wholeBranch: true, name: v.name.trim(), ...days }
         : { teacherId: (v.person as AbsencePerson).id, ...days };
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     this.api.addTimeOff(this.data.branchId, input).subscribe({
       next: () => this.ref.close(v.who!),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
           if (endDate.errors?.['api']?.code === 'validation.out_of_range') {
@@ -325,11 +335,5 @@ export class TimeOffDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the list behind it learns of it. */
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

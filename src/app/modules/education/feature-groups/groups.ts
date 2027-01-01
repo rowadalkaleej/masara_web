@@ -55,6 +55,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
@@ -452,6 +453,7 @@ export class GroupsList {
     MatInput,
     MatButton,
     ListSelect,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -627,7 +629,7 @@ export class GroupsList {
         <a matButton [routerLink]="id() ? ['/education/groups', id()] : '/education/groups'">{{
           'common.cancel' | transloco
         }}</a>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </div>
@@ -880,10 +882,12 @@ export class GroupForm implements OnInit {
         </section>
       }
     } @else if (failed()) {
+      <app-page-header [title]="'education.groups.title' | transloco" [above]="above" />
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
       <app-skeleton kind="form" />
     } @else {
+      <app-page-header [title]="'education.groups.title' | transloco" [above]="above" />
       <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,

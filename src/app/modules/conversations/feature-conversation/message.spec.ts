@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NotificationService } from '@core';
 import { ConfirmService } from '@shared';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationDetails, ConversationMessage, MB } from '../data-access/models';
@@ -118,6 +119,19 @@ describe('A message in a conversation', () => {
       await settle();
       expect(messages()[0].querySelector('textarea')).toBeNull();
       expect(edit).not.toHaveBeenCalled();
+    });
+
+    it('keeps the form while the edit is sent, with "Cancel" waiting too', async () => {
+      const edit = vi.fn(() => new Subject());
+      const { messages, press, type, settle } = await open('u1', { api: { edit } });
+      await press(EDIT);
+      type('.messages textarea', 'Better');
+      messages()[0].querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+      buttonIn(messages()[0], 'common.cancel')!.focus();
+      expectFocusWaitsOn('common.cancel');
+      await press('common.cancel');
+      expect(messages()[0].querySelector('textarea')!.value).toBe('Better');
     });
 
     it('needs a text when editing, except beside files', async () => {
@@ -380,6 +394,23 @@ describe('A message in a conversation', () => {
       await press('common.cancel');
       expect(document.activeElement).toBe(buttonIn(messages()[0], EDIT));
       expect(toasts()).toEqual([]);
+    });
+
+    it('keeps the focus on Delete while it waits and after a failure', async () => {
+      const answer = new Subject<void>();
+      const remove = vi.fn(() => answer);
+      const { messages, press, settle } = await open('u1', { api: { delete: remove } });
+      const button = buttonIn(messages()[0], DELETE)!;
+      button.focus();
+      await press(DELETE);
+      expectFocusWaitsOn(DELETE);
+      await press(DELETE);
+      expect(remove).toHaveBeenCalledTimes(1);
+
+      answer.error({ status: 503, code: 'unexpected', title: '' });
+      await settle();
+      expect(document.activeElement).toBe(button);
+      expect(button.getAttribute('aria-disabled')).toBeNull();
     });
 
     it('does not take focus from someone who went on to write a reply', async () => {

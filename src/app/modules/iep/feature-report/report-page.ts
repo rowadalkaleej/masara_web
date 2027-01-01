@@ -109,22 +109,26 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
   providers: [ReportStore],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
-    @if (store.report(); as r) {
-      <app-page-header
-        [title]="'iep.report.title' | transloco"
-        [subtitle]="r.student | iepStudentLine"
-        [above]="
-          r.student.id
+    <!-- One title, also while the report loads: a second one would be read again. -->
+    @let report = store.report();
+    <app-page-header
+      [title]="'iep.report.title' | transloco"
+      [subtitle]="report ? (report.student | iepStudentLine) : ''"
+      [above]="
+        report
+          ? (report.student.id
             | studentAbove
-              : (r.student | iepStudentName)
+              : (report.student | iepStudentName)
               : [
-                  { labelKey: 'iep.list.title', link: ['/iep/students', r.student.id] },
-                  { labelKey: 'iep.title', link: ['/iep/ieps', r.iepId] },
-                ]
-        "
-      >
-        <app-title-actions actions [inBar]="actions()" />
-      </app-page-header>
+                  { labelKey: 'iep.list.title', link: ['/iep/students', report.student.id] },
+                  { labelKey: 'iep.title', link: ['/iep/ieps', report.iepId] },
+                ])
+          : []
+      "
+    >
+      <app-title-actions actions [inBar]="actions()" />
+    </app-page-header>
+    @if (report; as r) {
       @if (store.error() ?? error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
@@ -342,7 +346,6 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
         </section>
       </div>
     } @else {
-      <app-page-header [title]="'iep.report.title' | transloco" />
       <app-not-saved-texts />
       @if (store.loading()) {
         <app-skeleton kind="form" />
@@ -460,20 +463,21 @@ export class ReportPage implements HasUnsavedChanges {
       r.canEdit && {
         key: 'discard',
         labelKey: 'iep.report.discard.open',
-        isDisabled: isBusy,
+        waits: isBusy,
         run: () => this.reasoning.open('discard'),
       },
       r.canEdit && {
         key: 'publish',
         labelKey: 'iep.report.publish.open',
         isMain: true,
-        isDisabled: isBusy || !r.isShownToGuardians,
+        isDisabled: !r.isShownToGuardians,
+        waits: isBusy,
         run: () => void this.publish(),
       },
       r.canWithdraw && {
         key: 'withdraw',
         labelKey: 'iep.report.withdraw.open',
-        isDisabled: isBusy,
+        waits: isBusy,
         run: () => this.reasoning.open('withdraw'),
       },
       // With changed data it stands among the decisions.
@@ -481,7 +485,7 @@ export class ReportPage implements HasUnsavedChanges {
         !r.dataChanged && {
           key: 'new-version',
           labelKey: 'iep.report.newVersion.open',
-          isDisabled: isBusy,
+          waits: isBusy,
           run: () => this.makeNewVersion(),
         },
     ];

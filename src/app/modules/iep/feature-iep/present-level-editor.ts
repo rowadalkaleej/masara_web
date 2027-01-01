@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepPresentLevel } from '../data-access/models';
@@ -29,7 +29,14 @@ import {
 @Component({
   selector: 'app-present-level-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, IepTextPipe, MatButton, PresentLevelFields],
+  imports: [
+    TranslocoPipe,
+    LocalNamePipe,
+    IepTextPipe,
+    MatButton,
+    PresentLevelFields,
+    WaitsDirective,
+  ],
   template: `
     @let l = level();
     <div class="title">
@@ -48,10 +55,10 @@ import {
       <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
         <app-present-level-fields [form]="form" [idSuffix]="l.id" />
         <div class="form-actions">
-          <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+          <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" [disabled]="store.busy()">
+          <button matButton="filled" type="submit" [appWaits]="store.busy()">
             {{ 'common.save' | transloco }}
           </button>
         </div>

@@ -5,7 +5,7 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, saveAs } from '@shared';
+import { AppDatePipe, LoadFailed, saveAs, WaitsDirective } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import { MedicalDiagnosisItem, WaitingUpload } from '../data-access/models';
@@ -19,7 +19,7 @@ import { AcceptUploadData, AcceptUploadDialog, AcceptUploadResult } from './acce
 @Component({
   selector: 'app-waiting-uploads-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, LoadFailed, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, LoadFailed, MatButton, WaitsDirective],
   template: `
     @if (uploads().length || failed()) {
       <section class="card">
@@ -38,7 +38,7 @@ import { AcceptUploadData, AcceptUploadDialog, AcceptUploadResult } from './acce
                   <button
                     type="button"
                     class="link-button"
-                    [disabled]="opening() === u.id"
+                    [appWaits]="opening() === u.id"
                     (click)="open(u)"
                   >
                     <span class="cdk-visually-hidden">{{

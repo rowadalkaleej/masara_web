@@ -83,6 +83,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
       </dl>
       <app-checklist-sections [sections]="v.sections" [linked]="v.isCurrent" />
     } @else if (failed()) {
+      <app-page-header [title]="'catalog.checklists.title' | transloco" [above]="above()" />
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
       <app-skeleton kind="form" />

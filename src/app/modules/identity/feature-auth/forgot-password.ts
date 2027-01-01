@@ -6,7 +6,7 @@ import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { FormField } from '@shared';
+import { FormField, WaitsDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 
 /**
@@ -24,9 +24,10 @@ import { IdentityApi } from '../data-access/identity.api';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
-    <h1 class="title">{{ 'identity.forgot.title' | transloco }}</h1>
+    <h1 class="title" tabindex="-1">{{ 'identity.forgot.title' | transloco }}</h1>
     @if (sent()) {
       <div class="alert alert-success" role="status">{{ 'identity.forgot.sent' | transloco }}</div>
       <a matButton routerLink="../sign-in">{{ 'identity.forgot.backToSignIn' | transloco }}</a>
@@ -52,7 +53,7 @@ import { IdentityApi } from '../data-access/identity.api';
               dir="ltr"
           /></mat-form-field>
         </app-form-field>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'identity.forgot.submit' | transloco }}
         </button>
         <a matButton routerLink="../sign-in">{{ 'identity.forgot.backToSignIn' | transloco }}</a>

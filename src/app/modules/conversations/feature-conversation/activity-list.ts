@@ -15,12 +15,19 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField, guardianNames } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  FormField,
+  guardianNames,
+  WaitsDirective,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ActivityRequest, RequestedActivity, TEXT_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
+import { focusMover } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { SentTextPipe } from '../ui/sent-text';
 import { Attachment } from './attachment';
@@ -42,6 +49,7 @@ import { Attachment } from './attachment';
     MatIcon,
     MatInput,
     SentTextPipe,
+    WaitsDirective,
   ],
   template: `
     @let a = activity();
@@ -78,7 +86,7 @@ import { Attachment } from './attachment';
             matButton="outlined"
             class="undo tall"
             type="button"
-            [disabled]="busy()"
+            [appWaits]="busy()"
             [attr.aria-describedby]="'activity-' + a.id"
             (click)="undo(done.id)"
           >
@@ -117,12 +125,12 @@ import { Attachment } from './attachment';
               matButton="outlined"
               class="tall"
               type="button"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="cancel()"
             >
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" class="save tall" type="submit" [disabled]="busy()">
+            <button matButton="filled" class="save tall" type="submit" [appWaits]="busy()">
               {{ 'conversations.activities.save' | transloco }}
             </button>
           </div>
@@ -277,7 +285,6 @@ export class ActivityItem {
         this.error.set(applyFormErrors(this.form, e, silentErrorKey));
         // Somebody was first, or the IEP has ended: the note is kept until the page shows it.
         if (e.status === 404 || e.status === 409) this.outdated.emit();
-        else this.moveFocus(returnTo('.save'));
       },
     });
   }
@@ -304,7 +311,6 @@ export class ActivityItem {
         this.busy.set(false);
         this.error.set(silentErrorKey(e));
         if (e.status === 404 || e.status === 409) this.outdated.emit();
-        else this.moveFocus(returnTo('.undo'));
       },
     });
   }

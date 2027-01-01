@@ -6,7 +6,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -26,8 +25,10 @@ import {
   ListSelect,
   Loaded,
   LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  closesByButtonOnly,
 } from '@shared';
-import { merge } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { ALL_ENTRIES } from '../data-access/models';
@@ -56,6 +57,7 @@ const ACADEMIC = 'ACD';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -108,10 +110,10 @@ const ACADEMIC = 'ACD';
         <app-wording-fields [form]="wording" idSuffix="new" [showsMissing]="sent()" />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ 'iep.ownText.send' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -166,9 +168,9 @@ export class WriteObjectiveDialog implements HasUnsavedChanges {
   constructor() {
     this.place.controls.subjectId.disable();
     if (this.points.length) this.place.disable();
-    merge(this.wording.valueChanges, this.place.valueChanges)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.hold());
+    closesByButtonOnly(this.wording);
+    closesByButtonOnly(this.place);
+    staysOpenWhile(() => this.store.busy());
     // The page behind says why.
     effect(() => {
       if (!this.mayAdd()) this.ref.close();
@@ -206,10 +208,5 @@ export class WriteObjectiveDialog implements HasUnsavedChanges {
       refused: (key) => this.error.set(key),
       stillShown: (iep) => iep.canAddObjective,
     });
-  }
-
-  /** Once something was typed, only Cancel closes it: a click beside it or the Escape key would lose it. */
-  private hold(): void {
-    this.ref.disableClose = this.hasUnsavedChanges();
   }
 }

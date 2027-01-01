@@ -15,11 +15,10 @@ import { MatInput } from '@angular/material/input';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded } from '@shared';
+import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective, staysOpenWhile } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, REASON_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { textControl } from '../ui/text-control';
 
@@ -63,6 +62,7 @@ export function historyDialog(data: HistoryDialogData): MatDialogConfig<HistoryD
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     @let texts = 'conversations.history.' + data.action;
@@ -112,15 +112,14 @@ export function historyDialog(data: HistoryDialogData): MatDialogConfig<HistoryD
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
         <button
           matButton="filled"
-          class="save"
           [class.danger]="data.action === 'hide'"
           type="submit"
-          [disabled]="busy()"
+          [appWaits]="busy()"
         >
           {{ texts + '.submit' | transloco }}
         </button>
@@ -149,7 +148,6 @@ export class HistoryDialog {
   private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<HistoryDialog, HistoryDialogResult>>(MatDialogRef);
   protected readonly data = inject<HistoryDialogData>(MAT_DIALOG_DATA);
-  private readonly moveFocus = focusMover();
 
   protected readonly warningId = WARNING_ID;
   protected readonly max = REASON_MAX_LENGTH;
@@ -173,12 +171,16 @@ export class HistoryDialog {
   protected readonly title = isolated(this.data.title);
   protected readonly student = computed(() => isolated(this.nameOf(this.data.student)));
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
     const { studentId, reason } = this.form.getRawValue();
     const { action, conversationId } = this.data;
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     const request =
       action === 'move'
@@ -187,7 +189,7 @@ export class HistoryDialog {
     request.subscribe({
       next: () => this.ref.close('done'),
       error: (e: ApiError) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (isOutdated(e)) {
           this.ref.close({ error: e });
           return;
@@ -197,16 +199,8 @@ export class HistoryDialog {
           this.form.controls.studentId.reset();
           this.candidates?.reload();
         }
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.save'));
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }
 

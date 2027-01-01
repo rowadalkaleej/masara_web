@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { openReportRequest } from './open-report-request';
 
 const REQUESTS = '/api/v1/conversations/report-requests';
@@ -101,6 +102,26 @@ describe('a guardian who asks for a progress report', () => {
     );
     expect(page.dialog()!.querySelector('textarea')!.value).toBe('Please');
     expect(page.navigate).not.toHaveBeenCalled();
+  });
+
+  it('is sent once while it waits, and keeps the focus on the button after a failure', async () => {
+    const page = await open();
+    const [cancel, send] = page
+      .dialog()!
+      .querySelectorAll<HTMLButtonElement>('mat-dialog-actions button');
+    send.focus();
+    send.click();
+    await page.settle();
+    expectFocusWaitsOn('conversations.reportRequest.ask.send');
+    send.click();
+    cancel.click();
+    await page.settle();
+    expect(page.dialog()).not.toBeNull();
+    page.http.expectOne(REQUESTS).flush({}, { status: 503, statusText: 'Unavailable' });
+    await page.settle();
+    expect(document.activeElement).toBe(send);
+    send.click();
+    page.http.expectOne(REQUESTS);
   });
 
   it('is gone when the Guardian portal closed meanwhile, which has a page of its own', async () => {

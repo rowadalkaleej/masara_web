@@ -6,7 +6,14 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, applyDefinitionErrors } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  applyDefinitionErrors,
+  WaitsDirective,
+  focusAfterRemoval,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DISABILITY_CARD_NUMBER_MAX, NOOR_CATEGORY_MAX, StudentFacts } from '../data-access/models';
 import {
@@ -37,19 +44,20 @@ import {
     MatInput,
     MatButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.facts.title' | transloco }}</h2>
         @if (canEdit() && !editing()) {
-          <button matButton="outlined" type="button" (click)="edit()">
+          <button matButton="outlined" type="button" data-after-removal="add" (click)="edit()">
             <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
           </button>
         }
       </div>
       @if (editing()) {
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <form data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
           @if (error(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
@@ -91,10 +99,10 @@ import {
             </app-form-field>
           </div>
           <div class="form-actions">
-            <button matButton type="button" [disabled]="busy()" (click)="editing.set(null)">
+            <button matButton type="button" [appWaits]="busy()" (click)="editing.set(null)">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="busy()">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>
@@ -163,6 +171,10 @@ export class StudentFactsCard {
     disabilityCardNumber: optionalText(DISABILITY_CARD_NUMBER_MAX),
     disabilityCardExpiry: new FormControl('', { nonNullable: true }),
   });
+
+  constructor() {
+    focusAfterRemoval(this.editing);
+  }
 
   protected edit(): void {
     const facts = this.facts();

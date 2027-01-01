@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, WaitsDirective } from '@shared';
 import { IepAccommodation } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -38,6 +38,7 @@ import {
     SuggestionDecision,
     SuggestionFacts,
     SuggestionState,
+    WaitsDirective,
   ],
   template: `
     @let a = accommodation();
@@ -93,7 +94,7 @@ import {
             {{ 'iep.edit' | transloco }}
             <span class="cdk-visually-hidden">{{ a.accommodation | localName }}</span>
           </button>
-          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+          <button matButton="outlined" type="button" [appWaits]="store.busy()" (click)="remove()">
             {{ 'common.remove' | transloco }}
             <span class="cdk-visually-hidden">{{ a.accommodation | localName }}</span>
           </button>

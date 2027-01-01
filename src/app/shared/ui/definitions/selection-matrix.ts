@@ -91,7 +91,8 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
                     [attr.data-row]="r"
                     [attr.data-col]="c"
                     [attr.data-cell]="b.code + ':' + row.code"
-                    [disabled]="!b.canManage || saving()"
+                    [disabled]="!b.canManage"
+                    [attr.aria-disabled]="saving() || null"
                     (click)="cycle(b.id, row.id)"
                     (keydown)="navigate($event, r, c)"
                     [attr.aria-label]="
@@ -315,7 +316,9 @@ export class SelectionMatrix implements HasUnsavedChanges {
     return this.pending().has(k) && this.pending().get(k) !== this.saved().get(k);
   }
 
+  /** Waits like `[appWaits]`, which brings a tooltip for each of hundreds of cells. */
   protected cycle(branchId: string, definitionId: string): void {
+    if (this.saving()) return;
     const next = NEXT[this.statusOf(branchId, definitionId)];
     this.pending.update((m) => new Map(m).set(key(branchId, definitionId), next));
   }

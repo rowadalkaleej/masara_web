@@ -1,3 +1,4 @@
+import { canBePressed } from '@shared/testing';
 import { Iep, IepObjective, ReviewFlag } from './data-access/models';
 import { completed, inProgress, readOnly, sara, worked } from './testing/iep-data';
 import { IEP, openPlan } from './testing/open-iep';
@@ -133,7 +134,7 @@ describe('an objective that needs review', () => {
     await page.click(page.button('common.cancel', item(page)));
     await page.click(page.button('iep.edit', item(page)));
     expect(words(item(page).querySelector('.form')!)).not.toContain(`${T}.gone`);
-    expect(page.button('common.save', item(page))!.disabled).toBe(false);
+    expect(canBePressed(page.button('common.save', item(page))!)).toBe(true);
   });
 
   it('an ordinary edit names no flag to the API, which answers them by what changed', async () => {

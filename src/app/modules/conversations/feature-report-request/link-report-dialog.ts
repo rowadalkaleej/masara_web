@@ -11,11 +11,19 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ErrorKey, FormField, ListSelect, Loaded, appDateText, localText } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  ListSelect,
+  Loaded,
+  appDateText,
+  localText,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { map } from 'rxjs';
 import { PublishedReport, ReportRequestsApi } from '../data-access/report-requests.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 
 export interface LinkReportData {
@@ -44,6 +52,7 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
     MatDialogTitle,
     ReactiveFormsModule,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     @let texts = 'conversations.reportRequest.answer.dialog.';
@@ -70,10 +79,10 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" class="send" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ texts + 'submit' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -92,7 +101,6 @@ export class LinkReportDialog {
   private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<LinkReportDialog, LinkReportResult>>(MatDialogRef);
   private readonly transloco = inject(TranslocoService);
-  private readonly moveFocus = focusMover();
 
   protected readonly reports = Loaded.now(() =>
     this.api
@@ -112,15 +120,19 @@ export class LinkReportDialog {
       to: isolated(this.dateText(lastDay)),
     });
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected send(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     this.api.link(this.data.conversationId, this.form.controls.reportId.value).subscribe({
       next: () => this.ref.close('linked'),
       error: (e: ApiError) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (e.status === 404 && e.code !== REPORT_NOT_FOUND) {
           this.ref.close('outdated');
           return;
@@ -131,15 +143,7 @@ export class LinkReportDialog {
           this.form.controls.reportId.reset();
           this.reports.reload();
         }
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.send'));
       },
     });
-  }
-
-  /** Stays open while it is being sent, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

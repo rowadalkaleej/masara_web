@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
 import { HasUnsavedChanges } from '@shared';
-import { expectFocusOn } from '@shared/testing';
+import { canBePressed, expectFocusOn } from '@shared/testing';
 import { Question, Questions } from './data-access/parent-item-models';
 import { DIAGNOSIS_MY_CHILD_CARDS } from './diagnosis.extensions';
 import { MY_CHILD } from './testing/open-my-child';
@@ -303,7 +303,7 @@ describe("the questions of the school on a child's page", () => {
       await refuse('diagnosis.parent_items.answer_does_not_fit');
       expect(alert()).toContain('diagnosis.errors.parent_items.answer_does_not_fit');
       expect(radios(rows()[0])[4].checked).toBe(true);
-      expect(button('common.save')!.disabled).toBe(false);
+      expect(canBePressed(button('common.save')!)).toBe(true);
     });
 
     it('show an error of a field at that field', async () => {

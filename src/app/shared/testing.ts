@@ -30,3 +30,27 @@ export function expectFocusWaitsOn(name: string): void {
     throw new Error(`"${name}" does not wait: it can be pressed again`);
   }
 }
+
+/** Neither `disabled` nor waiting: `disabled` alone says nothing of a button that waits. Test helper only. */
+export const canBePressed = (button: Element): boolean =>
+  !button.matches(':disabled, [aria-disabled="true"]');
+
+/** Presses Escape, which closes a dialog that may be closed. Test helper only. */
+export function pressEscape(): void {
+  document.body.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+}
+
+/**
+ * Tries to leave the open dialog in each way there is: its button to close, Escape, and a click beside it. Let the page settle
+ * before you look whether it is still there. Test helper only.
+ */
+export function tryToClose(): void {
+  const close = document.querySelector<HTMLElement>('mat-dialog-container [mat-dialog-close]');
+  const outside = document.querySelector<HTMLElement>('.cdk-overlay-dark-backdrop');
+  if (!close || !outside) throw new Error('No dialog with a button to close is open');
+  close.click();
+  pressEscape();
+  outside.click();
+}

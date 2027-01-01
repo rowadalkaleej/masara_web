@@ -24,6 +24,7 @@ import {
   HasUnsavedChanges,
   SCAN_FILE_ACCEPT,
   applyDefinitionErrors,
+  WaitsDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -46,6 +47,7 @@ import { ConsentRecord } from './consent-record';
     FormField,
     MatButton,
     FilePicker,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -92,7 +94,7 @@ import { ConsentRecord } from './consent-record';
             </app-form-field>
           </div>
           <div class="form-actions">
-            <button matButton="outlined" type="submit" [disabled]="saving()">
+            <button matButton="outlined" type="submit" [appWaits]="saving()">
               {{
                 (diagnosis().consent ? 'diagnosis.consent.replace' : 'diagnosis.consent.save')
                   | transloco

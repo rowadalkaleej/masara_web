@@ -15,7 +15,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { PageHeader, translationChanges } from '@shared';
+import { PageHeader, translationChanges, WaitsDirective } from '@shared';
 import { Subscription } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
@@ -32,7 +32,7 @@ import { PrintedIep } from './printed-iep';
 @Component({
   selector: 'app-iep-print-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatButton, MatIcon, PageHeader, PrintedIep],
+  imports: [RouterLink, TranslocoPipe, MatButton, MatIcon, PageHeader, PrintedIep, WaitsDirective],
   // The parts of the page of an IEP read the IEP from here. It is never asked for it.
   providers: [IepStore],
   template: `
@@ -57,7 +57,7 @@ import { PrintedIep } from './printed-iep';
       <section class="card">
         <p>{{ 'iep.print.isLogged' | transloco }}</p>
         <p>{{ 'iep.print.whatIsLeftOut' | transloco }}</p>
-        <button matButton="filled" type="button" [disabled]="asking()" (click)="prepare()">
+        <button matButton="filled" type="button" [appWaits]="asking()" (click)="prepare()">
           {{ 'iep.print.prepare' | transloco }}
         </button>
         <span role="status">

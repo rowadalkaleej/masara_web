@@ -12,18 +12,17 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, ErrorKey, appDateText } from '@shared';
+import { ConfirmService, ErrorKey, appDateText, WaitsDirective } from '@shared';
 import { ConversationReader, LinkedReport } from '../data-access/models';
 import { ReportRequestsApi } from '../data-access/report-requests.api';
 import { silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 
 /** A progress report in the line that answers a report request: the way to it for its reader, and for a Supervisor to take it out. */
 @Component({
   selector: 'app-linked-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, RouterLink, TranslocoPipe],
+  imports: [MatButton, RouterLink, TranslocoPipe, WaitsDirective],
   template: `
     @let name = 'conversations.report.discussion' | transloco: days();
     <div class="report">
@@ -37,7 +36,7 @@ import { isolated } from '../ui/isolated';
           matButton
           class="remove-report"
           type="button"
-          [disabled]="busy()"
+          [appWaits]="busy()"
           [attr.aria-label]="'conversations.reportRequest.remove.name' | transloco: days()"
           (click)="remove()"
         >
@@ -83,7 +82,6 @@ export class LinkedReportView {
   private readonly dateText = appDateText();
   private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationService);
-  private readonly moveFocus = focusMover();
 
   readonly conversationId = input.required<string>();
   readonly studentId = input.required<string>();
@@ -137,8 +135,6 @@ export class LinkedReportView {
           return;
         }
         this.error.set(silentErrorKey(e));
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.remove-report'));
       },
     });
   }

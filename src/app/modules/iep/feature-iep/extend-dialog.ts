@@ -3,14 +3,19 @@ import { FormControl, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, appDateText } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  HasUnsavedChanges,
+  appDateText,
+  closesByButtonOnly,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore, MOVES_EARLIER } from '../data-access/iep.store';
 import { IEP_STYLES, isolated } from '../ui/iep-ui';
 import { sessionsText } from '../ui/setting-text';
 import { DAY_IN_DIALOG, DayField, schoolToday } from './day-field';
 import { DialogFrame } from './dialog-frame';
-import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE, END_TITLE } from './iep-titles';
 
 /**
@@ -66,7 +71,7 @@ export class ExtendDialog implements HasUnsavedChanges {
   });
 
   constructor() {
-    closesByButtonOnly(this.ref, this.endDate);
+    closesByButtonOnly(this.endDate);
     effect(() => {
       if (!this.store.iep()?.canChangeEndDate) this.ref.close(END_TITLE);
     });

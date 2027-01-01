@@ -16,12 +16,9 @@ import {
   BarAction,
   HasUnsavedChanges,
   LocalNamePipe,
-  PageHeader,
   SectionList,
   SectionTitle,
-  StudentAbovePipe,
   Tag,
-  TitleActions,
   focusAfterRemoval,
 } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
@@ -29,14 +26,7 @@ import { GuardianPart, Iep } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
 import { IepLink } from '../ui/iep-link';
-import {
-  IEP_STYLES,
-  IepAgePipe,
-  IepPersonPipe,
-  IepStatusTag,
-  IepStudentLinePipe,
-  IepStudentNamePipe,
-} from '../ui/iep-ui';
+import { IEP_STYLES, IepAgePipe, IepPersonPipe, IepStatusTag } from '../ui/iep-ui';
 import { ProgressAverageText } from '../ui/objective-progress';
 import { AccommodationsPart } from './accommodations-part';
 import { ActivationCard } from './activation-card';
@@ -47,7 +37,6 @@ import { CareTeamOutlet } from './care-team-outlet';
 import { CarriedOverCard } from './carried-over-card';
 import { ClassTimetableCard } from './class-timetable-card';
 import { EndCard } from './end-card';
-import { EndActions } from './end-actions';
 import { GoalsCard } from './goals-card';
 import { GuardianViewCard } from './guardian-view-card';
 import { HistoryCard } from './history-card';
@@ -67,7 +56,7 @@ import { SettingsCard } from './settings-card';
 import { TeamMeetingCard } from './team-meeting-card';
 
 /**
- * The plan itself: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
+ * The plan itself, below the title bar of the page: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
  * present level, the goals with their objectives, the services, the sessions, the progress reports, the accommodations, the placement, the session forms, the class
  * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
@@ -78,15 +67,11 @@ import { TeamMeetingCard } from './team-meeting-card';
   imports: [
     RouterLink,
     TranslocoPipe,
-    PageHeader,
-    StudentAbovePipe,
-    IepStudentNamePipe,
     AppDatePipe,
     LocalNamePipe,
     IepAgePipe,
     IepPersonPipe,
     IepStatusTag,
-    IepStudentLinePipe,
     AccommodationsPart,
     ActivationCard,
     ActivationNeeds,
@@ -117,29 +102,10 @@ import { TeamMeetingCard } from './team-meeting-card';
     MatButton,
     SectionList,
     SectionTitle,
-    TitleActions,
   ],
-  providers: [ActivationStanding, EndActions, ObjectiveAdder],
+  providers: [ActivationStanding, ObjectiveAdder],
   template: `
     @let i = iep();
-    <app-page-header
-      [title]="'iep.title' | transloco"
-      [subtitle]="i.student | iepStudentLine"
-      [above]="
-        i.student.id
-          | studentAbove
-            : (i.student | iepStudentName)
-            : [{ labelKey: 'iep.list.title', link: ['/iep/students', i.student.id] }]
-      "
-    >
-      <app-title-actions
-        actions
-        [inBar]="actions()"
-        [inMenu]="end.actions()"
-        [inMenuLabelKey]="end.menuKey()"
-        [room]="3"
-      />
-    </app-page-header>
     @if (store.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
@@ -472,13 +438,12 @@ export class IepPlan implements HasUnsavedChanges {
   protected readonly store = inject(IepStore);
   protected readonly adder = inject(ObjectiveAdder);
   protected readonly drafts = inject(NewDrafts);
-  protected readonly end = inject(EndActions);
 
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
 
-  /** What the title bar has a button for. The way to the diagnosis stays there on a phone, and the last of four is in the menu on a desktop. */
-  protected readonly actions = computed<BarAction[]>(() => {
+  /** What the title bar of the page has a button for. The way to the diagnosis stays there on a phone, and the last of four is in the menu on a desktop. */
+  readonly actions = computed<BarAction[]>(() => {
     const { id, student, canEdit, canSwitchTemplate, canPrint, canPrepareNext } = this.iep();
     const all: (BarAction | false)[] = [
       {
@@ -499,7 +464,7 @@ export class IepPlan implements HasUnsavedChanges {
       canPrepareNext && {
         key: 'next',
         labelKey: 'iep.next.prepare.open',
-        isDisabled: this.drafts.making() || this.store.busy(),
+        waits: this.drafts.making() || this.store.busy(),
         run: () => void this.drafts.prepareNext(id, () => this.store.refresh()),
       },
     ];
@@ -542,7 +507,6 @@ export class IepPlan implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return [
       this.adder,
-      this.end,
       ...this.endCard(),
       ...this.carriedOver(),
       ...this.activation(),

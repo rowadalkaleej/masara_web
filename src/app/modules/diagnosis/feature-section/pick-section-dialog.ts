@@ -16,7 +16,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, LocalNamePipe } from '@shared';
+import { FormField, LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -72,6 +72,7 @@ export function openPickSection(
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.pick.title' | transloco }}</h2>
@@ -118,7 +119,7 @@ export function openPickSection(
           <h3>{{ 'diagnosis.sections.give.title' | transloco }}</h3>
           <p class="muted">{{ 'diagnosis.sections.give.joins' | transloco }}</p>
           <p>
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="pick(null)">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="pick(null)">
               {{ 'diagnosis.sections.give.keep' | transloco }}
             </button>
           </p>
@@ -140,7 +141,7 @@ export function openPickSection(
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
     </mat-dialog-actions>
@@ -180,6 +181,7 @@ export class PickSectionDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

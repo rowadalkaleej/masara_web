@@ -35,6 +35,7 @@ import {
   personProfileForm,
   personProfileValue,
   translationChanges,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
@@ -373,6 +374,7 @@ export class TeachersList {
     MatOption,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header [title]="'education.teachers.new' | transloco" [above]="above" />
@@ -463,7 +465,7 @@ export class TeachersList {
         <app-teacher-specialization-fields [group]="specialization" />
         <div class="form-actions">
           <a matButton routerLink="/education/teachers">{{ 'common.cancel' | transloco }}</a>
-          <button matButton="filled" type="submit" [disabled]="saving()">
+          <button matButton="filled" type="submit" [appWaits]="saving()">
             {{ 'common.save' | transloco }}
           </button>
         </div>
@@ -570,6 +572,7 @@ export class TeacherForm {
     EmptyState,
     MatButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     @if (teacher(); as t) {
@@ -646,10 +649,10 @@ export class TeacherForm {
           }
           <app-teacher-specialization-fields [group]="form" />
           <div class="form-actions">
-            <button matButton type="button" (click)="editing.set(false)">
+            <button matButton type="button" [appWaits]="saving()" (click)="editing.set(false)">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="saving()">
+            <button matButton="filled" type="submit" [appWaits]="saving()">
               {{ 'common.save' | transloco }}
             </button>
           </div>
@@ -685,10 +688,12 @@ export class TeacherForm {
         </section>
       }
     } @else if (failed()) {
+      <app-page-header [title]="'education.teachers.title' | transloco" [above]="above" />
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
       <app-skeleton kind="form" />
     } @else {
+      <app-page-header [title]="'education.teachers.title' | transloco" [above]="above" />
       <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,

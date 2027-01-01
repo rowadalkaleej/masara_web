@@ -26,6 +26,7 @@ import {
   LocalNamePipe,
   listText,
   translationChanges,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { IepApi } from '../data-access/iep.api';
@@ -65,6 +66,7 @@ import { WrittenField } from './section-form';
     MatOption,
     MatSelect,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     @let id = objective().id;
@@ -318,14 +320,15 @@ import { WrittenField } from './section-form';
         <p class="muted">{{ 'iep.objectives.staysMastered' | transloco }}</p>
       }
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ 'common.cancel' | transloco }}
         </button>
         <!-- A point that was ticked is known again only when the offer is there. -->
         <button
           matButton="filled"
           type="submit"
-          [disabled]="store.busy() || isHeldBack() || isFlagGone()"
+          [disabled]="hasUnknown() || isFlagGone()"
+          [appWaits]="store.busy() || isReadingOffer()"
           [attr.aria-describedby]="
             isFlagGone() ? 'gone-' + id : hasUnknown() ? 'unknown-' + id : null
           "
@@ -434,9 +437,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   });
 
   /** Nobody knows yet which points it can cover. */
-  protected readonly isHeldBack = computed(
-    () => this.isWhole() && (this.offer.loading() || this.hasUnknown()),
-  );
+  protected readonly isReadingOffer = computed(() => this.isWhole() && this.offer.loading());
 
   constructor() {
     const { minimumAttempts, trials } = this.form.controls;
@@ -488,7 +489,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   }
 
   protected save(): void {
-    if (this.isHeldBack()) return;
+    if (this.isReadingOffer() || this.hasUnknown()) return;
     this.form.markAllAsTouched();
     const needsReason = this.needsReason();
     if (needsReason) this.reason.markAsTouched();

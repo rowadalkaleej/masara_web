@@ -1,0 +1,46 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { APP_CONFIG, provideHttp } from '@core';
+import { tryToClose } from '@shared/testing';
+import { ManagerDialog } from './manager-dialog';
+
+describe('the dialog of the manager of a branch', () => {
+  it('stays open while it saves, and can be left when that failed', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideHttp(),
+        provideHttpClientTesting(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+      ],
+    });
+    const manager = { userId: 'u1', fullName: 'Sara', email: 'sara@example.test', isActive: true };
+    TestBed.inject(MatDialog).open(ManagerDialog, { data: { id: 'b1', version: 3, manager } });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    await settle();
+    const dialog = () => document.querySelector('app-manager-dialog');
+    dialog()!.querySelector<HTMLElement>('.clear')!.click();
+    await settle();
+    tryToClose();
+    await settle();
+    expect(dialog()).not.toBeNull();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.method !== 'GET')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    tryToClose();
+    await settle();
+    expect(dialog()).toBeNull();
+  });
+});

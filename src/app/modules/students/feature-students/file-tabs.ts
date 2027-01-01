@@ -224,10 +224,10 @@ export class GuardianCard {
             <form (submit)="$event.preventDefault(); saveFamily(edited)" novalidate>
               <app-family-fields [form]="form" [guardians]="known()?.guardians ?? []" />
               <div class="form-actions">
-                <button matButton type="button" (click)="cancelEdit()">
+                <button matButton type="button" [appWaits]="saving()" (click)="cancelEdit()">
                   {{ 'common.cancel' | transloco }}
                 </button>
-                <button matButton="filled" type="submit" [disabled]="saving()">
+                <button matButton="filled" type="submit" [appWaits]="saving()">
                   {{ 'common.save' | transloco }}
                 </button>
               </div>

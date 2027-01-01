@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { ScheduleDayChoice, ScheduleWeek } from '../data-access/class-schedule-models';
 import { IepDayPipe } from '../ui/day-text';
 import { whyKey } from './schedule-ui';
@@ -35,7 +36,7 @@ export function dayOptionsOf(
 @Component({
   selector: 'app-schedule-days',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepDayPipe, TranslocoPipe],
+  imports: [IepDayPipe, TranslocoPipe, WaitsDirective],
   template: `
     <div class="days">
       @for (d of days(); track d.date) {
@@ -43,7 +44,8 @@ export function dayOptionsOf(
           type="button"
           [class.chosen]="d.date === chosen()"
           [attr.aria-pressed]="chosen() === null ? null : d.date === chosen()"
-          [disabled]="d.isDisabled || disabled()"
+          [disabled]="d.isDisabled"
+          [appWaits]="waits()"
           (click)="picked.emit(d.date)"
         >
           {{ d.date | iepDay: 'dayOfWeek' }}
@@ -81,7 +83,8 @@ export function dayOptionsOf(
       line-height: 18px;
       font-weight: 400;
     }
-    button:disabled {
+    button:disabled,
+    button[aria-disabled='true'] {
       border-color: transparent;
       background: var(--color-neutral-soft);
       color: var(--color-neutral);
@@ -98,6 +101,7 @@ export class ScheduleDays {
   readonly days = input.required<readonly DayOption[]>();
   /** Null where a tap acts at once, so that no day stays chosen. */
   readonly chosen = input<string | null | undefined>(null);
-  readonly disabled = input.required<boolean>();
+  /** Something is being saved or read, so that no day can be picked now. */
+  readonly waits = input.required<boolean>();
   readonly picked = output<string>();
 }

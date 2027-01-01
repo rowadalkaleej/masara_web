@@ -19,7 +19,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, clearApiErrors } from '@shared';
+import { LocalNamePipe, clearApiErrors, WaitsDirective } from '@shared';
 import { PROPOSED_DECISIONS, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -63,6 +63,7 @@ export interface SignSectionData {
     MatDialogClose,
     MatButton,
     MatCheckbox,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.sign.title' | transloco }}</h2>
@@ -164,10 +165,10 @@ export interface SignSectionData {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
-      <button matButton="filled" type="button" [disabled]="busy()" (click)="sign()">
+      <button matButton="filled" type="button" [appWaits]="busy()" (click)="sign()">
         {{ 'diagnosis.sections.sign.action' | transloco }}
       </button>
     </mat-dialog-actions>

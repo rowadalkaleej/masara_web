@@ -38,6 +38,18 @@ const familyNote = (p: Opened) =>
 const leaves = (p: Opened) => p.router.navigateByUrl('/iep/students/s1');
 
 describe('the page of an IEP', () => {
+  it('keeps its title while it loads, so that it is read once', async () => {
+    const page = await openIep('/iep/ieps/i1');
+    const title = page.el.querySelector('h1')!;
+    expect(title.textContent).toContain('iep.title');
+    page.http.expectOne(IEP).flush(started);
+    await page.render();
+    expect(page.el.querySelector('app-iep-plan')).not.toBeNull();
+    expect(page.el.querySelectorAll('h1')).toHaveLength(1);
+    expect(page.el.querySelector('h1')).toBe(title);
+    expect(title.textContent).toContain('iep.title');
+  });
+
   it('shows "activate by" on a Draft, and what the IEP was made from', async () => {
     const page = await openPlan(started);
     const facts = part(page, '.facts');

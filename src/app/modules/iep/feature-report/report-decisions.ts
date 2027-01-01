@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, LocalNamePipe, localText } from '@shared';
+import { AppDatePipe, ConfirmService, LocalNamePipe, localText, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import {
@@ -49,6 +49,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
     RemovalText,
     RouterLink,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     @let r = report();
@@ -78,7 +79,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
                     <button
                       matButton="filled"
                       type="button"
-                      [disabled]="store.busy()"
+                      [appWaits]="store.busy()"
                       (click)="updated.emit()"
                     >
                       {{ 'iep.report.newVersion.open' | transloco }}
@@ -99,7 +100,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
                   <button
                     matButton="filled"
                     type="button"
-                    [disabled]="store.busy()"
+                    [appWaits]="store.busy()"
                     (click)="confirmMastery(m)"
                   >
                     {{ 'iep.actions.confirm.open' | transloco }}
@@ -132,7 +133,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
                   <button
                     matButton="filled"
                     type="button"
-                    [disabled]="store.busy()"
+                    [appWaits]="store.busy()"
                     (click)="accept(c)"
                   >
                     {{ 'iep.report.decisions.accept' | transloco }}
@@ -168,7 +169,7 @@ import { IepSessionNamePipe } from '../ui/session-text';
                   <button
                     matButton="filled"
                     type="button"
-                    [disabled]="store.busy()"
+                    [appWaits]="store.busy()"
                     (click)="acceptRemoval(f)"
                   >
                     {{ 'iep.record.files.accept' | transloco }}

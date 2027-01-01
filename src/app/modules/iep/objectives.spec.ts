@@ -1,5 +1,5 @@
 import { HttpRequest } from '@angular/common/http';
-import { expectFocusOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from '@shared/testing';
 import { Iep, IepObjective, IepPoint, OfferedObjective } from './data-access/models';
 import {
   entry,
@@ -172,6 +172,9 @@ describe('the offer of the catalog', () => {
     const post = page.http.expectOne(`${IEP}/objectives`);
     expect(post.request.body).toEqual({ objectiveId: 'c2', pointIds: ['p2'] });
     expect(post.request.headers.get('If-Match')).toBe('"6"');
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
     post.flush(withParts([{ ...objective, points: [asks] }], [waves], { version: 7 }));
     await page.render();
     await dialogGone(page);
@@ -262,7 +265,7 @@ describe('the offer of the catalog', () => {
     // On the IEP already: a point is added to it by editing it.
     expect(there.querySelector('button')).toBeNull();
     expect(there.textContent).toContain('iep.offer.onTheIep');
-    expect(page.button('iep.offer.pick', linkedToNone)!.disabled).toBe(false);
+    expect(canBePressed(page.button('iep.offer.pick', linkedToNone)!)).toBe(true);
     expect(page.button('iep.offer.pick', linked)!.disabled).toBe(true);
     await page.click(checkboxOf(linked, 'Waves'));
     await page.click(page.button('iep.offer.pick', linked));
@@ -695,9 +698,32 @@ describe('editing an objective where it stands', () => {
       expect(page.http.expectOne(OBJECTIVE).request.body.objective.pointIds).toEqual(['p1', 'p2']);
     });
 
+    it('leaves the focus on "Save" while the offer is read again', async () => {
+      const page = await edit(withParts([objective], [asks, waves]));
+      page.http.expectOne(toOffer).flush(linked);
+      await page.render();
+      await page.click(checkboxOf(item(page), 'Asks for things'));
+      saveButton(page).focus();
+      await save(page);
+      page.http.expectOne(OBJECTIVE).flush(...CONFLICT);
+      await page.render();
+      page.http
+        .expectOne(IEP)
+        .flush(withParts([objective], [{ ...asks }, { ...waves }], { version: 9 }));
+      await page.render();
+      expectFocusWaitsOn('common.save');
+      await save(page);
+      page.http.expectNone(OBJECTIVE);
+      page.http.expectOne(toOffer).flush(linked);
+      await page.render();
+      expect(canBePressed(expectFocusOn('common.save'))).toBe(true);
+      await save(page);
+      expect(page.http.expectOne(OBJECTIVE).request.body.objective.pointIds).toEqual(['p1', 'p2']);
+    });
+
     it('is not held back when the point has another objective by now', async () => {
       const page = await untilConflict([waves]);
-      expect(saveButton(page).disabled).toBe(false);
+      expect(canBePressed(saveButton(page))).toBe(true);
     });
   });
 

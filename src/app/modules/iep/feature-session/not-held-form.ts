@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { NOT_HELD_REASONS, NotHeldReason } from '../data-access/session-models';
 import { textControl } from '../feature-iep/controls';
@@ -37,6 +37,7 @@ export abstract class NotHeldStep {
     ReactiveFormsModule,
     TranslocoPipe,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="send()" novalidate>
@@ -70,12 +71,12 @@ export abstract class NotHeldStep {
         <button
           matButton="outlined"
           type="button"
-          [disabled]="!!store.step()"
+          [appWaits]="!!store.step()"
           (click)="closed.emit()"
         >
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="!!store.step()">
+        <button matButton="filled" type="submit" [appWaits]="!!store.step()">
           {{ 'iep.record.notHeld.send' | transloco }}
         </button>
       </div>

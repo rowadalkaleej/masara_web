@@ -64,10 +64,15 @@ import { studentsErrorKey } from '../ui/student-ui';
             [hasNamePreview]="false"
           />
           <div class="form-actions in-reach">
-            <button matButton type="button" (click)="cancel()">
+            <button matButton type="button" [appWaits]="saving()" (click)="cancel()">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="saving() || form.pristine">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="form.pristine"
+              [appWaits]="saving()"
+            >
               {{ 'common.save' | transloco }}
             </button>
           </div>

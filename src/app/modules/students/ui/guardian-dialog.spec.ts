@@ -7,8 +7,9 @@ import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { Observable, Subject, of } from 'rxjs';
 import { GuardianItem } from '../data-access/models';
-import { UNAVAILABLE, overMockedApi, tryToClose } from '../testing';
+import { UNAVAILABLE, overMockedApi, tryToCloseAndSettle } from '../testing';
 import { GuardianDialog, GuardianDialogData, GuardianDraft } from './guardian-dialog';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const LISTS = '/api/v1/students/lists';
 const entry = (id: string, nameEn: string) => ({ id, nameAr: id, nameEn });
@@ -195,12 +196,12 @@ describe('the dialog of a guardian', () => {
     const dialog = () => document.querySelector('app-guardian-dialog');
     await submit();
     expect(saved).toHaveLength(1);
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).not.toBeNull();
 
     answer.error({ status: 409, code: 'common.concurrency_conflict' });
     await settle();
-    await tryToClose();
+    await tryToCloseAndSettle();
     expect(dialog()).toBeNull();
   });
 
@@ -217,6 +218,29 @@ describe('the dialog of a guardian', () => {
     await choose('parent-education', '—');
     await submit();
     expect(saved[0].parent!.person).toMatchObject({ nationalityId: null, educationLevelId: null });
+  });
+
+  it('is sent once, and keeps the focus on "Save" when it is refused', async () => {
+    const answer = new Subject<unknown>();
+    const { settle, saved } = await open(
+      { nationalityId: 'n1', educationLevelId: 'l1' },
+      [],
+      answer,
+    );
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')];
+    const [cancel, save] = buttons;
+    save.focus();
+    save.click();
+    await settle();
+    expectFocusWaitsOn('common.save');
+    save.click();
+    cancel.click();
+    await settle();
+    expect(saved).toHaveLength(1);
+    expectFocusOn('common.save');
+    answer.error({ status: 503, code: 'unexpected' });
+    await settle();
+    expect(canBePressed(expectFocusOn('common.save'))).toBe(true);
   });
 
   const dated = {

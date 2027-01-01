@@ -14,7 +14,14 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, applyDefinitionErrors, inlineApiErrorKey } from '@shared';
+import {
+  DateField,
+  FormField,
+  applyDefinitionErrors,
+  inlineApiErrorKey,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { Observable } from 'rxjs';
 import {
   AcademicYearDetails,
@@ -46,6 +53,7 @@ export interface YearDialogData {
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -126,8 +134,10 @@ export interface YearDialogData {
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -160,6 +170,10 @@ export class YearDialog {
     descriptionAr: new FormControl(this.data.year?.descriptionAr ?? '', { nonNullable: true }),
     descriptionEn: new FormControl(this.data.year?.descriptionEn ?? '', { nonNullable: true }),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();
@@ -213,6 +227,7 @@ export interface TermDialogData {
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -316,8 +331,10 @@ export interface TermDialogData {
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -356,6 +373,10 @@ export class TermDialog {
     }),
     status: new FormControl<TermStatus>(this.data.term?.status ?? 'Planned', { nonNullable: true }),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();

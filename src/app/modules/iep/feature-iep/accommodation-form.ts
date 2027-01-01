@@ -24,6 +24,7 @@ import {
   LoadFailed,
   Loaded,
   LocalNamePipe,
+  WaitsDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -53,6 +54,7 @@ import { fillUntouched } from './controls';
     MatInput,
     MatRadioButton,
     MatRadioGroup,
+    WaitsDirective,
   ],
   template: `
     @let id = accommodation()?.id ?? 'new';
@@ -116,10 +118,10 @@ import { fillUntouched } from './controls';
         </mat-form-field>
       </app-form-field>
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ cancelKey() | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ submitKey() | transloco }}
         </button>
       </div>

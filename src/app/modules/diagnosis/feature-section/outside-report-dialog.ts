@@ -13,7 +13,13 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FilePicker, FormField, SCAN_FILE_ACCEPT, applyDefinitionErrors } from '@shared';
+import {
+  FilePicker,
+  FormField,
+  SCAN_FILE_ACCEPT,
+  applyDefinitionErrors,
+  WaitsDirective,
+} from '@shared';
 import { CENTRE_NAME_MAX, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import {
@@ -43,6 +49,7 @@ import {
     MatInput,
     MatButton,
     FilePicker,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.outside.title' | transloco }}</h2>
@@ -87,10 +94,10 @@ import {
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

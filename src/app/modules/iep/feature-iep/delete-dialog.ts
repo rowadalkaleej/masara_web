@@ -9,14 +9,13 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, closesByButtonOnly } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { KEEPS } from '../data-access/next-models';
 import { textControl } from './controls';
 import { DialogFrame } from './dialog-frame';
-import { closesByButtonOnly } from './iep-dialog';
 import { WrittenField } from './section-form';
 
 /** `cancel`: whoever wanted to delete it would rather cancel it. `refused`: it cannot be deleted, and the page says why. */
@@ -91,7 +90,7 @@ export class DeleteDialog implements HasUnsavedChanges {
   });
 
   constructor() {
-    closesByButtonOnly(this.ref, this.reason);
+    closesByButtonOnly(this.reason);
     effect(() => {
       const iep = this.store.iep();
       // What keeps it stays to read, as long as it can be cancelled instead.

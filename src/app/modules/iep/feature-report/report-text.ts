@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, Tag, WaitsDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport, ReportDecision } from '../data-access/report-models';
 import { ReportStore, TypedText } from '../data-access/report.store';
@@ -27,7 +27,15 @@ import { IepPersonPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-report-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepPersonPipe, MatButton, Tag, TranslocoPipe, WrittenField],
+  imports: [
+    AppDatePipe,
+    IepPersonPipe,
+    MatButton,
+    Tag,
+    TranslocoPipe,
+    WrittenField,
+    WaitsDirective,
+  ],
   template: `
     @let title = 'iep.report.' + kind() + '.title' | transloco;
     @if (edits()) {
@@ -57,11 +65,11 @@ import { IepPersonPipe } from '../ui/iep-ui';
         }
         <div class="form-actions">
           @if (!isAlwaysOpen()) {
-            <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+            <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
               {{ 'common.cancel' | transloco }}
             </button>
           }
-          <button matButton="filled" type="submit" [disabled]="store.busy()">
+          <button matButton="filled" type="submit" [appWaits]="store.busy()">
             {{ 'common.save' | transloco }}
             <span class="cdk-visually-hidden">{{ title }} {{ about() }}</span>
           </button>

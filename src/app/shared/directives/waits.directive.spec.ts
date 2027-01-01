@@ -1,3 +1,4 @@
+import { Platform } from '@angular/cdk/platform';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -53,7 +54,7 @@ class Page {
   }
 }
 
-async function openPage(id: string) {
+async function openPage(id: string, isPhone = false) {
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
@@ -62,6 +63,7 @@ async function openPage(id: string) {
       }),
     ],
   });
+  TestBed.inject(Platform).ANDROID = isPhone;
   const fixture = TestBed.createComponent(Page);
   document.body.append(fixture.nativeElement as HTMLElement);
   await fixture.whenStable();
@@ -114,6 +116,17 @@ describe.each([
     expect(description()).toBeUndefined();
   });
 });
+
+it.each(['text', 'icon', 'plain'])(
+  'a page still scrolls from a button that has waited: %s',
+  async (id) => {
+    const { button, read } = await openPage(id, true);
+    await read(true);
+    expect(button.style.touchAction).toBe('');
+    await read(false);
+    expect(button.style.touchAction).toBe('');
+  },
+);
 
 describe.each(['own', 'plain-own'])('a button that has a `disabled` of its own: %s', (id) => {
   it('stays disabled when it no longer waits, and waits when it is no longer disabled', async () => {

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { NotificationService } from '@core';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ResponseTime } from '../data-access/models';
 import { buttonIn, render } from '../testing';
@@ -135,7 +136,7 @@ describe('ResponseTimeDialog', () => {
     await submit();
     expect(el.querySelector('.alert')!.textContent).toBe(key);
     expect(field().value).toBe('4');
-    expect(save().disabled).toBe(false);
+    expect(canBePressed(save())).toBe(true);
     expect(ref.disableClose).toBe(false);
     expect(ref.close).not.toHaveBeenCalled();
   });
@@ -158,7 +159,7 @@ describe('ResponseTimeDialog', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(field().value).toBe('9');
       expect(el.querySelector('.alert')!.textContent).toBe(CHANGED);
-      expect(save().disabled).toBe(false);
+      expect(canBePressed(save())).toBe(true);
       expect(ref.disableClose).toBe(false);
       expect(ref.close).not.toHaveBeenCalled();
 
@@ -207,16 +208,37 @@ describe('ResponseTimeDialog', () => {
       [403, 'conversations.response_time.not_allowed'],
       [409, 'common.concurrency_conflict'],
       [503, 'unexpected'],
-    ])('returns to Save when it was there and saving failed (%i)', async (status, code) => {
-      const answered = new Subject<ResponseTime>();
-      const { submit, settle, save } = await open({ set: () => answered });
+    ])('stays on Save, which can be pressed again once it failed (%i)', async (status, code) => {
+      const answers = [new Subject<ResponseTime>(), new Subject<ResponseTime>()];
+      const { set, settle, save } = await open({ set: () => answers[set.mock.calls.length - 1] });
       save().focus();
-      await submit();
-      // A browser takes the focus away from a button that is disabled.
-      save().blur();
-      answered.error(refused(status, code));
+      save().click();
+      await settle();
+      expectFocusWaitsOn('common.save');
+      save().click();
+      expect(set).toHaveBeenCalledTimes(1);
+
+      answers[0].error(refused(status, code));
       await settle();
       expect(document.activeElement).toBe(save());
+      save().click();
+      expect(set).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays on Save also while the value of somebody else is read', async () => {
+      const read = vi
+        .fn(() => new Subject<ResponseTime>() as Observable<ResponseTime>)
+        .mockReturnValueOnce(of({ workingDays: 2, version: 7 }));
+      const { set, settle, save } = await open({
+        read,
+        set: () => throwError(() => refused(409, 'common.concurrency_conflict')),
+      });
+      save().focus();
+      save().click();
+      await settle();
+      expectFocusWaitsOn('common.save');
+      save().click();
+      expect(set).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -246,8 +268,11 @@ describe('ResponseTimeDialog', () => {
     await submit();
     await submit();
     expect(set).toHaveBeenCalledTimes(1);
-    expect(save().disabled).toBe(true);
-    expect((buttonIn(el, 'common.cancel') as HTMLButtonElement).disabled).toBe(true);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    const cancel = buttonIn(el, 'common.cancel')!;
+    expect(cancel.getAttribute('aria-disabled')).toBe('true');
+    cancel.click();
+    expect(ref.close).not.toHaveBeenCalled();
     expect(ref.disableClose).toBe(true);
   });
 

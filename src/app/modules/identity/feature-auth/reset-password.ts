@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { FormField } from '@shared';
+import { FormField, WaitsDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
 
@@ -27,9 +27,10 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
-    <h1 class="title">
+    <h1 class="title" tabindex="-1">
       {{
         (purpose() === 'invite' ? 'identity.reset.inviteTitle' : 'identity.reset.title') | transloco
       }}
@@ -81,7 +82,7 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
               dir="ltr"
           /></mat-form-field>
         </app-form-field>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'identity.reset.submit' | transloco }}
         </button>
       </form>

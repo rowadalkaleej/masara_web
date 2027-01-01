@@ -17,6 +17,7 @@ import {
   HasUnsavedChanges,
   StoredFile,
   Tag,
+  WaitsDirective,
 } from '@shared';
 import { iepErrorKey } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
@@ -50,6 +51,7 @@ import { FileUploads } from './file-uploads';
     Tag,
     TranslocoPipe,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     @let s = session();
@@ -68,7 +70,7 @@ import { FileUploads } from './file-uploads';
                 <button
                   matButton
                   type="button"
-                  [disabled]="!!store.busy()"
+                  [appWaits]="!!store.busy()"
                   (click)="stopRequiring(r.id!)"
                 >
                   {{ 'iep.record.files.stopRequiring' | transloco }}
@@ -125,10 +127,15 @@ import { FileUploads } from './file-uploads';
                           [required]="true"
                         />
                         <div class="actions">
-                          <button matButton="outlined" type="button" (click)="place.close()">
+                          <button
+                            matButton="outlined"
+                            type="button"
+                            [appWaits]="!!store.busy()"
+                            (click)="place.close()"
+                          >
                             {{ 'common.cancel' | transloco }}
                           </button>
-                          <button matButton="filled" type="submit" [disabled]="!!store.busy()">
+                          <button matButton="filled" type="submit" [appWaits]="!!store.busy()">
                             {{ 'iep.record.files.keep' | transloco }}
                           </button>
                         </div>
@@ -138,7 +145,7 @@ import { FileUploads } from './file-uploads';
                         <button
                           matButton="filled"
                           type="button"
-                          [disabled]="!!store.busy()"
+                          [appWaits]="!!store.busy()"
                           (click)="accept(r.id, f.fileName)"
                         >
                           {{ 'iep.record.files.accept' | transloco }}
@@ -146,7 +153,7 @@ import { FileUploads } from './file-uploads';
                         <button
                           matButton="outlined"
                           type="button"
-                          [disabled]="!!store.busy()"
+                          [appWaits]="!!store.busy()"
                           (click)="write(r.id)"
                         >
                           {{ 'iep.record.files.keep' | transloco }}
@@ -169,10 +176,15 @@ import { FileUploads } from './file-uploads';
                     [required]="true"
                   />
                   <div class="actions">
-                    <button matButton="outlined" type="button" (click)="place.close()">
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      [appWaits]="!!store.busy()"
+                      (click)="place.close()"
+                    >
                       {{ 'common.cancel' | transloco }}
                     </button>
-                    <button matButton="filled" type="submit" [disabled]="!!store.busy()">
+                    <button matButton="filled" type="submit" [appWaits]="!!store.busy()">
                       {{ removeKey(f) | transloco }}
                     </button>
                   </div>
@@ -184,7 +196,7 @@ import { FileUploads } from './file-uploads';
                     <button
                       matButton="outlined"
                       type="button"
-                      [disabled]="!!store.busy()"
+                      [appWaits]="!!store.busy()"
                       (click)="store.show(f.id, !f.isShownToGuardian)"
                     >
                       {{
@@ -199,7 +211,7 @@ import { FileUploads } from './file-uploads';
                     <button
                       matButton="outlined"
                       type="button"
-                      [disabled]="!!store.busy()"
+                      [appWaits]="!!store.busy()"
                       (click)="remove(f)"
                     >
                       {{ removeKey(f) | transloco }}
@@ -241,7 +253,7 @@ import { FileUploads } from './file-uploads';
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="!!store.busy()"
+                [appWaits]="!!store.busy()"
                 (click)="store.require(kind)"
               >
                 {{ 'iep.record.files.kinds.' + kind | transloco }}

@@ -1,4 +1,4 @@
-import { expectFocusOn } from '@shared/testing';
+import { canBePressed, expectFocusOn } from '@shared/testing';
 import { Iep } from './data-access/models';
 import { IepServices, OfferedService } from './data-access/service-models';
 import {
@@ -122,7 +122,7 @@ describe('adding services from the offer', () => {
     expect(fillButton(page).disabled).toBe(true);
     // Off again: it no longer holds the rest back.
     await tick(page, 'Speech therapy');
-    expect(fillButton(page).disabled).toBe(false);
+    expect(canBePressed(fillButton(page))).toBe(true);
   });
 
   it('fills in several one after the other, each from the defaults of the catalog', async () => {

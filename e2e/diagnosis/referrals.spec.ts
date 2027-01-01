@@ -4,6 +4,7 @@ import {
   MOHAMED,
   applicant,
   expect,
+  holdRequests,
   openMore,
   run,
   signIn,
@@ -32,7 +33,18 @@ test('a referral is sent from the student file and followed in "My referrals"', 
   await dialog.getByRole('button', { name: 'Send referral' }).click();
   await expect(dialog.getByText('This field is required.')).toBeVisible();
   await dialog.locator('#referral-report').fill(report);
-  await dialog.getByRole('button', { name: 'Send referral' }).click();
+
+  // The API does not answer at first. The focus stays on the button, so that the next press sends again.
+  const send = dialog.getByRole('button', { name: 'Send referral' });
+  const requests = await holdRequests(page, /\/api\/v1\/diagnosis\/referrals$/, 'POST');
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await expect(send).toBeFocused();
+  requests.refuse();
+  await expect(send).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(send).toBeFocused();
+  await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/diagnosis\/referrals\/[^/]+$/);
   await expect(page.getByText(report)).toBeVisible();

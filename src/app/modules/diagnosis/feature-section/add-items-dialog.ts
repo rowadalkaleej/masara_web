@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe } from '@shared';
+import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { CatalogName } from '../data-access/models';
 import { ItemOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -31,6 +31,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     MatDialogClose,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.items.add' | transloco }}</h2>
@@ -64,14 +65,15 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
       @if (options()?.length && !chosen().size) {
         <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
       @if (options()?.length) {
         <button
           matButton="filled"
           type="button"
-          [disabled]="busy() || !chosen().size"
+          [disabled]="!chosen().size"
+          [appWaits]="busy()"
           (click)="add()"
         >
           {{ 'diagnosis.sections.items.addChosen' | transloco }}
@@ -114,6 +116,7 @@ export class AddItemsDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

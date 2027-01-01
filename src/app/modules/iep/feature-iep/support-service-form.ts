@@ -14,7 +14,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -49,6 +49,7 @@ import { StaffSearch } from './staff-search';
     MatButton,
     MatFormField,
     MatInput,
+    WaitsDirective,
   ],
   template: `
     @let id = service()?.id ?? 'new';
@@ -116,10 +117,10 @@ import { StaffSearch } from './staff-search';
         <p class="muted">{{ 'iep.services.addedByMistake.' + iep.status | transloco }}</p>
       }
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ cancelKey() | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ submitKey() | transloco }}
         </button>
       </div>

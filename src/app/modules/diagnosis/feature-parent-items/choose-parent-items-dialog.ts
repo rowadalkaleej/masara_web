@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { ParentItem, ParentItems } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
 import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -57,6 +57,7 @@ export function bySection(items: readonly ParentItem[]) {
     MatDialogClose,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.parentItems.choose' | transloco }}</h2>
@@ -87,14 +88,15 @@ export function bySection(items: readonly ParentItem[]) {
       @if (sections().length && !chosen().size) {
         <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
       }
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
       @if (sections().length) {
         <button
           matButton="filled"
           type="button"
-          [disabled]="busy() || !chosen().size"
+          [disabled]="!chosen().size"
+          [appWaits]="busy()"
           (click)="save()"
         >
           {{ 'diagnosis.parentItems.save' | transloco }}
@@ -128,6 +130,10 @@ export class ChooseParentItemsDialog {
   protected readonly chosen = signal<ReadonlySet<string>>(
     new Set(this.data.parentItems.items.filter((i) => i.isChosen).map((i) => i.itemId)),
   );
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected choose(id: string, checked: boolean): void {
     this.chosen.update((chosen) => {

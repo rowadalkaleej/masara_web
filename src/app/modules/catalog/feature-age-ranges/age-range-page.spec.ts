@@ -7,6 +7,7 @@ import { DefinitionDetails, definitionRoutes } from '@shared';
 import { AGE_RANGES } from '../configs/catalog-configs';
 import { BehaviorSubject } from 'rxjs';
 import { MAINTAINER, READER, detailsOf, listItem, openCatalog } from '../testing/open-catalog';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const API = '/api/v1/catalog/age-ranges';
 const ROUTES = [{ path: 'catalog/age-ranges', children: definitionRoutes(AGE_RANGES) }];
@@ -428,7 +429,7 @@ describe('the page of an Age range', () => {
       await page.tick();
       untouched(page);
       expect(told()).toHaveLength(1);
-      expect(page.button('common.save')!.disabled).toBe(false);
+      expect(canBePressed(page.button('common.save')!)).toBe(true);
     });
 
     it('leaves the range opened since alone when it succeeds', async () => {
@@ -475,9 +476,10 @@ describe('the page of an Age range', () => {
     await page.accept();
     page.http.expectOne({ method: 'POST', url: `${API}/r1/deactivate` }).flush({});
     await page.tick();
-    expect(page.button('definitions.actions.edit')!.disabled).toBe(true);
+    page.button('definitions.actions.edit')!.focus();
+    expectFocusWaitsOn('definitions.actions.edit');
     await page.flush({ details: saved(0, 36, { isActive: false }) });
-    expect(page.button('definitions.actions.edit')!.disabled).toBe(false);
+    expect(canBePressed(expectFocusOn('definitions.actions.edit'))).toBe(true);
     expect(page.button('definitions.actions.activate')).toBeDefined();
     expect(page.el.querySelector('.summary')!.textContent).toContain('status.inactive');
   });

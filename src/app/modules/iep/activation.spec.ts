@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { canBePressed } from '@shared/testing';
 import { IepActivation } from './data-access/activation-models';
 import { GuardianPart, Iep } from './data-access/models';
 import {
@@ -255,7 +256,7 @@ describe('activating an IEP', () => {
       'iep.activation.warnings.UncoveredSpecialization Speech',
     ]);
     expect(dialog()!.querySelector('.obstacles')).toBeNull();
-    expect(activateButton(page).disabled).toBe(false);
+    expect(canBePressed(activateButton(page))).toBe(true);
   });
 
   it.each(['NotEligible', 'UnderObservation'] as const)(
@@ -274,7 +275,7 @@ describe('activating an IEP', () => {
         '/diagnosis/educational-diagnoses/e7',
       );
       expect(dialog()!.querySelectorAll('.warnings a')).toHaveLength(1);
-      expect(activateButton(page).disabled).toBe(false);
+      expect(canBePressed(activateButton(page))).toBe(true);
     },
   );
 

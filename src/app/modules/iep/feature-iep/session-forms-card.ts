@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, SectionTitle } from '@shared';
+import { AppDatePipe, LocalNamePipe, SectionTitle, WaitsDirective } from '@shared';
 import { IepSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -23,6 +23,7 @@ import { PartDialog } from './iep-dialog';
     MatButton,
     SectionTitle,
     IepNonePipe,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -65,7 +66,7 @@ import { PartDialog } from './iep-dialog';
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
                 (click)="remove(f, heading)"
               >
                 {{ 'common.remove' | transloco }}

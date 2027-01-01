@@ -41,6 +41,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  staysOpenWhile,
 } from '@shared';
 import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -103,6 +104,7 @@ export interface AssignmentDialogData {
     MatInput,
     MatButton,
     ListSelect,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -196,12 +198,14 @@ export interface AssignmentDialogData {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (data.assignment) {
-          <button matButton type="button" class="danger" (click)="remove()">
+          <button matButton type="button" class="danger" [appWaits]="saving()" (click)="remove()">
             {{ 'education.assignments.remove' | transloco }}
           </button>
         }
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -255,6 +259,7 @@ export class AssignmentDialog {
   private readonly translations = translationChanges();
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     if (!this.data.assignment) this.teachers.reload();
   }
 
@@ -305,12 +310,17 @@ export class AssignmentDialog {
   protected remove(): void {
     const a = this.data.assignment;
     if (!a) return;
+    this.saving.set(true);
+    this.error.set(null);
     this.api.deleteAssignment(this.data.branchId, a.id).subscribe({
       next: () => {
         this.notifications.success('education.assignments.removed');
         this.ref.close(true);
       },
-      error: (e: ApiError) => this.error.set(inlineApiErrorKey(e)),
+      error: (e: ApiError) => {
+        this.saving.set(false);
+        this.error.set(inlineApiErrorKey(e));
+      },
     });
   }
 }

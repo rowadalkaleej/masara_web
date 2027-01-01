@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { ScheduleNextStep } from '../data-access/class-schedule-models';
 import { IepCountPipe } from '../ui/count-text';
 
@@ -51,7 +52,7 @@ export class PlannedCount {
 @Component({
   selector: 'app-schedule-next-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepCountPipe, MatButton, TranslocoPipe],
+  imports: [IepCountPipe, MatButton, TranslocoPipe, WaitsDirective],
   template: `
     <section
       class="card next-step"
@@ -63,18 +64,17 @@ export class PlannedCount {
       <!-- One button for every step, so that the focus stays on it when the step becomes another one. -->
       <button
         matButton="filled"
-        disabledInteractive
         type="button"
         class="gold"
         [id]="id"
-        [disabled]="saving()"
+        [appWaits]="saving()"
         (click)="taken.emit(step())"
       >
         {{ texts().button | transloco }}
       </button>
       <!-- An approved week is no longer copied or filled, so an empty one does not offer it. -->
       @if (canApprove() && step() === 'ChooseDays') {
-        <button matButton type="button" [disabled]="saving()" (click)="taken.emit('Approve')">
+        <button matButton type="button" [appWaits]="saving()" (click)="taken.emit('Approve')">
           {{ 'iep.classSchedule.approve.open' | transloco }}
         </button>
       }

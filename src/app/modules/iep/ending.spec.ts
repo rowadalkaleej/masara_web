@@ -4,6 +4,7 @@ import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
+import { canBePressed, expectFocusWaitsOn, pressEscape, tryToClose } from '@shared/testing';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -446,7 +447,11 @@ describe('changing the end date', () => {
     const page = await openPlan(activated);
     await choose(page, 'extend');
     await typeIn(page, 'new-end-date', '2999-01-31');
+    send(page, 'extend').focus();
     await page.click(send(page, 'extend'));
+    expectFocusWaitsOn('iep.ending.extend.send');
+    await page.click(page.button('common.cancel', dialog()!));
+    expect(dialog()).not.toBeNull();
     page.http.expectOne(`${IEP}/end-date`).flush(...CONFLICT);
     await page.render();
     page.http.expectOne(IEP).flush({ ...activated, endDate: '2998-01-31', version: 9 });
@@ -458,6 +463,23 @@ describe('changing the end date', () => {
     const again = page.http.expectOne(`${IEP}/end-date`);
     expect(again.request.headers.get('If-Match')).toBe('"9"');
     expect(again.request.body).toEqual({ endDate: '2999-01-31' });
+  });
+
+  it('is left by its buttons only once something was typed, also after a refusal', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'extend');
+    await typeIn(page, 'new-end-date', '2999-01-31');
+    pressEscape();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    await page.click(send(page, 'extend'));
+    page.http.expectOne(`${IEP}/end-date`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    pressEscape();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    await page.click(page.button('common.cancel', dialog()!));
+    await dialogGone(page);
   });
 
   it('asks before the page is left with a date typed in', async () => {
@@ -523,6 +545,19 @@ describe('completing an IEP by hand', () => {
     expect(menuButton(page)).toBeNull();
     // Nobody asks about a re-diagnosis that cannot start.
     expect(page.asked).toEqual([]);
+  });
+
+  it('keeps its dialog open while it is sent, and lets it go when that failed', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'complete');
+    await page.click(send(page, 'complete'));
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    page.http.expectOne(COMPLETE).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    pressEscape();
+    await dialogGone(page);
   });
 
   it('is not possible while something waits: each is named and leads to its place, also before the notice period', async () => {
@@ -623,7 +658,7 @@ describe('completing an IEP by hand', () => {
       expect(words(link)).toBe(`iep.ending.unfinished.${kind} Speech therapy 4`);
       expect(link.getAttribute('href')).toBe('/iep/sessions/x4');
       // Somebody can have decided since, which the IEP does not say.
-      expect(send(page, 'complete').disabled).toBe(false);
+      expect(canBePressed(send(page, 'complete'))).toBe(true);
     },
   );
 
@@ -853,7 +888,7 @@ describe('an IEP that ended', () => {
 
   it('has nothing to change and nothing that asks for work', async () => {
     const page = await openPlan(full);
-    const plan = page.el.querySelector<HTMLElement>('app-iep-plan')!;
+    const plan = page.el.querySelector<HTMLElement>('app-iep-page')!;
     // What is left opens a file, says who did or who printed it, makes a progress report, or changes what the guardian sees.
     const buttons = [...plan.querySelectorAll('button:not(nav button)')].map(words);
     const left = /class\.pdf|common\.files|print\.log|iep\.guardianView|^iep\.reports\.create$/;
@@ -890,7 +925,7 @@ describe('an IEP that ended', () => {
         consultation: { ...noSections.consultation, section: shown },
       },
     });
-    const plan = page.el.querySelector('app-iep-plan')!;
+    const plan = page.el.querySelector('app-iep-page')!;
     expect(plan.textContent).not.toMatch(/iep\.[\w.-]+\.(empty|none|fromActive)\b/);
     for (const part of [
       'app-services-part',

@@ -27,6 +27,7 @@ import {
   clearApiErrors,
   refuseDefinition,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -63,6 +64,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
     MatIcon,
     MatProgressBar,
     Skeleton,
+    WaitsDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -102,7 +104,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
               matButton="outlined"
               type="button"
               class="template"
-              [disabled]="downloading()"
+              [appWaits]="downloading()"
               (click)="download()"
             >
               <mat-icon svgIcon="download" />
@@ -124,7 +126,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
                 matButton="outlined"
                 type="button"
                 class="choose"
-                [disabled]="busy() === 'load'"
+                [appWaits]="busy() === 'load'"
                 (click)="picker.click()"
               >
                 <mat-icon svgIcon="upload_file" />
@@ -183,7 +185,8 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
                 matButton="outlined"
                 type="button"
                 class="check"
-                [disabled]="!readable() || !!busy()"
+                [disabled]="!readable()"
+                [appWaits]="!!busy()"
                 (click)="check()"
               >
                 {{ 'catalog.checklists.load.check' | transloco }}
@@ -193,6 +196,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
                 type="button"
                 class="confirm"
                 [disabled]="!canConfirm()"
+                [appWaits]="!!busy()"
                 (click)="confirm()"
               >
                 {{ 'catalog.checklists.load.confirm' | transloco }}
@@ -295,9 +299,7 @@ export class ChecklistLoadPage implements OnInit, HasUnsavedChanges {
   protected readonly readable = computed(
     () => !!this.file() && this.file()!.size <= MAX_CHECKLIST_FILE_BYTES,
   );
-  protected readonly canConfirm = computed(
-    () => !!this.preview()?.canConfirm && !this.busy() && !this.conflict(),
-  );
+  protected readonly canConfirm = computed(() => !!this.preview()?.canConfirm && !this.conflict());
   /** Where the load stands, and so why it cannot be confirmed yet. */
   protected readonly status = computed((): Message => {
     const key = (name: string) => `catalog.checklists.load.status.${name}`;
@@ -464,7 +466,7 @@ export class ChecklistLoadPage implements OnInit, HasUnsavedChanges {
 
   protected confirm(): void {
     const file = this.file();
-    if (!file || !this.canConfirm() || !this.fieldsReady()) return;
+    if (!file || !this.canConfirm() || this.busy() || !this.fieldsReady()) return;
     this.busy.set('load');
     this.api
       .load(this.checklist(), checklistInput(this.form, !this.checklist()), file)

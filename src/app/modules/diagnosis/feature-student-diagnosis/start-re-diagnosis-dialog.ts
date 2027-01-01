@@ -12,7 +12,7 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, localText } from '@shared';
+import { AppDatePipe, LoadFailed, localText, WaitsDirective, staysOpenWhile } from '@shared';
 import { Observable } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
@@ -50,6 +50,7 @@ export interface StartReDiagnosisData<T> {
     MatRadioGroup,
     MatRadioButton,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
@@ -121,11 +122,11 @@ export interface StartReDiagnosisData<T> {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
       @if (options()?.openDiagnosisId === null) {
-        <button matButton="filled" type="button" [disabled]="busy()" (click)="start()">
+        <button matButton="filled" type="button" [appWaits]="busy()" (click)="start()">
           {{ data.actionKey | transloco }}
         </button>
       }
@@ -173,6 +174,7 @@ export class StartReDiagnosisDialog<T> {
   protected readonly useNew = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

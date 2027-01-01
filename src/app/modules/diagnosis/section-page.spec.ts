@@ -282,6 +282,22 @@ describe('filling a diagnosis section', () => {
     expect(http.expectOne(put).request.headers.get('If-Match')).toBe('"5"');
   });
 
+  it('keeps the focus on "Save" while it waits, sends once, and can be saved again after a failure', async () => {
+    const { http, field, render, write } = await open();
+    await write('#section-needs', 'Shorter tasks');
+    const save = field<HTMLButtonElement>('button[type=submit]');
+    save.focus();
+    save.click();
+    await render();
+    expectFocusWaitsOn('common.save');
+    save.click();
+    http.expectOne(put).flush(null, { status: 503, statusText: 'Unavailable' });
+    await render();
+    expect(document.activeElement).toBe(save);
+    save.click();
+    http.expectOne(put);
+  });
+
   it('says that the guardian never sees an internal note', async () => {
     const { el } = await open();
     expect(el.querySelector('app-note-fields')!.textContent).toContain(
@@ -533,9 +549,18 @@ describe('the item list of a section', () => {
     await render();
     const dialog = document.querySelector<HTMLElement>('app-add-items-dialog')!;
     expect(dialog.textContent).toContain('diagnosis.chooseOne');
+    const add = button('diagnosis.sections.items.addChosen', dialog)!;
+    expect(add.disabled).toBe(true);
     dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     await render();
     expect(dialog.textContent).not.toContain('diagnosis.chooseOne');
+
+    add.focus();
+    add.click();
+    await render();
+    expectFocusWaitsOn('diagnosis.sections.items.addChosen');
+    add.click();
+    http.expectOne(`${SECTION}/items`);
   });
 
   it('loses an item after a confirmation that names it', async () => {
@@ -744,6 +769,28 @@ describe('returning a section', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(el.querySelector('#section-observations')).toBeTruthy();
+  });
+
+  it('keeps the focus on the button of the reason while it waits and after a failure', async () => {
+    const { http, button, render } = await open(signed);
+    button('diagnosis.sections.return.action')!.click();
+    await render();
+    const dialog = document.querySelector<HTMLElement>('app-reason-dialog')!;
+    type(dialog.querySelector('textarea')!, 'Add the hearing level');
+    const send = dialog.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    send.focus();
+    send.click();
+    await render();
+    expectFocusWaitsOn('diagnosis.sections.return.action');
+    send.click();
+    // "Back" waits too: the page would not learn what was sent.
+    button('diagnosis.sections.back', dialog)!.click();
+    await render();
+    http.expectOne(RETURN).flush(null, { status: 503, statusText: 'Unavailable' });
+    await render();
+    expect(document.activeElement).toBe(send);
+    send.click();
+    http.expectOne(RETURN);
   });
 
   it('is not offered to anyone the API does not let return it', async () => {

@@ -28,6 +28,7 @@ import {
   SectionTitle,
   Tag,
   localName,
+  WaitsDirective,
 } from '@shared';
 import { Iep } from '../data-access/models';
 import { DaySaved, SessionsStore } from '../data-access/sessions.store';
@@ -66,6 +67,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
     SessionLink,
     Tag,
     SectionTitle,
+    WaitsDirective,
   ],
   providers: [SessionsStore],
   template: `
@@ -253,9 +255,8 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                     <button
                       matButton="outlined"
                       type="button"
-                      disabledInteractive
-                      [disabled]="list.loading"
-                      (click)="list.loading || store.more(s.id)"
+                      [appWaits]="list.loading"
+                      (click)="store.more(s.id)"
                     >
                       {{ 'iep.sessions.more' | transloco }}
                       <span class="cdk-visually-hidden">{{ s.service | localName }}</span>

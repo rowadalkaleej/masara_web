@@ -6,7 +6,14 @@ import { MatStep, MatStepper, MatStepperNext, MatStepperPrevious } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, PageHeader, Tag, applyDefinitionErrors, focusAfterRemoval } from '@shared';
+import {
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  applyDefinitionErrors,
+  focusAfterRemoval,
+  WaitsDirective,
+} from '@shared';
 import { concat, concatMap, last, of, switchMap, toArray } from 'rxjs';
 import { PreviousSchoolInput, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -52,6 +59,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -229,7 +237,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           <button matButton matStepperPrevious type="button">
             {{ 'students.register.back' | transloco }}
           </button>
-          <button matButton="filled" type="button" [disabled]="saving()" (click)="save()">
+          <button matButton="filled" type="button" [appWaits]="saving()" (click)="save()">
             {{ 'students.register.save' | transloco }}
           </button>
         </div>

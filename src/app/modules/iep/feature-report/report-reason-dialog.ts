@@ -9,13 +9,12 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, staysOpenWhile, closesByButtonOnly } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport } from '../data-access/report-models';
 import { ReportStore } from '../data-access/report.store';
 import { ReportsApi } from '../data-access/reports.api';
 import { textControl } from '../feature-iep/controls';
-import { closesByButtonOnly } from '../feature-iep/iep-dialog';
 import { WrittenField } from '../feature-iep/section-form';
 
 /** Both take a report out of the way of the guardians, and keep it for the staff. */
@@ -38,6 +37,7 @@ const MAY: Record<ReasonedAct, (report: ProgressReport) => boolean> = {
     MatDialogTitle,
     TranslocoPipe,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     @let texts = 'iep.report.' + act + '.';
@@ -63,10 +63,10 @@ const MAY: Record<ReasonedAct, (report: ProgressReport) => boolean> = {
         />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
           {{ texts + 'keep' | transloco }}
         </button>
-        <button matButton="filled" type="submit" class="danger" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" class="danger" [appWaits]="store.busy()">
           {{ texts + 'send' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -99,7 +99,8 @@ export class ReportReasonDialog implements HasUnsavedChanges {
   );
 
   constructor() {
-    closesByButtonOnly(this.ref, this.reason);
+    staysOpenWhile(() => this.store.busy());
+    closesByButtonOnly(this.reason);
   }
 
   hasUnsavedChanges(): boolean {

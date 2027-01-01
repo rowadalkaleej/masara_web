@@ -30,10 +30,10 @@ async function expectReadOnly(
   page: Page,
   { canReopen, onPhone = false }: { canReopen: boolean; onPhone?: boolean },
 ) {
-  const plan = page.locator('app-iep-plan');
+  const plan = page.locator('app-iep-page');
   await expect(plan.locator('app-history-card li').first()).toBeVisible();
   const rest = page.locator(
-    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button):not(app-section-list nav button)',
+    'app-iep-page button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button):not(app-section-list nav button)',
   );
   await expect(rest).toHaveText([
     ...(onPhone ? ['More'] : []),

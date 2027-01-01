@@ -23,7 +23,13 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadedView, LocalNamePipe } from '@shared';
+import {
+  HasUnsavedChanges,
+  LoadedView,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepEntry } from '../data-access/models';
 import { ByAge, OfferFinder } from './offer-finder';
@@ -51,6 +57,7 @@ export interface Ticked<E extends IepEntry> {
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     @let texts = textKey();
@@ -91,7 +98,7 @@ export interface Ticked<E extends IepEntry> {
           }
         </span>
       }
-      <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
         {{ (at() ? offerTexts + '.leaveRest' : 'common.cancel') | transloco }}
       </button>
       @if (!queue()) {
@@ -159,9 +166,7 @@ export class AddFromOffer<E extends IepEntry, K extends Ticked<E>> implements Ha
       if (!this.mayAdd()) this.ref.close();
     });
     // Once something was ticked, only its button closes it: a click beside it or the Escape key would lose it.
-    effect(() => {
-      this.ref.disableClose = this.hasUnsavedChanges();
-    });
+    staysOpenWhile(() => this.hasUnsavedChanges());
   }
 
   hasUnsavedChanges(): boolean {

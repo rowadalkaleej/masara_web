@@ -1,3 +1,4 @@
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { ProgressReport } from './data-access/report-models';
 import { API, CONFLICT, openIep } from './testing/open-iep';
 import { arrivedAt } from './testing/page-actions';
@@ -128,11 +129,12 @@ describe('the staff view of a report', () => {
     expect(link.getAttribute('href')).toBe('/iep/sessions/x2');
     expect(words(link)).toBe(`${D}.toSession Speech · iep.sessions.numberAlone 2`);
 
+    page.button(`${D}.accept`, page.card())!.focus();
     await page.click(page.button(`${D}.accept`, page.card()));
     const sent = page.http.expectOne(ACCEPT);
     expect(sent.request.headers.get('If-Match')).toBe('"12"');
     // Nothing is sent a second time while it is on its way, and once it is decided it is off the page.
-    expect(page.button(`${D}.accept`, page.card())!.disabled).toBe(true);
+    expectFocusWaitsOn(`${D}.accept`);
     sent.flush(OK);
     await page.render();
     expect(page.lines()).toEqual([]);
@@ -215,7 +217,7 @@ describe('the staff view of a report', () => {
     expect(page.button(`${D}.accept`, page.card())).toBeUndefined();
     // What nobody decided on yet can still be decided.
     expect(page.lines()).toHaveLength(1);
-    expect(page.button('iep.actions.confirm.open', page.card())!.disabled).toBe(false);
+    expect(canBePressed(page.button('iep.actions.confirm.open', page.card())!)).toBe(true);
   });
 
   it('has the updated version as a decision, and opens its Draft', async () => {

@@ -14,6 +14,7 @@ import {
   usageLabel,
   listAbove,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
 import { P } from '../data-access/permissions';
@@ -81,11 +82,13 @@ export const ENTRY_STYLES = `
     MatButton,
     Skeleton,
     TitleActions,
+    WaitsDirective,
   ],
   template: `
     @let p = page();
     @let i18n = p.config().i18n;
     @if (p.failed()) {
+      <app-page-header [title]="i18n + '.title' | transloco" [above]="above()" />
       <app-load-failed (retry)="p.load()" />
     } @else if (!p.ready()) {
       <app-skeleton kind="form" />
@@ -131,10 +134,10 @@ export const ENTRY_STYLES = `
               </div>
             }
             <div class="form-actions">
-              <button matButton type="button" [disabled]="p.saving()" (click)="p.cancel()">
+              <button matButton type="button" [appWaits]="p.saving()" (click)="p.cancel()">
                 {{ 'common.cancel' | transloco }}
               </button>
-              <button matButton="filled" type="submit" [disabled]="p.saving()">
+              <button matButton="filled" type="submit" [appWaits]="p.saving()">
                 {{ 'common.save' | transloco }}
               </button>
             </div>
@@ -219,14 +222,14 @@ export class EntryFrame {
     const p = this.page();
     const entry = p.entry();
     if (!entry || p.editing()) return [];
-    const isDisabled = p.busy();
+    const waits = p.busy();
     const all: (BarAction | false)[] = [
       p.canDelete() &&
         p.usageTotal() === 0 && {
           key: 'delete',
           labelKey: 'definitions.actions.delete',
           icon: 'delete',
-          isDisabled,
+          waits,
           run: () => void p.remove(entry),
         },
       p.canManage() &&
@@ -236,7 +239,7 @@ export class EntryFrame {
             ? 'definitions.actions.deactivate'
             : 'definitions.actions.activate',
           menuIcon: entry.isActive ? 'block' : 'check_circle',
-          isDisabled,
+          waits,
           run: () => void p.toggle(entry),
         },
       p.canManage() &&
@@ -244,7 +247,7 @@ export class EntryFrame {
           key: 'review',
           labelKey: 'definitions.actions.review',
           icon: 'verified',
-          isDisabled,
+          waits,
           run: () => void p.markReviewed(entry),
         },
       p.canManage() && {
@@ -252,7 +255,7 @@ export class EntryFrame {
         labelKey: 'definitions.actions.edit',
         icon: 'edit',
         isMain: true,
-        isDisabled,
+        waits,
         run: () => p.edit(),
       },
     ];

@@ -24,7 +24,14 @@ import {
   MyBranch,
   NotificationService,
 } from '@core';
-import { FormField, PageHeader, applyApiErrors, focusAfterRemoval, localPhone } from '@shared';
+import {
+  FormField,
+  PageHeader,
+  applyApiErrors,
+  focusAfterRemoval,
+  localPhone,
+  WaitsDirective,
+} from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe } from '../ui/local-name';
@@ -51,6 +58,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
     MatOption,
     MatButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <app-page-header [title]="'identity.me.title' | transloco" />
@@ -147,7 +155,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
         </app-form-field>
       </div>
       <div class="form-actions">
-        <button matButton="filled" type="submit" [disabled]="busy() || form.pristine">
+        <button matButton="filled" type="submit" [disabled]="form.pristine" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

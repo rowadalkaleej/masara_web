@@ -6,8 +6,8 @@ import { fromEvent, merge } from 'rxjs';
 const REMOVE = '[data-removes]';
 /** Where the focus goes when there is no next row, in this order. */
 const OTHERS = ['add', 'title'];
-/** A component that is a field, such as `app-date-field`, has its input inside. */
-const TAKES_FOCUS = 'button, input, [tabindex]';
+/** A component that is a field, such as `app-date-field`, has its input inside. In a grid the first cells can be locked. */
+const TAKES_FOCUS = ':is(button, input, [tabindex]):not(:disabled)';
 
 /**
  * Keeps the focus when the button that had it goes away with what was done: a row that was removed, or an action that can

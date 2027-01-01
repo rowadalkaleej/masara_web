@@ -15,6 +15,7 @@ import {
   PageHeader,
   Tag,
   translationChanges,
+  WaitsDirective,
 } from '@shared';
 import { catchError, firstValueFrom, map, of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
@@ -43,6 +44,7 @@ const isolate = (text: string) => `\u2068${text}\u2069`;
     LocalNamePipe,
     PersonNamePipe,
     Tag,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -84,7 +86,7 @@ const isolate = (text: string) => `\u2068${text}\u2069`;
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   [attr.aria-label]="
                     'identity.appointments.declineOf' | transloco: { name: (row.user | personName) }
                   "
@@ -95,7 +97,7 @@ const isolate = (text: string) => `\u2068${text}\u2069`;
                 <button
                   matButton="filled"
                   type="button"
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   [attr.aria-label]="
                     'identity.appointments.approveOf' | transloco: { name: (row.user | personName) }
                   "

@@ -23,7 +23,7 @@ import {
 } from '@angular/material/dialog';
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, staysOpenWhile } from '@shared';
 import { IepStudent } from '../data-access/models';
 import type { SessionQuestion } from '../data-access/session-file-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -67,6 +67,7 @@ export type SheetResult = 'done' | 'board' | 'files';
     MissingParts,
     QuestionFields,
     RecordFields,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -115,22 +116,22 @@ export type SheetResult = 'done' | 'board' | 'files';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (asks()) {
-        <button matButton="outlined" type="button" [disabled]="isBusy()" (click)="finishLater()">
+        <button matButton="outlined" type="button" [appWaits]="isBusy()" (click)="finishLater()">
           {{ 'iep.record.finish.signLater' | transloco }}
         </button>
-        <button matButton="filled" type="button" [disabled]="isBusy()" (click)="completeNow()">
+        <button matButton="filled" type="button" [appWaits]="isBusy()" (click)="completeNow()">
           {{ 'iep.record.finish.completeNow' | transloco }}
         </button>
       } @else {
-        <button matButton type="button" mat-dialog-close [disabled]="isBusy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="isBusy()">
           {{ 'iep.record.finish.back' | transloco }}
         </button>
         @if (!isSigned()) {
-          <button matButton="filled" type="button" [disabled]="isBusy()" (click)="sign()">
+          <button matButton="filled" type="button" [appWaits]="isBusy()" (click)="sign()">
             {{ 'iep.record.finish.sign' | transloco }}
           </button>
         } @else if (!store.missing().length) {
-          <button matButton="filled" type="button" [disabled]="isBusy()" (click)="complete()">
+          <button matButton="filled" type="button" [appWaits]="isBusy()" (click)="complete()">
             {{ 'iep.record.finish.complete' | transloco }}
           </button>
         }
@@ -241,12 +242,7 @@ export class FinishSheet implements HasUnsavedChanges {
   });
 
   constructor() {
-    // A value that was refused is only in its field.
-    effect((onCleanup) => {
-      const form = this.fields()?.form;
-      const watch = form?.statusChanges.subscribe(() => (this.ref.disableClose = form.invalid));
-      onCleanup(() => watch?.unsubscribe());
-    });
+    staysOpenWhile(() => this.isBusy());
     // The page says what became of it.
     effect(() => {
       if (!this.store.session()?.canRecord || this.store.conflict()) this.ref.close('done');

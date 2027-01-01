@@ -13,6 +13,7 @@ import {
   summary,
 } from '../testing/open-catalog';
 import { CHECKLISTS, DOMAINS, GOALS, SERVICES, SKILL_ITEMS } from './catalog-configs';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const API = '/api/v1/catalog';
 const DEVELOPMENT = 'catalog.development.manage';
@@ -186,6 +187,22 @@ describe('the form of a definition', () => {
     await page.tick();
     expect(dialog()).toBeNull();
     await vi.waitFor(() => expect(at()).toBe('/catalog/services/s1'), { timeout: 4000 });
+  });
+
+  it('is sent once, and "Save" keeps the focus when it is refused', async () => {
+    const page = await edit();
+    page.type('nameEn', 'Mine');
+    const save = page.el.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    save.focus();
+    save.click();
+    page.harness.detectChanges();
+    expectFocusWaitsOn('common.save');
+    save.click();
+    page.http
+      .expectOne({ method: 'PUT', url: `${API}/services/s1` })
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.tick();
+    expect(canBePressed(expectFocusOn('common.save'))).toBe(true);
   });
 
   it('keeps what was typed when someone else saved first, and reads theirs on request', async () => {

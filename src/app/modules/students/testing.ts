@@ -5,6 +5,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
 import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
+import { tryToClose } from '@shared/testing';
 import { StudentPermissions } from './ui/student-permissions';
 
 export const PERMISSIONS = '/api/v1/identity/me/permissions';
@@ -78,13 +79,9 @@ export async function typeIn(id: string, text: string): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();
 }
 
-/** Tries to leave the open dialog in each way there is: its button to close, Escape, and a click beside it. */
-export async function tryToClose(): Promise<void> {
-  document.querySelector<HTMLButtonElement>('mat-dialog-container [mat-dialog-close]')!.click();
-  document.body.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
-  );
-  document.querySelector<HTMLElement>('.cdk-overlay-dark-backdrop')?.click();
+/** Tries to leave the open dialog in each way there is, and lets the page settle. */
+export async function tryToCloseAndSettle(): Promise<void> {
+  tryToClose();
   await TestBed.inject(ApplicationRef).whenStable();
 }
 

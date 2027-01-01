@@ -7,7 +7,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
-import { FormField, PageHeader, applyApiErrors } from '@shared';
+import { FormField, PageHeader, applyApiErrors, WaitsDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AccessLevel } from '../data-access/models';
 import { inlineErrorKey } from '../ui/errors';
@@ -30,6 +30,7 @@ import { inlineErrorKey } from '../ui/errors';
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -88,7 +89,7 @@ import { inlineErrorKey } from '../ui/errors';
       </div>
       <div class="form-actions">
         <a matButton routerLink="..">{{ 'common.cancel' | transloco }}</a>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

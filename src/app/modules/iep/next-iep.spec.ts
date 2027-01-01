@@ -1,4 +1,5 @@
 import { objectiveFragment } from '@core';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { HistoryItem, Iep } from './data-access/models';
 import { IepCarryOver, IepToSettle, ObjectiveToCarry } from './data-access/next-models';
 import {
@@ -84,7 +85,10 @@ describe('preparing the next IEP', () => {
     const post = page.http.expectOne(NEXT);
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toBeNull();
-    expect(page.button(PREPARE)!.disabled).toBe(true);
+    page.button(PREPARE)!.focus();
+    expectFocusWaitsOn(PREPARE);
+    await page.click(page.button(PREPARE));
+    expect(page.asked).toHaveLength(1);
     post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
     await page.render();
     expect(page.router.url).toBe('/iep/ieps/i7');
@@ -433,7 +437,7 @@ describe('the objectives that go on', () => {
     const page = await openTicklist(next(), offer([]));
     expect(dialog()!.textContent).toContain('iep.carriedOver.objectives.empty');
     expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
-    expect(page.button(NONE, dialog()!)!.disabled).toBe(false);
+    expect(canBePressed(page.button(NONE, dialog()!)!)).toBe(true);
   });
 
   it('can be added to later, with nothing ticked that was left out before', async () => {

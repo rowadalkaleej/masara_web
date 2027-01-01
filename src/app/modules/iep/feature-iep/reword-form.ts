@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepObjective } from '../data-access/models';
@@ -21,7 +21,7 @@ import { WordingFields, fillWording, wordingForm, wordingOf } from './wording-fi
 @Component({
   selector: 'app-reword-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, WordingFields, MatButton],
+  imports: [TranslocoPipe, WordingFields, MatButton, WaitsDirective],
   template: `
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -32,10 +32,10 @@ import { WordingFields, fillWording, wordingForm, wordingOf } from './wording-fi
     <form (submit)="$event.preventDefault(); save()" novalidate>
       <app-wording-fields [form]="form" [idSuffix]="objective().id" [showsMissing]="sent()" />
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ (isRejected() ? 'iep.ownText.sendAgain' : 'common.save') | transloco }}
         </button>
       </div>

@@ -11,7 +11,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag, TagTone } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, Tag, TagTone, WaitsDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { IepSessionRecord, SessionChange } from '../data-access/session-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -83,7 +83,7 @@ export class ChangeText {
 @Component({
   selector: 'app-waiting-change',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangeText, MatButton, TranslocoPipe, WrittenField],
+  imports: [ChangeText, MatButton, TranslocoPipe, WrittenField, WaitsDirective],
   template: `
     @let c = change();
     <section class="card waiting">
@@ -111,25 +111,25 @@ export class ChangeText {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="!!store.step()"
+                [appWaits]="!!store.step()"
                 (click)="close()"
               >
                 {{ 'common.cancel' | transloco }}
               </button>
-              <button matButton="filled" type="submit" [disabled]="!!store.step()">
+              <button matButton="filled" type="submit" [appWaits]="!!store.step()">
                 {{ 'iep.record.changes.sendRejection' | transloco }}
               </button>
             </div>
           </form>
         } @else {
           <div class="actions">
-            <button matButton="filled" type="button" [disabled]="!!store.step()" (click)="accept()">
+            <button matButton="filled" type="button" [appWaits]="!!store.step()" (click)="accept()">
               {{ 'iep.record.changes.accept' | transloco }}
             </button>
             <button
               matButton="outlined"
               type="button"
-              [disabled]="!!store.step()"
+              [appWaits]="!!store.step()"
               (click)="place.open('reason')"
             >
               {{ 'iep.record.changes.reject' | transloco }}

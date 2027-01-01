@@ -19,10 +19,10 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField } from '@shared';
+import { ErrorKey, FormField, WaitsDirective, staysOpenWhile } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
+import { focusMover } from '../ui/focus';
 
 const INVALID: ValidationErrors = {
   api: { field: 'workingDays', code: 'conversations.responseTime.invalid' },
@@ -56,6 +56,7 @@ function emptyOrFromOne(control: AbstractControl<string>): ValidationErrors | nu
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.responseTime.title' | transloco }}</h2>
@@ -92,14 +93,15 @@ function emptyOrFromOne(control: AbstractControl<string>): ValidationErrors | nu
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
         <button
           matButton="filled"
           class="save"
           type="submit"
-          [disabled]="busy() || state() !== 'loaded'"
+          [disabled]="state() === 'failed'"
+          [appWaits]="busy() || state() === 'loading'"
         >
           {{ 'common.save' | transloco }}
         </button>
@@ -137,10 +139,11 @@ export class ResponseTimeDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 
-  protected load(hadFocusOnSave = false): void {
+  protected load(): void {
     this.state.set('loading');
     this.error.set(null);
     this.api
@@ -155,11 +158,10 @@ export class ResponseTimeDialog {
             this.changedMeanwhile = false;
             this.error.set({ key: 'conversations.responseTime.changedMeanwhile', params: {} });
           }
-          if (hadFocusOnSave) {
-            this.returnToSave();
-          } else {
-            this.moveFocus((host) => host.querySelector('input'));
-          }
+          // Save keeps it when that is what read the value again.
+          this.moveFocus((host) =>
+            document.activeElement?.matches('.save') ? null : host.querySelector('input'),
+          );
         },
         error: (e: ApiError) => {
           this.state.set('failed');
@@ -173,8 +175,7 @@ export class ResponseTimeDialog {
     const control = this.form.controls.workingDays;
     control.markAsTouched();
     if (this.form.invalid || this.busy() || this.state() !== 'loaded') return;
-    const hadFocusOnSave = !!document.activeElement?.matches('.save');
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     this.api.setResponseTime(toWorkingDays(control.value), this.version).subscribe({
       next: () => {
@@ -183,7 +184,7 @@ export class ResponseTimeDialog {
       },
       error: (e: ApiError) => {
         if (this.destroyRef.destroyed) return;
-        this.setBusy(false);
+        this.busy.set(false);
         if (e.status === 400) {
           applyFormErrors(this.form, e);
           // The one field is all there is to refuse, also when the API does not name it.
@@ -192,23 +193,11 @@ export class ResponseTimeDialog {
         } else if (e.code === 'common.concurrency_conflict') {
           // They see what the other person set before they decide to change it again.
           this.changedMeanwhile = true;
-          this.load(hadFocusOnSave);
+          this.load();
         } else {
           this.error.set(silentErrorKey(e));
-          if (hadFocusOnSave) this.returnToSave();
         }
       },
     });
-  }
-
-  /** It lost the focus while it was disabled. Someone who has moved on meanwhile keeps their place. */
-  private returnToSave(): void {
-    this.moveFocus(returnTo('.save'));
-  }
-
-  /** Stays open while it is being saved, so that the inbox behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

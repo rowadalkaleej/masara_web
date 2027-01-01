@@ -13,7 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, WaitsDirective } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { HOLD_REASONS, HoldReason } from '../data-access/erasure.models';
 import { StudentInBranch } from '../data-access/models';
@@ -41,6 +41,7 @@ export type HoldDialogData = NamedStudent & StudentInBranch;
     MatRadioGroup,
     MatRadioButton,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.hold.title' | transloco }}</h2>
@@ -89,10 +90,10 @@ export type HoldDialogData = NamedStudent & StudentInBranch;
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'students.erasure.hold.action' | transloco }}
         </button>
       </mat-dialog-actions>

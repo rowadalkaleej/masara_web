@@ -318,7 +318,9 @@ describe('the sessions without a day', () => {
       'iep.sessions.number 3 24',
     ]);
     await page.click(page.button('iep.sessions.more', card(page)));
-    const [again, second] = page.http.match((r) => r.url === UNDATED);
+    await page.click(page.button('iep.sessions.more', card(page)));
+    const [again, second, ...more] = page.http.match((r) => r.url === UNDATED);
+    expect(more).toEqual([]);
     expect(second.request.params.get('page')).toBe('2');
     again.flush(pageOf([session(2), session(3)], 3));
     second.flush(pageOf([session(4)], 3));

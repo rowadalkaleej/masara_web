@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { IepSessionRecord } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { API, CONFLICT, IEP } from './testing/open-iep';
@@ -292,7 +293,9 @@ describe('the substitute of a session', () => {
     page.http.expectNone(`${SESSION}/substitute`);
     await page.click(page.el.querySelector<HTMLElement>('#substitute'));
     await page.click(document.querySelector<HTMLElement>('mat-option'));
+    page.button('common.save')!.focus();
     await page.click(page.button('common.save'));
+    expectFocusWaitsOn('common.save');
     page.http
       .expectOne(`${SESSION}/substitute`)
       .flush(...refusedWith('iep.sessions.substitute_not_on_care_team', 400));
@@ -329,6 +332,7 @@ describe('whether the guardian reads a session', () => {
     expect(words(card(page))).toContain(`${GUARDIAN}read`);
     button(page).focus();
     await page.click(button(page));
+    expectFocusWaitsOn(`${GUARDIAN}hide`);
     const sent = page.http.expectOne(`${SESSION}/guardian-view`);
     expect(sent.request.method).toBe('PUT');
     expect(sent.request.headers.get('If-Match')).toBe('"20"');
@@ -337,7 +341,7 @@ describe('whether the guardian reads a session', () => {
     await page.render();
     expect(words(card(page))).toContain(`${GUARDIAN}hidden`);
     expect(words(button(page))).toBe(`${GUARDIAN}show`);
-    expect(button(page).isConnected).toBe(true);
+    expectFocusOn(`${GUARDIAN}show`);
     await page.click(button(page));
     const back = page.http.expectOne(`${SESSION}/guardian-view`);
     expect(back.request.body).toEqual({ isHidden: false });

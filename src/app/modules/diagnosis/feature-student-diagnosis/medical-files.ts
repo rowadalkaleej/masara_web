@@ -11,6 +11,7 @@ import {
   FileOpeningsData,
   FileOpeningsDialog,
   saveAs,
+  WaitsDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFile } from '../data-access/models';
@@ -22,7 +23,15 @@ import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-
 @Component({
   selector: 'app-medical-files',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, GuardianVisibility, MatButton, MatIcon],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    DxNamePipe,
+    GuardianVisibility,
+    MatButton,
+    MatIcon,
+    WaitsDirective,
+  ],
   template: `
     @if (record().files; as files) {
       <div class="head">
@@ -44,7 +53,7 @@ import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-
                 <button
                   type="button"
                   class="link-button"
-                  [disabled]="opening() === f.id"
+                  [appWaits]="opening() === f.id"
                   (click)="open(f)"
                 >
                   <span class="cdk-visually-hidden">{{

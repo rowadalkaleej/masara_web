@@ -2,10 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { BranchContextService, provideTheme } from '@core';
-import { Subject, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { ScoreSheet } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { ScoreSheetPage } from './score-sheet';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const scale = {
   gradeSubjectId: 'gs1',
@@ -37,7 +38,7 @@ const sheet = {
 
 describe('the entry of scores', () => {
   /** Opens the sheet of the only group and subject. */
-  async function open() {
+  async function open(saving: Observable<ScoreSheet> = of(sheet)) {
     const answers: Subject<ScoreSheet>[] = [];
     TestBed.configureTestingModule({
       imports: [
@@ -63,7 +64,7 @@ describe('the entry of scores', () => {
             groups: () => of([{ id: 'g1', nameAr: 'فصل', nameEn: 'Class' }]),
             sheetSubjects: () => of([{ scale, canEnter: true }]),
             masteryLevels: () => of([]),
-            saveSheet: () => of(sheet),
+            saveSheet: () => saving,
             sheet: () => {
               const answer = new Subject<ScoreSheet>();
               answers.push(answer);
@@ -83,7 +84,13 @@ describe('the entry of scores', () => {
       .find((o) => o.textContent!.includes('فصل'))!
       .click();
     await fixture.whenStable();
-    return { el, answers, settle: () => fixture.whenStable() };
+    const enter = async (mark: string) => {
+      const cell = el.querySelector<HTMLInputElement>('[data-cell="0:0"]')!;
+      cell.value = mark;
+      cell.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    return { el, answers, enter, settle: () => fixture.whenStable() };
   }
 
   it('says that a sheet loads until it is there', async () => {
@@ -108,14 +115,30 @@ describe('the entry of scores', () => {
     expect(el.querySelector('tbody')!.textContent).toContain('RA-7');
   });
 
-  it('keeps the sheet in sight while it is read again after saving', async () => {
-    const { el, answers, settle } = await open();
+  it('has "Save" only with a change, which waits while it is sent and keeps the focus when it is refused', async () => {
+    const saved = new Subject<ScoreSheet>();
+    const { el, answers, settle, enter } = await open(saved);
     answers[0].next(sheet);
     await settle();
-    const cell = el.querySelector<HTMLInputElement>('[data-cell="0:0"]')!;
-    cell.value = '15';
-    cell.dispatchEvent(new Event('change'));
+    const save = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('common.save'),
+    )!;
+    expect(save.disabled).toBe(true);
+    await enter('15');
+    save.focus();
+    save.click();
     await settle();
+    expectFocusWaitsOn('common.save');
+    saved.error({ status: 503, code: 'unexpected' });
+    await settle();
+    expect(canBePressed(expectFocusOn('common.save'))).toBe(true);
+  });
+
+  it('keeps the sheet in sight while it is read again after saving', async () => {
+    const { el, answers, settle, enter } = await open();
+    answers[0].next(sheet);
+    await settle();
+    await enter('15');
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('common.save'))!.click();
     await settle();
     expect(answers).toHaveLength(2);

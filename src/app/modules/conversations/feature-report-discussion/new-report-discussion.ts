@@ -15,7 +15,15 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { ApiError, AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField, HasUnsavedChanges, PageAbove, PageHeader, childAbove } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  HasUnsavedChanges,
+  PageAbove,
+  PageHeader,
+  childAbove,
+  WaitsDirective,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -36,6 +44,7 @@ import { textControl } from '../ui/text-control';
     PageHeader,
     ReactiveFormsModule,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -64,10 +73,10 @@ import { textControl } from '../ui/text-control';
         </mat-form-field>
       </app-form-field>
       <div class="form-actions">
-        <button matButton="outlined" type="button" [disabled]="busy()" (click)="location.back()">
+        <button matButton="outlined" type="button" [appWaits]="busy()" (click)="location.back()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'conversations.report.send' | transloco }}
         </button>
       </div>

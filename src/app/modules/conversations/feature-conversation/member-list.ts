@@ -14,7 +14,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey } from '@shared';
+import { AppDatePipe, ConfirmService, ErrorKey, WaitsDirective } from '@shared';
 import { Observable, map } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson } from '../data-access/models';
@@ -28,14 +28,14 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
 @Component({
   selector: 'app-member-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, MatButton, WaitsDirective],
   template: `
     <section class="card" aria-labelledby="members-title">
       <div class="head">
         <h2 id="members-title" class="card-title">
           {{ 'conversations.members.title' | transloco }}
         </h2>
-        <button matButton="outlined" class="add" type="button" [disabled]="busy()" (click)="add()">
+        <button matButton="outlined" class="add" type="button" [appWaits]="busy()" (click)="add()">
           {{ 'conversations.members.add.action' | transloco }}
         </button>
       </div>
@@ -64,7 +64,7 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
                   matButton
                   class="permission"
                   type="button"
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   [attr.aria-describedby]="'member-' + m.user.userId"
                   (click)="changePermission(m)"
                 >
@@ -74,7 +74,7 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
                   matButton
                   class="remove"
                   type="button"
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   [attr.aria-describedby]="'member-' + m.user.userId"
                   (click)="remove(m)"
                 >
@@ -221,7 +221,6 @@ export class MemberList {
         .pipe(map((saved) => this.members().map((m) => (m.user.userId === userId ? saved : m)))),
       member,
       `conversations.members.changed.${permission}`,
-      '.permission',
     );
   }
 
@@ -242,7 +241,6 @@ export class MemberList {
         .pipe(map(() => this.without(member))),
       member,
       'conversations.members.remove.done',
-      '.remove',
     );
   }
 
@@ -258,7 +256,6 @@ export class MemberList {
     request: Observable<ConversationMember[]>,
     member: ConversationMember,
     doneKey: string,
-    button: '.permission' | '.remove',
   ): void {
     if (this.busy()) return;
     this.busy.set(true);
@@ -270,26 +267,17 @@ export class MemberList {
         if (this.destroyRef.destroyed) return;
         this.busy.set(false);
         this.changed.emit(members);
-        this.returnFocus(member, button);
+        // The button is gone with a member who was removed.
+        this.moveFocus((host) =>
+          isFocusLeftBy(null) ? host.querySelector<HTMLElement>('.add') : null,
+        );
       },
       error: (e: ApiError) => {
         if (this.destroyRef.destroyed) return;
         this.busy.set(false);
         this.error.set(silentErrorKey(e));
         if (e.status === 404 || e.status === 409) this.outdated.emit();
-        this.returnFocus(member, button);
       },
-    });
-  }
-
-  /** The button lost the focus while it was disabled, and is gone with a member who was removed. */
-  private returnFocus({ user }: ConversationMember, button: string): void {
-    this.moveFocus((host) => {
-      const row = [...host.querySelectorAll<HTMLElement>('li')].find(
-        (li) => li.dataset['id'] === user.userId,
-      );
-      const used = row?.querySelector<HTMLElement>(button) ?? null;
-      return isFocusLeftBy(used) ? (used ?? host.querySelector<HTMLElement>('.add')) : null;
     });
   }
 }

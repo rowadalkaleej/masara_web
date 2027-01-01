@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, HasUnsavedChanges } from '@shared';
+import { DateField, FormField, HasUnsavedChanges, WaitsDirective } from '@shared';
 import { Observable, map } from 'rxjs';
 import { ConfirmedDays, IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -72,6 +72,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
     MatButton,
     MatFormField,
     MatInput,
+    WaitsDirective,
   ],
   template: `
     @let id = serviceId();
@@ -115,7 +116,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
               class="calculated"
               matButton="outlined"
               type="button"
-              [disabled]="store.busy()"
+              [appWaits]="store.busy()"
               (click)="calculate()"
             >
               {{ 'iep.services.actions.total.calculate' | transloco }}
@@ -141,11 +142,11 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
         }
       }
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit(null)">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit(null)">
           {{ 'common.cancel' | transloco }}
         </button>
         @if (action !== 'provider' || hasOthers()) {
-          <button matButton="filled" type="submit" [disabled]="store.busy()">
+          <button matButton="filled" type="submit" [appWaits]="store.busy()">
             {{ 'iep.services.actions.' + action + '.send' | transloco }}
           </button>
         }

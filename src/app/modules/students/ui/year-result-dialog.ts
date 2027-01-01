@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, NavBadgesService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField } from '@shared';
+import { DateField, FormField, WaitsDirective, staysOpenWhile } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import { OUTCOMES, YearOutcome, YearResultItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -60,6 +60,7 @@ const valuesOf = (r: YearResultItem | null) => ({
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -139,21 +140,21 @@ const valuesOf = (r: YearResultItem | null) => ({
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.close' | transloco }}
         </button>
         @if (item(); as r) {
           @if (r.status !== 'Approved') {
-            <button matButton="outlined" type="button" (click)="act('approve')" [disabled]="busy()">
+            <button matButton="outlined" type="button" (click)="act('approve')" [appWaits]="busy()">
               {{ 'students.scores.approve' | transloco }}
             </button>
           } @else if (!r.publishedAt) {
-            <button matButton="outlined" type="button" (click)="act('publish')" [disabled]="busy()">
+            <button matButton="outlined" type="button" (click)="act('publish')" [appWaits]="busy()">
               {{ 'students.scores.publish' | transloco }}
             </button>
           }
         }
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -186,6 +187,10 @@ export class YearResultDialog {
     generalNote: new FormControl(this.first.generalNote, { nonNullable: true }),
   });
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
@@ -213,11 +218,11 @@ export class YearResultDialog {
   }
 
   private run(request: Observable<YearResultItem>): void {
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     request.subscribe({
       next: (r) => {
-        this.setBusy(false);
+        this.busy.set(false);
         // The menu counts the results that wait for approval.
         if (r.status !== this.item()?.status) this.badges.refresh(true);
         this.show(r);
@@ -227,7 +232,7 @@ export class YearResultDialog {
           this.showLatest();
           return;
         }
-        this.setBusy(false);
+        this.busy.set(false);
         this.error.set(studentsErrorKey(e));
       },
     });
@@ -239,7 +244,7 @@ export class YearResultDialog {
       .readLatest()
       .pipe(catchError(() => of(undefined)))
       .subscribe((latest) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (latest) this.show(latest.result);
         this.error.set(
           latest ? 'definitions.errors.concurrency_conflict' : 'errors.concurrencyConflict',
@@ -251,11 +256,5 @@ export class YearResultDialog {
   private show(item: YearResultItem | null): void {
     this.item.set(item);
     this.form.reset(valuesOf(item));
-  }
-
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from './testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from './testing';
 
 describe('expectFocusOn', () => {
   function show(html: string) {
@@ -75,5 +75,24 @@ describe('expectFocusWaitsOn', () => {
     expect(() => expectFocusWaitsOn('Remove')).toThrow(
       '"Remove" does not wait: it can be pressed again',
     );
+  });
+});
+
+describe('canBePressed', () => {
+  it.each([
+    ['<button>Save</button>', true],
+    ['<button aria-disabled="false">Save</button>', true],
+    ['<button disabled>Save</button>', false],
+    ['<button aria-disabled="true">Save</button>', false],
+  ])('%s: %s', (html, expected) => {
+    const page = document.createElement('div');
+    page.innerHTML = html;
+    expect(canBePressed(page.firstElementChild!)).toBe(expected);
+  });
+});
+
+describe('tryToClose', () => {
+  it('fails when there is no button to press, and does not pass as a dialog that stays open', () => {
+    expect(() => tryToClose()).toThrow('No dialog with a button to close is open');
   });
 });

@@ -12,7 +12,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService, LanguageService } from '@core';
-import { localText } from '@shared';
+import { localText, WaitsDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { GuardianPortalNotice } from '../data-access/models';
 
@@ -24,7 +24,7 @@ import { GuardianPortalNotice } from '../data-access/models';
 @Component({
   selector: 'app-guardian-portal-closed',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, RouterLink],
+  imports: [TranslocoPipe, MatButton, RouterLink, WaitsDirective],
   template: `
     <h1 #heading class="title" tabindex="-1">
       {{ 'identity.guardianPortalClosed.title' | transloco }}
@@ -46,10 +46,10 @@ import { GuardianPortalNotice } from '../data-access/models';
         <a routerLink="/auth/sign-in">{{ 'identity.guardianPortalClosed.signIn' | transloco }}</a>
       </p>
       <div class="actions">
-        <button matButton="filled" type="button" [disabled]="trying()" (click)="tryAgain()">
+        <button matButton="filled" type="button" [appWaits]="trying()" (click)="tryAgain()">
           {{ 'identity.guardianPortalClosed.tryAgain' | transloco }}
         </button>
-        <button matButton type="button" [disabled]="leaving()" (click)="signOut()">
+        <button matButton type="button" [appWaits]="leaving()" (click)="signOut()">
           {{ 'layout.signOut' | transloco }}
         </button>
       </div>

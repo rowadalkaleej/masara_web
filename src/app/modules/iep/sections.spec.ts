@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { HistoryChange, HistoryItem, Iep, IepObjective } from './data-access/models';
 import {
   IepBehaviour,
@@ -271,7 +271,12 @@ describe('the behaviour plan', () => {
     const plan = card(page, 'behaviour-plan');
     await page.click(page.button('iep.edit', plan));
     await typeIn(page, 'what-to-do-b1', 'Offer the red card');
+    page.button('common.save', plan)!.focus();
     await page.click(page.button('common.save', plan));
+    expectFocusWaitsOn('common.save');
+    // Nothing is given up while it is on its way.
+    await page.click(page.button('common.cancel', plan));
+    expect(plan.querySelector('form')).not.toBeNull();
     page.http.expectOne(`${PLAN}/b1`).flush(...CONFLICT);
     await page.render();
     page.http

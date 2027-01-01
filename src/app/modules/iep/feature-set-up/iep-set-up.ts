@@ -14,18 +14,16 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   BarAction,
-  HasUnsavedChanges,
   LoadFailed,
   Loaded,
   LocalNamePipe,
-  PageHeader,
   Tag,
-  TitleActions,
   localName,
   ageInWords,
   translationChanges,
-  StudentAbovePipe,
   Skeleton,
+  WaitsDirective,
+  focusAfterRemoval,
 } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -38,10 +36,8 @@ import {
   SetUpOptions,
 } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
-import { EndActions } from '../feature-iep/end-actions';
 import { PrepareNext } from '../feature-iep/prepare-next';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
-import { IepStudentLinePipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { TemplateCard } from '../ui/template-card';
 import { TemplatePage } from './template-page';
 
@@ -63,22 +59,17 @@ interface Card {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
-    PageHeader,
-    StudentAbovePipe,
-    IepStudentNamePipe,
     DraftRefusalAlert,
     LoadFailed,
     LocalNamePipe,
-    IepStudentLinePipe,
     PrepareNext,
     TemplateCard,
     TemplatePage,
     Tag,
     MatButton,
     Skeleton,
-    TitleActions,
+    WaitsDirective,
   ],
-  providers: [EndActions],
   template: `
     @let i = iep();
     @if (opened(); as o) {
@@ -91,26 +82,6 @@ interface Card {
         (use)="useTemplate(o.id)"
       />
     } @else {
-      <app-page-header
-        [title]="(isNew() ? 'iep.setUp.title' : 'iep.setUp.changeTitle') | transloco"
-        [subtitle]="i.student | iepStudentLine"
-        [above]="
-          i.student.id
-            | studentAbove
-              : (i.student | iepStudentName)
-              : [
-                  { labelKey: 'iep.list.title', link: ['/iep/students', i.student.id] },
-                  { labelKey: 'iep.title', link: ['/iep/ieps', i.id] },
-                ]
-        "
-      >
-        <app-title-actions
-          actions
-          [inBar]="actions()"
-          [inMenu]="isNew() ? end.actions() : []"
-          [inMenuLabelKey]="end.menuKey()"
-        />
-      </app-page-header>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
@@ -132,8 +103,11 @@ interface Card {
           <button
             matButton="outlined"
             type="button"
+            data-after-removal="add"
+            data-removal-list="ranges"
             [attr.aria-expanded]="choosing()"
-            [disabled]="!ready() || store.busy()"
+            [disabled]="offered.failed()"
+            [appWaits]="offered.loading() || store.busy()"
             (click)="choosing.set(!choosing())"
           >
             {{ rangeButton() | transloco }}
@@ -145,6 +119,7 @@ interface Card {
               <button
                 [matButton]="r.id === i.ageRange?.id ? 'filled' : 'outlined'"
                 type="button"
+                data-removes="ranges"
                 [attr.aria-pressed]="r.id === i.ageRange?.id"
                 (click)="chooseRange(r)"
               >
@@ -177,7 +152,8 @@ interface Card {
               <button
                 matButton="filled"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
+                data-removes
                 (click)="useTemplate(other.id)"
               >
                 {{ 'iep.setUp.question.yes' | transloco: { name: nameOf(other) } }}
@@ -185,7 +161,8 @@ interface Card {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
+                data-removes
                 (click)="question.set(null)"
               >
                 {{ 'iep.setUp.question.no' | transloco: { name: nameOf(i.template) } }}
@@ -225,7 +202,8 @@ interface Card {
           <button
             matButton="filled"
             type="button"
-            [disabled]="!ready() || !!question() || store.busy()"
+            [disabled]="offered.failed() || !!question()"
+            [appWaits]="offered.loading() || store.busy()"
             [attr.aria-describedby]="question() ? 'answer-first' : null"
             (click)="start()"
           >
@@ -293,7 +271,7 @@ interface Card {
     }
   `,
 })
-export class IepSetUp implements HasUnsavedChanges {
+export class IepSetUp {
   private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
@@ -301,8 +279,6 @@ export class IepSetUp implements HasUnsavedChanges {
   private readonly translations = translationChanges();
   protected readonly drafts = inject(NewDrafts);
   protected readonly store = inject(IepStore);
-  /** A Draft that was made by mistake is not started first. */
-  protected readonly end = inject(EndActions);
 
   readonly iep = input.required<Iep>();
   /** The template whose page is open. */
@@ -323,14 +299,14 @@ export class IepSetUp implements HasUnsavedChanges {
       this.question.set(this.openQuestion(options));
     },
   );
-  protected readonly ready = computed(() => !this.offered.loading() && !this.offered.failed());
 
   /** Nobody has pressed start yet. */
   protected readonly isNew = computed(() => {
     const { status, setUpAt } = this.iep();
     return status === 'Draft' && !setUpAt;
   });
-  protected readonly actions = computed<BarAction[]>(() =>
+  /** For the title bar of the page. */
+  readonly actions = computed<BarAction[]>(() =>
     this.isNew()
       ? []
       : [{ key: 'plan', labelKey: 'iep.setUp.toPlan', link: ['/iep/ieps', this.iep().id] }],
@@ -347,7 +323,8 @@ export class IepSetUp implements HasUnsavedChanges {
     if (this.choosing()) return 'iep.setUp.closeRanges';
     return this.iep().ageRange ? 'iep.setUp.changeRange' : 'iep.setUp.chooseRange';
   });
-  protected readonly opened = computed(() =>
+  /** Its page has a title bar of its own. */
+  readonly opened = computed(() =>
     this.iep().canSwitchTemplate
       ? this.offered.value()?.templates.find((o) => o.id === this.templateId())
       : undefined,
@@ -369,6 +346,7 @@ export class IepSetUp implements HasUnsavedChanges {
   });
 
   constructor() {
+    focusAfterRemoval(() => [this.choosing(), this.question()]);
     effect(() => {
       this.store.outdated();
       untracked(() => {
@@ -376,10 +354,6 @@ export class IepSetUp implements HasUnsavedChanges {
         this.offered.reload();
       });
     });
-  }
-
-  hasUnsavedChanges(): boolean {
-    return this.end.hasUnsavedChanges();
   }
 
   protected nameOf(entry: IepEntry): string {

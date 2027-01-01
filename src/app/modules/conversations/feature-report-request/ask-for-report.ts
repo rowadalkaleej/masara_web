@@ -14,11 +14,10 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AUTH_ERROR, ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField } from '@shared';
+import { ErrorKey, FormField, WaitsDirective } from '@shared';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
 import { ReportRequestsApi } from '../data-access/report-requests.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 
 /** A guardian asks for a progress report about their child, whose id is the dialog's data. Leads to the conversation it opens. */
 @Component({
@@ -35,6 +34,7 @@ import { focusMover, returnTo } from '../ui/focus';
     MatInput,
     ReactiveFormsModule,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.reportRequest.ask.title' | transloco }}</h2>
@@ -62,10 +62,10 @@ import { focusMover, returnTo } from '../ui/focus';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" class="send" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'conversations.reportRequest.ask.send' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -87,7 +87,6 @@ export class AskForReport {
   private readonly ref = inject<MatDialogRef<AskForReport>>(MatDialogRef);
   private readonly router = inject(Router);
   private readonly studentId = inject<string>(MAT_DIALOG_DATA);
-  private readonly moveFocus = focusMover();
 
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
@@ -120,8 +119,6 @@ export class AskForReport {
         }
         this.busy.set(false);
         this.error.set(applyFormErrors(this.form, e, silentErrorKey));
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.send'));
       },
     });
   }

@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, StudentActionTarget, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { EducationalDiagnosis, ReDiagnosisOptions, Referral } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
 import { ReferDialog } from './feature-referrals/refer-dialog';
@@ -251,6 +252,11 @@ describe('diagnosis screens', () => {
     await open('/diagnosis/referrals/r1', []);
     http.expectOne(`${API}/referrals/r1`).flush(submitted);
     await render();
+    button('accept.action')!.focus();
+    button('accept.action')!.click();
+    await render();
+    expect(asked).toBe(1);
+    expectFocusWaitsOn('accept.action');
     button('accept.action')!.click();
     await render();
     expect(asked).toBe(1);
@@ -260,6 +266,8 @@ describe('diagnosis screens', () => {
     await render();
     expect(el().querySelector('a[href="/diagnosis/educational-diagnoses/d1"]')).toBeTruthy();
     expect(button('accept.action')).toBeUndefined();
+    // The buttons are gone: the title of the page has it.
+    expectFocusOn('diagnosis.referrals.title');
   });
 
   it.each([
@@ -590,7 +598,12 @@ describe('diagnosis screens', () => {
     await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
+    button('guardian.no')!.focus();
     button('guardian.no')!.click();
+    await render();
+    expectFocusWaitsOn('guardian.no');
+    button('guardian.no')!.click();
+    button('guardian.yes')!.click();
     await render();
     http.expectOne(`${API}/educational-diagnoses/d1/tell-guardian`).flush({
       ...diagnosis,

@@ -12,7 +12,7 @@ import {
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, Tag, WaitsDirective } from '@shared';
 import { IepSession, SessionPlace } from '../data-access/session-models';
 import { SessionsStore } from '../data-access/sessions.store';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
@@ -50,6 +50,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     SessionLink,
     SessionMark,
     Tag,
+    WaitsDirective,
   ],
   template: `
     @let s = session();
@@ -86,15 +87,15 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
           [max]="store.lastDay()"
         />
         <div class="form-actions">
-          <button matButton type="button" [disabled]="isBusy()" (click)="close()">
+          <button matButton type="button" [appWaits]="isBusy()" (click)="close()">
             {{ 'common.cancel' | transloco }}
           </button>
           @if (s.plannedDate) {
-            <button matButton="outlined" type="button" [disabled]="isBusy()" (click)="clear()">
+            <button matButton="outlined" type="button" [appWaits]="isBusy()" (click)="clear()">
               {{ 'iep.sessions.clearDay' | transloco }}
             </button>
           }
-          <button matButton="filled" type="submit" [disabled]="isBusy()">
+          <button matButton="filled" type="submit" [appWaits]="isBusy()">
             {{ 'common.save' | transloco }}
           </button>
         </div>

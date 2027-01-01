@@ -15,7 +15,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
@@ -61,6 +61,7 @@ const [MIN_MINUTES, MAX_MINUTES] = [5, 240];
     MatInput,
     MatOption,
     MatSelect,
+    WaitsDirective,
   ],
   template: `
     @let id = service()?.id ?? 'new';
@@ -149,10 +150,10 @@ const [MIN_MINUTES, MAX_MINUTES] = [5, 240];
         <p class="muted">{{ 'iep.services.totalLater' | transloco }}</p>
       }
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ cancelKey() | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ submitKey() | transloco }}
         </button>
       </div>

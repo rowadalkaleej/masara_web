@@ -1,5 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
-import { APIRequestContext, Browser, Locator, Page, expect, test as base } from '@playwright/test';
+import {
+  APIRequestContext,
+  Browser,
+  BrowserContextOptions,
+  Locator,
+  Page,
+  expect,
+  test as base,
+} from '@playwright/test';
 
 /** Demo users seeded by the API (BRD fixture). */
 export const AHMED = 'ahmed@demo.masara.local';
@@ -104,8 +112,12 @@ export async function asHeadSupervisor(
 }
 
 /** A second, separate browser session, as another person on another computer. */
-export async function newSession(browser: Browser, language: Language = 'en'): Promise<Page> {
-  const context = await browser.newContext({ locale: 'en-US' });
+export async function newSession(
+  browser: Browser,
+  language: Language = 'en',
+  options: BrowserContextOptions = {},
+): Promise<Page> {
+  const context = await browser.newContext({ locale: 'en-US', ...options });
   await context.addInitScript((lang) => localStorage.setItem('masara.lang', lang), language);
   return context.newPage();
 }
@@ -430,4 +442,46 @@ export async function openYear(api: ApiAs): Promise<OpenYear> {
     await api.post(`${path}/${id}/activate`, {});
   }
   return { ...(await api.get<Omit<OpenYear, 'id'>>(`${path}/${id}`)), id };
+}
+
+/** The requests of a page that `holdRequests` holds. */
+export interface HeldRequests {
+  /** How many were sent since. */
+  sent(): number;
+  /** Answers those that wait with 503. Later ones reach the API. */
+  refuse(): void;
+  /** Lets those that wait go on to the API, and later ones too. */
+  release(): void;
+}
+
+/** Keeps the requests to this address waiting, so that a test can look at the page while one is sent. */
+export async function holdRequests(page: Page, url: RegExp, method: string): Promise<HeldRequests> {
+  let sent = 0;
+  let isHeld = true;
+  let decide!: (isRefused: boolean) => void;
+  const decision = new Promise<boolean>((resolve) => (decide = resolve));
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    sent++;
+    if (!isHeld || !(await decision)) return route.fallback();
+    await route.fulfill({ status: 503, json: { code: 'test.unavailable' } });
+  });
+  const end = (isRefused: boolean) => {
+    isHeld = false;
+    decide(isRefused);
+  };
+  return { sent: () => sent, refuse: () => end(true), release: () => end(false) };
+}
+
+/** Tells which titles got the focus since it was asked last. A screen reader reads each of them. */
+export async function countTitles(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const read: string[] = [];
+    Object.assign(window, { titlesRead: read });
+    document.addEventListener('focusin', ({ target }) => {
+      if (target instanceof HTMLHeadingElement) read.push(target.textContent.trim());
+    });
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { titlesRead: string[] }).titlesRead.splice(0));
 }

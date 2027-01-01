@@ -5,7 +5,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
-import { FormField, PageHeader } from '@shared';
+import { FormField, PageHeader, WaitsDirective } from '@shared';
 import { MyContact } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -33,6 +33,7 @@ import {
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -80,7 +81,7 @@ import {
             </mat-form-field>
           </app-form-field>
         }
-        <button matButton="tonal" type="submit" [disabled]="busy()">
+        <button matButton="tonal" type="submit" [appWaits]="busy()">
           {{
             (codeSent() ? 'students.myContact.changePhone' : 'students.myContact.sendCode')
               | transloco
@@ -140,7 +141,7 @@ import {
       <h3>{{ 'students.address.title' | transloco }}</h3>
       <app-address-fields [group]="form.controls.address" prefix="my-address" />
       <div class="actions">
-        <button matButton="filled" type="submit" [disabled]="busy() || !contact()">
+        <button matButton="filled" type="submit" [disabled]="!contact()" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

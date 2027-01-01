@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
@@ -28,6 +27,9 @@ import {
   applyDefinitionErrors,
   clearApiErrors,
   inlineApiErrorKey,
+  WaitsDirective,
+  staysOpenWhile,
+  closesByButtonOnly,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { CatalogApi, LocalizedText, OwnTextItem } from '../data-access/catalog.api';
@@ -73,6 +75,7 @@ const pair = (text: LocalizedText, max: number) => {
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -139,10 +142,10 @@ const pair = (text: LocalizedText, max: number) => {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'catalog.ownText.add' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -184,7 +187,8 @@ export class OwnTextDialog implements HasUnsavedChanges {
       // Without fields for the wording, what the API says about it is shown above the form.
       (this.form as FormGroup).removeControl('wording');
     }
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.hold());
+    closesByButtonOnly(this.form);
+    staysOpenWhile(() => this.saving());
   }
 
   /** The page behind it asks before it is left. */
@@ -198,7 +202,7 @@ export class OwnTextDialog implements HasUnsavedChanges {
     if (this.form.invalid || this.saving()) return;
     const { goalId, wording } = this.form.getRawValue();
     const trimmed = ({ ar, en }: { ar: string; en: string }) => ({ ar: ar.trim(), en: en.trim() });
-    this.busy(true);
+    this.saving.set(true);
     this.errors.set([]);
     this.api
       .decideOwnText(
@@ -221,7 +225,7 @@ export class OwnTextDialog implements HasUnsavedChanges {
           this.ref.close(true);
         },
         error: (error: ApiError) => {
-          this.busy(false);
+          this.saving.set(false);
           const key = inlineApiErrorKey(error);
           if (error.code === 'validation.failed') {
             this.errors.set([...new Set(applyDefinitionErrors(this.form, error))]);
@@ -233,18 +237,5 @@ export class OwnTextDialog implements HasUnsavedChanges {
           }
         },
       });
-  }
-
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.hold();
-  }
-
-  /**
-   * Stays open while it is being saved, so that the list behind it learns of it. Once something was changed, only
-   * Cancel closes it: a click beside it or the Escape key would lose the edit.
-   */
-  private hold(): void {
-    this.ref.disableClose = this.saving() || this.form.dirty;
   }
 }
