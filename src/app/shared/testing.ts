@@ -65,3 +65,34 @@ export function tryToClose(): void {
   pressEscape();
   outside.click();
 }
+
+/**
+ * Presses the arrow of the first of three entries until it is the last, and once more, each time on what has the focus, as somebody
+ * with a keyboard does. Fails when another entry moves, when the focus does not stay with the entry, or when its new place is not
+ * read. `nameAt` gives the name that the arrows of the entry have at a place. Test helper only.
+ */
+export async function expectArrowsToFollow(
+  press: (button: HTMLElement) => unknown,
+  order: () => string[],
+  [a, b, c]: readonly [string, string, string],
+  nameAt: (name: string, place: number) => string = (name) => name,
+): Promise<void> {
+  const down = (place: number) => `definitions.order.down · ${nameAt(a, place)}`;
+  const pressAgain = async (...expected: string[]) => {
+    await press(document.activeElement as HTMLElement);
+    const now = order().join(', ');
+    if (now !== expected.join(', ')) throw new Error(`${now}, and not ${expected.join(', ')}`);
+  };
+  document.querySelector<HTMLElement>(`button[aria-label="${down(1)}"]`)!.focus();
+  await pressAgain(b, a, c);
+  expectFocusOn(down(2));
+  await pressAgain(b, c, a);
+  expectFocusNotNowOn(down(3), 'definitions.order.isLast');
+  await pressAgain(b, c, a);
+  expectFocusNotNowOn(down(3), 'definitions.order.isLast');
+  // The announcer waits a moment.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const said = document.querySelector('.cdk-live-announcer-element')?.textContent ?? '';
+  if (!said.includes('definitions.order.moved'))
+    throw new Error(`The new place is not read: ${said}`);
+}

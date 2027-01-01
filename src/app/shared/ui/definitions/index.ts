@@ -4,6 +4,7 @@
  */
 export * from '../fields/definition-picker';
 export * from './definition-actions.service';
+export * from './move-buttons';
 export * from './order-dialog';
 export * from './definition-list-page';
 export * from './definition-history';

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideHttp, provideTheme } from '@core';
+import { expectArrowsToFollow } from '@shared/testing';
 import { Subtype, SubtypesField, errorRow, subtypesError } from './subtypes';
 
 const subtype = (code: string, nameAr = 'م', nameEn = 'S'): Subtype => ({ code, nameAr, nameEn });
@@ -69,6 +70,7 @@ describe('SubtypesField', () => {
     fixture.componentRef.setInput('control', control);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
     const click = (label: string) => {
       el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
       fixture.detectChanges();
@@ -80,13 +82,25 @@ describe('SubtypesField', () => {
     const { control, click } = setup([subtype('A'), subtype('B')]);
     expect(control.dirty).toBe(false);
 
-    click('definitions.order.down 1');
+    click('definitions.order.down · م');
     expect((control.value as Subtype[]).map((s) => s.code)).toEqual(['B', 'A']);
 
     click('common.remove 1');
     click('common.remove 1');
     expect(control.value).toBeNull();
     expect(control.valid).toBe(true);
+  });
+
+  it('keeps the focus on the row that is moved, also when it is pressed again', async () => {
+    const { control, fixture } = setup(['A', 'B', 'C'].map((name) => subtype(name, name, name)));
+    await expectArrowsToFollow(
+      (button) => {
+        button.click();
+        return fixture.whenStable();
+      },
+      () => (control.value as Subtype[]).map((s) => s.code),
+      ['A', 'B', 'C'],
+    );
   });
 
   it('gives the focus of a removed row to the next one, and to "Add" after the last one', () => {

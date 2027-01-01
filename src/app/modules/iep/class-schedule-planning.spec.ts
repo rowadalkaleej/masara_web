@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, expectFocusNotNowOn } from '@shared/testing';
 import { ScheduleDayChoice, ScheduleItem } from './data-access/class-schedule-models';
 import { OpenOptions, PAGE, openClassSchedule, words } from './testing/open-class-schedule';
 import {
@@ -438,6 +438,7 @@ describe('planning in the Class Schedule', () => {
       up.focus();
       await p.press('up', 'x-salem');
       expect(document.activeElement).toBe(up);
+      expectFocusNotNowOn('Salem', 'definitions.order.isFirst');
       p.none('PUT', '/order');
     });
 

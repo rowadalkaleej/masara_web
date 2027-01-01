@@ -458,3 +458,33 @@ test(
     await expect(page.locator('#password')).toBeFocused();
   },
 );
+
+test(
+  'an entry that is moved with its arrow keeps the focus, to the end of the list and there too',
+  { tag: EVERY_BROWSER },
+  async ({ page }) => {
+    await signIn(page, AHMED);
+    await page.goto('/education/stages');
+    await page.getByRole('button', { name: 'Reorder', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const names = dialog.locator('li .name');
+    await expect(names.nth(2)).toBeVisible();
+    const before = await names.allInnerTexts();
+    const last = before.length - 1;
+    const down = dialog.getByRole('button', { name: `Move down · ${before[0]}`, exact: true });
+    await down.focus();
+    for (let place = 1; place <= last; place++) {
+      await page.keyboard.press('Enter');
+      await expect(names.nth(place)).toHaveText(before[0]);
+      await expect(down).toBeFocused();
+    }
+    await page.keyboard.press('Enter');
+    await expect(names).toHaveText([...before.slice(1), before[0]]);
+    await expect(down).toBeFocused();
+    await expect(down).toHaveAccessibleDescription('Already the last');
+    await expect(page.locator('.cdk-live-announcer-element')).toHaveText(
+      `${before[0]} is now number ${last + 1} of ${last + 1}.`,
+    );
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  },
+);

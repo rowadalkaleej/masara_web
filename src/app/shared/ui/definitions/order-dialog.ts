@@ -6,7 +6,7 @@ import {
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -20,6 +20,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { WaitsDirective } from '../../directives/waits.directive';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { TextLangDirective } from '../../directives/text-lang.directive';
+import { MoveButtons } from './move-buttons';
 
 export interface OrderItem {
   id: string;
@@ -36,7 +37,7 @@ export interface OrderDialogData {
 
 /**
  * Reorders a short list of siblings (stages, grades of a stage, levels, support levels): drag by the handle, or
- * "Move up" / "Move down" from the keyboard. Closes with the new order of ids, or nothing when cancelled.
+ * the arrows from the keyboard. Closes with the new order of ids, or nothing when cancelled.
  */
 @Component({
   selector: 'app-order-dialog',
@@ -50,18 +51,18 @@ export interface OrderDialogData {
     MatDialogActions,
     MatDialogClose,
     MatButton,
-    MatIconButton,
     MatIcon,
     TranslocoPipe,
     LocalNamePipe,
     TextLangDirective,
     WaitsDirective,
+    MoveButtons,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       <ol class="list" cdkDropList (cdkDropListDropped)="drop($event)">
-        @for (item of items(); track item.id; let i = $index; let last = $last) {
+        @for (item of items(); track item.id; let i = $index) {
           <li class="row" cdkDrag [class.inactive]="!item.isActive">
             <mat-icon cdkDragHandle svgIcon="drag_indicator" class="handle" />
             <span class="seq">{{ i + 1 }}</span>
@@ -69,24 +70,12 @@ export interface OrderDialogData {
             <span class="name"
               ><bdi>{{ item | localName }}</bdi></span
             >
-            <button
-              matIconButton
-              type="button"
-              [disabled]="i === 0"
-              (click)="move(i, -1)"
-              [attr.aria-label]="('definitions.order.up' | transloco) + ' ' + (item | localName)"
-            >
-              <mat-icon svgIcon="arrow_upward" />
-            </button>
-            <button
-              matIconButton
-              type="button"
-              [disabled]="last"
-              (click)="move(i, 1)"
-              [attr.aria-label]="('definitions.order.down' | transloco) + ' ' + (item | localName)"
-            >
-              <mat-icon svgIcon="arrow_downward" />
-            </button>
+            <app-move-buttons
+              [index]="i"
+              [count]="items().length"
+              [name]="item | localName"
+              (moved)="move(i, $event)"
+            />
           </li>
         }
       </ol>

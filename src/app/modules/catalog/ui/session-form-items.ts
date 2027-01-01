@@ -18,6 +18,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, Translate, focusAfterRemoval, listText, TextLangDirective } from '@shared';
+import { MoveButtons } from '@shared/definitions-ui';
 import {
   FILE_KINDS,
   QUESTION_TIMINGS,
@@ -146,10 +147,11 @@ abstract class ItemsField<T> implements OnInit {
     MatSelect,
     MatOption,
     MatCheckbox,
+    MoveButtons,
     TextLangDirective,
   ],
   template: `
-    @for (q of rows(); track $index; let i = $index; let last = $last) {
+    @for (q of rows(); track $index; let i = $index) {
       @let id = 'attr-questions-' + i;
       @let name = 'catalog.sessionForms.question' | transloco: { n: i + 1 };
       <div
@@ -163,24 +165,12 @@ abstract class ItemsField<T> implements OnInit {
             ><bdi>{{ name }}</bdi></strong
           >
           <span>
-            <button
-              matIconButton
-              type="button"
-              [disabled]="i === 0"
-              (click)="move(i, -1)"
-              [attr.aria-label]="('definitions.order.up' | transloco) + ' · ' + name"
-            >
-              <mat-icon svgIcon="arrow_upward" />
-            </button>
-            <button
-              matIconButton
-              type="button"
-              [disabled]="last"
-              (click)="move(i, 1)"
-              [attr.aria-label]="('definitions.order.down' | transloco) + ' · ' + name"
-            >
-              <mat-icon svgIcon="arrow_downward" />
-            </button>
+            <app-move-buttons
+              [index]="i"
+              [count]="rows().length"
+              [name]="name"
+              (moved)="move(i, $event)"
+            />
             <button
               matIconButton
               type="button"
