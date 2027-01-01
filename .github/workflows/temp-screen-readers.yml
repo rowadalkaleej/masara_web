@@ -13,8 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        reader: [nvda]
+        reader: [nvda, voiceover]
         language: [ar, en]
+        app: [before, after]
     runs-on: ${{ matrix.reader == 'nvda' && 'windows-2025' || 'macos-15' }}
     timeout-minutes: 40
     defaults:
@@ -24,15 +25,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm install --no-save --no-package-lock @guidepup/guidepup@0.40.0 @guidepup/playwright@0.21.0 @guidepup/setup@0.29.3
+      - if: matrix.app == 'before'
+        run: git checkout e616549 -- src public
       - run: npx ng build
       - if: matrix.reader == 'voiceover'
-        run: npx playwright install webkit
+        run: |
+          npx playwright install webkit
+          for corner in tl tr bl br; do defaults write com.apple.dock wvous-$corner-corner -int 1; done
+          killall Dock
       - run: npx guidepup setup --ci
       - run: npx guidepup install
       - name: Listen
@@ -41,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: words-${{ matrix.reader }}-${{ matrix.language }}
+          name: words-${{ matrix.reader }}-${{ matrix.language }}-${{ matrix.app }}
           path: screen-reader-words/
           if-no-files-found: ignore
           retention-days: 14

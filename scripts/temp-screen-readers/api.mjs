@@ -111,6 +111,7 @@ const ANSWERS = {
   '/lists/nationalities': [names('n1', 'الأولى', 'First nationality')],
   '/lists/names': [names('n1', 'الأولى', 'First nationality')],
   '/lists/education-levels': [names('l1', 'جامعي', 'University')],
+  '/grades/lookup': [names('gr1', 'الصف الأول', 'Grade one', { isActive: true })],
   '/definitions': paged([names('gr1', 'الصف الأول', 'Grade one', { isActive: true })]),
   '/identity/users': paged(users),
   '/identity/roles': paged([role]),

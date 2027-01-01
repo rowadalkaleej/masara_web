@@ -19,10 +19,16 @@ mkdirSync(OUT, { recursive: true });
 const api = await startApi();
 const web = await serveWeb('dist/masara-web/browser');
 web.forwardTo(api.address);
-const browser =
-  kind === 'voiceover'
-    ? await webkit.launch({ headless: false })
-    : await chromium.launch(kind === 'nvda' ? { headless: false, channel: 'chrome' } : {});
+// For NVDA a window without tabs: the keys of the computer go to the page, and not to the buttons of the browser.
+const context =
+  kind === 'nvda'
+    ? await chromium.launchPersistentContext('', {
+        ...{ headless: false, channel: 'chrome', baseURL: web.address, viewport: null },
+        args: [`--app=${web.address}/favicon.ico`],
+      })
+    : await (kind === 'voiceover' ? webkit.launch({ headless: false }) : chromium.launch()).then((b) =>
+        b.newContext({ baseURL: web.address, viewport: { width: 1280, height: 800 } }),
+      );
 const all = [];
 
 /** What has the focus, as the page has it. */
@@ -251,11 +257,10 @@ const SCENARIOS = {
 
 let failure;
 try {
-  const first = await browser.newContext({ baseURL: web.address, viewport: { width: 1280, height: 800 } });
-  const page = await first.newPage();
-  await page.goto('data:text/html,<title>Start</title><h1>Start</h1>');
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto('data:text/html,<title>Start</title><h1>Start</h1><button>One</button><button>Two</button>');
   await sr.start(page, kind === 'voiceover' ? 'org.webkit.Playwright' : 'Google Chrome');
-  console.log(`${sr.name} ${sr.version ?? ''} ${sr.settings ?? ''} · ${browser.browserType().name()} ${browser.version()}`);
+  console.log(`${sr.name} ${sr.version ?? ''} ${sr.settings ?? ''} · ${await page.evaluate(() => navigator.userAgent)}`);
   for (const language of languages.split(',')) {
     for (const [name, body] of Object.entries(SCENARIOS)) {
       // One window for all, so that it keeps the focus of the computer. The app starts anew.
@@ -268,7 +273,7 @@ try {
       for (const hold of api.holds) hold.release?.();
       api.holds = [];
       try {
-        await scenario(first, language, name, body);
+        await scenario(context, language, name, body);
       } catch (error) {
         console.log(`!! ${language} · ${name}: ${String(error).split('\n').slice(0, 4).join(' ')}`);
         await page.screenshot({ path: `${OUT}/${kind}-${language}-${name.replaceAll(' ', '-')}.png` }).catch(() => {});
@@ -279,12 +284,12 @@ try {
   failure = error;
   console.log('!! the run stopped:', error, error.cause ?? '');
   console.log('heard so far:', JSON.stringify(sr.timeline));
-  await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `${OUT}/stopped.png` }).catch(() => {});
+  await context.pages()[0]?.screenshot({ path: `${OUT}/stopped.png` }).catch(() => {});
 } finally {
   writeFileSync(`${OUT}/${kind}.json`, JSON.stringify(all, null, 1));
   console.log('calls without an answer:', [...api.unknown]);
   await sr.stop().catch((e) => console.log(String(e)));
-  await browser.close();
+  await context.close();
   web.close();
   api.close();
   process.exit(failure ? 1 : 0);

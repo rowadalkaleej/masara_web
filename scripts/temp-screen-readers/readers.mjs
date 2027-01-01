@@ -107,6 +107,7 @@ export class VoiceOver extends Reader {
     const { voiceOver } = require('@guidepup/guidepup');
     const { navigateVoiceOverToWebContent } = require('@guidepup/playwright/lib/navigateVoiceOverToWebContent.js');
     this.vo = voiceOver;
+    this.page = page;
     await voiceOver.start({ capture: 'initial' });
     await navigateVoiceOverToWebContent({ voiceOver, page, applicationId, capture: 'initial' });
     this.version = execFileSync('sw_vers', ['-productVersion'], { encoding: 'utf8' }).trim();
@@ -142,7 +143,8 @@ end repeat`;
     this.child?.kill();
     await this.vo.stop();
   }
-  press = (key) => this.vo.press(key, { capture: false });
+  /** By the browser: keys that are sent to the computer do not reach the page every time. */
+  press = (key) => this.page.keyboard.press(key);
   next = () => this.command('moveToNext');
   sayAll = () => this.command('readAllText');
   where = () => this.command('describeItemWithKeyboardFocus');
