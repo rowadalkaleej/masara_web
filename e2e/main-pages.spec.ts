@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import { faults } from './design-faults';
+import { overflow } from './diagnosis/guardian-support';
+import { newPhone } from './iep/session-support';
 import {
   AHMED,
   ApiAs,
@@ -190,3 +192,12 @@ for (const { language, dir, texts } of [
     });
   });
 }
+
+// Firefox on a phone makes the page four times as wide when something stands outside it at the side.
+test('a page in Arabic is as wide as a phone', { tag: EVERY_BROWSER }, async ({ browser }) => {
+  const phone = await newPhone(browser, 'ar');
+  await signIn(phone, AHMED);
+  await expect(phone.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await overflow(phone)).toBe(0);
+  await phone.context().close();
+});
