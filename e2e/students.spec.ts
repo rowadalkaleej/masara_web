@@ -400,6 +400,38 @@ test.describe('the student file, scores and the parent area', () => {
     },
   );
 
+  test(
+    'a mark that is typed while the others are saved stays, and is saved next',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      const saves = await holdRequests(page, /\/score-sheets$/, 'PUT');
+      await signIn(page, AHMED);
+      await openSheet(page);
+      const cell = page.locator('table input').first();
+      const save = page.getByRole('button', { name: 'Save', exact: true });
+      const submit = page.getByRole('button', { name: 'Submit for approval' });
+      await cell.fill('61');
+      await save.focus();
+      await page.keyboard.press('Enter');
+      await expect(save).toHaveAttribute('aria-disabled', 'true');
+      await page.keyboard.press('Enter');
+      await cell.fill('62');
+      await cell.press('Tab');
+      saves.release();
+      await expect(page.getByText('Scores saved.')).toBeVisible();
+      await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(cell).toHaveValue('62');
+      await expect(submit).toHaveAccessibleDescription('Save your changes first');
+      expect(saves.sent()).toBe(1);
+
+      await save.click();
+      await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+      expect(saves.sent()).toBe(2);
+      await openSheet(page);
+      await expect(cell).toHaveValue('62');
+    },
+  );
+
   // S-AC-05/09: the file's tabs; S15/S16: a mark entered on the sheet is saved and submitted.
   test('the file shows every tab and a mark is entered on the score sheet', async ({ page }) => {
     await signIn(page, AHMED);
