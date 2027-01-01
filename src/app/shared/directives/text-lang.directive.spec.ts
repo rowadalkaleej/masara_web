@@ -71,6 +71,13 @@ describe('the language of a text', () => {
     ['ar', 'RA-2026-001', null],
     ['en', 'يحكي قصة · A_LONG_CODE', 'ar'],
     ['ar', 'SARA', 'en'],
+    // So does the letter of a class, and a number that stands against a name takes nothing away from it.
+    ['en', 'فصل A', 'ar'],
+    ['en', 'فصل AB', 'ar'],
+    ['en', 'فصل1', 'ar'],
+    ['en', 'فصل A1', 'ar'],
+    ['ar', 'Class1', 'en'],
+    ['ar', 'A1', null],
   ])('on a page in %s, "%s" is marked as %s', async (page, name, lang) => {
     const { langOf } = await open(page, name);
     expect(langOf()).toBe(lang);
@@ -98,6 +105,15 @@ describe('the language of a text', () => {
     names.name.set('Mona');
     await fixture.whenStable();
     expect(langOf()).toBeNull();
+  });
+
+  it('leaves the element alone while neither the text nor the page changes', async () => {
+    const { fixture, names } = await open('en', 'Sara');
+    const element = (fixture.nativeElement as HTMLElement).querySelector('#plain')!;
+    const removed = vi.spyOn(element, 'removeAttribute');
+    names.isShown.set(true);
+    await fixture.whenStable();
+    expect(removed).not.toHaveBeenCalled();
   });
 
   it('keeps up with a part of the text that comes later', async () => {

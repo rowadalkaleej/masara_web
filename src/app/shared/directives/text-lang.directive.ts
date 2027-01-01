@@ -1,10 +1,10 @@
 import { AfterViewChecked, Directive, ElementRef, effect, inject } from '@angular/core';
 import { LanguageCode, LanguageService } from '@core';
 
-/** A number with letters, such as that of a student. It is read alike in both languages. */
-const NUMBER = /\S*\d\S*/g;
-/** A code such as `IEP` or `A_LONG_CODE`. Beside a name it says nothing about its language. */
-const CODE = /(?<!\p{L})[A-Z][A-Z_-]+(?!\p{L})/gu;
+/** A code with digits, such as the number of a student. It is read alike in both languages. */
+const NUMBER = /(?<![\p{L}\d])[A-Z\d_-]*\d[A-Z\d_-]*(?!\p{L})/gu;
+/** A code such as `IEP`, `A_LONG_CODE` or the letter of a class. Beside a name it says nothing about its language. */
+const CODE = /(?<!\p{L})[A-Z][A-Z_-]*(?!\p{L})/gu;
 
 const scripts = (text: string) =>
   [/\p{Script=Arabic}/u, /\p{Script=Latin}/u].map((s) => s.test(text));
@@ -30,6 +30,7 @@ function languageOf(text: string): LanguageCode | null {
 export class TextLangDirective implements AfterViewChecked {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly language = inject(LanguageService);
+  private marked: { text: string; page: LanguageCode } | null = null;
 
   constructor() {
     // The page can change its language and leave the text as it is.
@@ -42,9 +43,11 @@ export class TextLangDirective implements AfterViewChecked {
 
   private mark(page: LanguageCode): void {
     const { element } = this;
-    const own = languageOf(
-      element instanceof HTMLInputElement ? element.value : element.textContent,
-    );
+    const text = element instanceof HTMLInputElement ? element.value : element.textContent;
+    // Most checks change neither.
+    if (text === this.marked?.text && page === this.marked.page) return;
+    this.marked = { text, page };
+    const own = languageOf(text);
     if (own && own !== page) element.lang = own;
     else element.removeAttribute('lang');
   }
