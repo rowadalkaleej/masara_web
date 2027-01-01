@@ -183,7 +183,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           }
           @if (current(); as e) {
             <span
-              >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
+              >{{ e | localPair: 'branch' }} · {{ e | localPair: 'grade' }} ·
               {{ e | localPair: 'group' }}</span
             >
           }

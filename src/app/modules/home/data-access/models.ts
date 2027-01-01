@@ -89,7 +89,8 @@ export interface MyChild {
   fullNameAr: string;
   fullNameEn: string | null;
   studentNumber: string;
-  branchName: string | null;
+  branchNameAr: string | null;
+  branchNameEn: string | null;
   gradeNameAr: string | null;
   gradeNameEn: string | null;
   groupNameAr: string | null;

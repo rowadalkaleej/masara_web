@@ -44,6 +44,7 @@ import { nationalityList } from './student-form';
 import {
   AddressFields,
   NameFields,
+  LocalPairPipe,
   StudentNamePipe,
   addressForm,
   addressValue,
@@ -142,6 +143,7 @@ function linkForm() {
     FormField,
     ListSelect,
     LocalPhonePipe,
+    LocalPairPipe,
     StudentNamePipe,
     NameFields,
     AddressFields,
@@ -218,7 +220,7 @@ function linkForm() {
               <div>
                 {{ 'students.guardians.alreadyParentOf' | transloco }}
                 @for (c of existingChildren(); track c.studentId) {
-                  <span class="chip">{{ c | studentName }} · {{ c.branchName }}</span>
+                  <span class="chip">{{ c | studentName }} · {{ c | localPair: 'branch' }}</span>
                 }
               </div>
             }

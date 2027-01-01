@@ -67,7 +67,13 @@ describe('the relations of a student', () => {
   it('give the focus of a sibling that is unlinked to the next one, and after the last one to "Add"', async () => {
     const sibling = (studentId: string) => ({
       ...{ studentId, studentNumber: studentId, fullNameAr: studentId, fullNameEn: null },
-      ...{ relation: 'Brother', source: 'Added', branchName: 'الرياض', isLimited: false },
+      ...{
+        relation: 'Brother',
+        source: 'Added',
+        branchNameAr: 'الرياض',
+        branchNameEn: 'Riyadh',
+        isLimited: false,
+      },
       ...{ gradeNameAr: null, gradeNameEn: null, status: null },
     });
     const { el, http, answer, settle } = await open([SP.relationsManage]);

@@ -69,7 +69,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
                 <span class="muted"
                   >{{ c | localPair: 'grade' }} · {{ c | localPair: 'group' }}</span
                 >
-                <span class="muted">{{ c.branchName }}</span>
+                <span class="muted">{{ c | localPair: 'branch' }}</span>
                 <span
                   ><bdi dir="ltr" class="mono">{{ c.studentNumber }}</bdi></span
                 >
@@ -241,7 +241,9 @@ export class MyChildren {
               <li>
                 <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
                 <app-status-tag [status]="e.status" />
-                <span class="muted">{{ e.branchName }} · {{ e | localPair: 'startTerm' }}</span>
+                <span class="muted"
+                  >{{ e | localPair: 'branch' }} · {{ e | localPair: 'startTerm' }}</span
+                >
               </li>
             } @empty {
               <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>
