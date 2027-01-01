@@ -37,6 +37,13 @@ describe('DataTable', () => {
     expect(el.querySelectorAll('[role=table] > [role=rowgroup] > [role=row]')).toHaveLength(2);
   });
 
+  it('describes a header that sorts in the language of the page, not in the English of Material', () => {
+    const el = open({ columns: [{ ...columns[0], sortable: true }], items: [] });
+    const header = el.querySelector('th [role=button]')!;
+    const description = document.getElementById(header.getAttribute('aria-describedby')!)!;
+    expect(description.textContent).toBe('table.sort');
+  });
+
   it('draws the lines of a list while the first page loads, and says so', () => {
     const el = open({ columns, items: [], loading: true });
     expect(el.querySelector('[role=status]')!.textContent).toContain('common.loading');

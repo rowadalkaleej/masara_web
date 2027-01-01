@@ -175,6 +175,7 @@
     "range": "{{first}} – {{last}} من {{total}}",
     "rangeEmpty": "0 من 0",
     "rowsPerPage": "عدد الصفوف:",
+    "sort": "ترتيب",
     "sortBy": "ترتيب حسب:",
     "nextPage": "الصفحة التالية",
     "previousPage": "الصفحة السابقة",
