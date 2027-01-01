@@ -28,6 +28,8 @@ const press = (key: string, keyCode: number) =>
   );
 
 async function openPage() {
+  // The arrows go by the direction of the page, which a test in another file can have left as it was for Arabic.
+  document.documentElement.dir = 'ltr';
   TestBed.configureTestingModule({
     providers: [{ provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } }],
   });
