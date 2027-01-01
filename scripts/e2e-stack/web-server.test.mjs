@@ -149,6 +149,30 @@ test('a request for the API keeps its method, path, headers and body, and so doe
   assert.equal(await response.text(), '{"id":7}');
 });
 
+test('Safari gets the cookies without Secure, which it does not keep from http://localhost', async () => {
+  answer = (req, res) => {
+    res.writeHead(200, [
+      ...['Set-Cookie', 'a=1; path=/api; Secure; SameSite=Strict; HttpOnly'],
+      ...['Set-Cookie', 'b=2; secure'],
+    ]);
+    res.end('{}');
+  };
+  const cookiesOf = async (browser) => {
+    const headers = { 'User-Agent': `Mozilla/5.0 (Macintosh) ${browser}` };
+    return (await fetch(`${web.address}/api/v1/me`, { headers })).headers.getSetCookie();
+  };
+  assert.deepEqual(await cookiesOf('AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15'), [
+    'a=1; path=/api; SameSite=Strict; HttpOnly',
+    'b=2',
+  ]);
+  const asSent = ['a=1; path=/api; Secure; SameSite=Strict; HttpOnly', 'b=2; secure'];
+  assert.deepEqual(
+    await cookiesOf('AppleWebKit/537.36 HeadlessChrome/153.0 Safari/537.36'),
+    asSent,
+  );
+  assert.deepEqual(await cookiesOf('Gecko/20100101 Firefox/155.0'), asSent);
+});
+
 test('an answer that stays open arrives piece by piece', async () => {
   let stream;
   answer = (req, res) => {

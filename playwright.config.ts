@@ -11,6 +11,21 @@ import { defineConfig, devices } from '@playwright/test';
 const givenURL = process.env['E2E_BASE_URL'];
 const baseURL = givenURL ?? 'http://localhost:4200';
 
+/**
+ * Without `--project` only Chromium runs. A worker reads this file again without the arguments of the command, so it gets all
+ * of them.
+ */
+const isProjectGiven = process.argv.some((argument) => argument.startsWith('--project'));
+const isWorker = process.env['TEST_WORKER_INDEX'] !== undefined;
+
+const chromium = { name: 'chromium', use: { ...devices['Desktop Chrome'] } };
+/** `webkit` is the engine of Safari, and `iphone` the same one with the size, the touch and the name of an iPhone. */
+const others = [
+  { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+  { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  { name: 'iphone', use: { ...devices['iPhone 15'] } },
+];
+
 export default defineConfig({
   testDir: './e2e',
   // Playwright empties this folder at the start, and `npm run e2e:stack` keeps its results beside it.
@@ -25,7 +40,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'en-US',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: isProjectGiven || isWorker ? [chromium, ...others] : [chromium],
   webServer: givenURL
     ? undefined
     : {

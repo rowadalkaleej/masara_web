@@ -1,6 +1,14 @@
-import { AHMED, expect, expectNoViolations, fillDate, signIn, test } from './support';
+import {
+  AHMED,
+  EVERY_BROWSER,
+  expect,
+  expectNoViolations,
+  fillDate,
+  signIn,
+  test,
+} from './support';
 
-test.describe('in Arabic', () => {
+test.describe('in Arabic', { tag: EVERY_BROWSER }, () => {
   test.use({ language: 'ar' });
 
   for (const width of [1440, 390]) {

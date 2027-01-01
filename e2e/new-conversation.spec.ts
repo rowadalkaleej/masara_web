@@ -10,6 +10,7 @@ import {
   run,
   signIn,
   test,
+  searchIn,
 } from './support';
 
 const TITLE = `Visit ${run}`;
@@ -40,7 +41,7 @@ test('a Supervisor starts a conversation, and a guardian reads and answers it', 
     await page.goto('/conversations/inbox');
     await main.getByRole('link', { name: 'New conversation', exact: true }).click();
     await expect(page).toHaveURL('/conversations/new');
-    await page.locator('#request-student').fill(`NewConversation ${run}`);
+    await searchIn(page.locator('#request-student'), `NewConversation ${run}`);
     await page
       .getByRole('option')
       .filter({ hasText: `NewConversation ${run}` })

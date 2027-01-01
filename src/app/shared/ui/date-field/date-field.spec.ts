@@ -165,6 +165,21 @@ describe('DateField', () => {
     expect(host.control.valid).toBe(true);
   });
 
+  it('does not miss a date while its calendar is opened with a mouse, also in Safari, where the button takes no focus', async () => {
+    const open = root().querySelector<HTMLButtonElement>('button[aria-label="Open calendar"]')!;
+    open.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await leave();
+    expect(alerts()).toEqual([]);
+    open.click();
+    await fixture.whenStable();
+    expect(alerts()).toEqual([]);
+
+    // Going on without a date.
+    field().dispatchEvent(new FocusEvent('focus'));
+    await leave();
+    expect(alerts()).toEqual(['This field is required.']);
+  });
+
   it('forgets an unreadable text when the form is set again', async () => {
     await type('soon');
     host.control.reset('');

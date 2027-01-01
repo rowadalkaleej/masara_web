@@ -13,6 +13,7 @@ import {
   signIn,
   switchBranch,
   test,
+  searchIn,
 } from '../support';
 
 /**
@@ -74,7 +75,7 @@ async function openStudentFile(page: Page, studentId: string) {
 async function startRecord(page: Page, diagnosis: string) {
   await page.getByRole('button', { name: 'Add a medical diagnosis' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('#medical-diagnosis').fill(diagnosis);
+  await searchIn(dialog.locator('#medical-diagnosis'), diagnosis);
   await page.getByRole('option', { name: diagnosis }).click();
   return dialog;
 }

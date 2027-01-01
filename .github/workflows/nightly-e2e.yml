@@ -1,7 +1,8 @@
 name: Nightly browser tests
 
-# The whole end-to-end suite, against the API of masara_api's main. It is not run on each pull request, which would wait
-# for it. A pull request that changes this file runs it, so that the change is tried before it is on main.
+# The whole end-to-end suite in Chromium, and the main pages in Firefox and WebKit too, against the API of masara_api's
+# main. It is not run on each pull request, which would wait for it. A pull request that changes this file runs it, so that
+# the change is tried before it is on main.
 on:
   schedule:
     # In UTC: 02:23 in Riyadh. GitHub starts runs late at the full hour, when most schedules are due.
@@ -24,15 +25,16 @@ env:
   API_REPO: rowadalkaleej/masara_api
 
 jobs:
-  # A run that passes leaves an artifact named after the trees of the files that it tested, of the web app and of the API.
-  # A tree names the files themselves, so the run of a pull request stands for main only when main has the same files. An
-  # artifact from a fork does not count. If the look-up fails, the suite runs. A run started by hand always runs it.
+  # A run that passes in every browser leaves an artifact named after the trees of the files that it tested, of the web app
+  # and of the API. A tree names the files themselves, so the run of a pull request stands for main only when main has the
+  # same files. An artifact from a fork does not count. If the look-up fails, the tests run. A run started by hand always
+  # runs them.
   already-passed:
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       api: ${{ steps.look.outputs.api }}
+      marker: ${{ steps.look.outputs.marker }}
       passed: ${{ steps.look.outputs.passed }}
     steps:
       - id: look
@@ -42,15 +44,28 @@ jobs:
         run: |
           web_tree=$(gh api "repos/$REPO/git/commits/$GITHUB_SHA" --jq .tree.sha) || exit 0
           api=$(gh api "repos/$API_REPO/commits/main" --jq '.sha + " " + .commit.tree.sha') || exit 0
-          echo "api=${api% *}" >> "$GITHUB_OUTPUT"
           name="e2e-passed-$web_tree-${api#* }"
+          echo "api=${api% *}" >> "$GITHUB_OUTPUT"
+          echo "marker=$name" >> "$GITHUB_OUTPUT"
           passed=$(gh api "repos/$REPO/actions/artifacts?name=$name" --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length > 0') || exit 0
           echo "$name exists: $passed"
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
+  # Two jobs with the same steps, side by side. Each goes on when the other fails.
   suite:
     needs: already-passed
-    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.already-passed.outputs.passed != 'true') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: chromium
+            browsers: chromium
+            tests: --project=chromium
+          - job: other-browsers
+            browsers: firefox webkit
+            tests: --project=firefox --project=webkit --project=iphone --grep @every-browser
+    name: suite (${{ matrix.job }})
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -67,18 +82,6 @@ jobs:
           path: masara_api
           persist-credentials: false
 
-      # Before the run, which may leave files of its own.
-      - name: Name the files under test
-        id: files
-        run: |
-          web=$(git -C masara_web rev-parse 'HEAD^{tree}')
-          api=$(git -C masara_api rev-parse 'HEAD^{tree}')
-          echo "marker=e2e-passed-$web-$api" >> "$GITHUB_OUTPUT"
-          {
-            echo "masara_web $(git -C masara_web rev-parse HEAD)"
-            echo "masara_api $(git -C masara_api rev-parse HEAD)"
-          } | tee tested.txt
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -93,33 +96,43 @@ jobs:
         working-directory: masara_web
         run: npm ci
 
-      - name: Install the browser
+      - name: Install the browsers
         working-directory: masara_web
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.browsers }}
 
       # `list` names each test as it ends, `github` shows the failed ones on the page of the run. A step that takes too
       # long fails, so the traces are still kept and the email is still sent. A job that does so is cancelled instead.
       - name: Run the browser tests
         working-directory: masara_web
         timeout-minutes: 50
-        run: npm run e2e:stack -- --api ../masara_api -- --reporter=list,github
+        run: npm run e2e:stack -- --api ../masara_api -- --reporter=list,github ${{ matrix.tests }}
 
       # A trace holds the passwords and tokens of its run. They are worth nothing once the stack is gone.
       - name: Keep the traces
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: traces-${{ github.run_attempt }}
+          name: traces-${{ matrix.job }}-${{ github.run_attempt }}
           path: masara_web/test-results/
           if-no-files-found: ignore
           retention-days: 14
 
+  # Only after both jobs have passed. Without the look-up it is not known that both had the same API, so nothing is left.
+  remember:
+    needs: [already-passed, suite]
+    if: needs.already-passed.outputs.marker != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          API: ${{ needs.already-passed.outputs.api }}
+        run: printf 'masara_web %s\nmasara_api %s\n' "$GITHUB_SHA" "$API" | tee tested.txt
+
       # Kept for as long as GitHub allows, because without a change no other run replaces it.
-      - name: Remember that these files passed
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: ${{ steps.files.outputs.marker }}
+          name: ${{ needs.already-passed.outputs.marker }}
           path: tested.txt
           retention-days: 90
           overwrite: true

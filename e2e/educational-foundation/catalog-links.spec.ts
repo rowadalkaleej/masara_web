@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { ApiAs, asHeadSupervisor, code, expect, test } from '../support';
+import { ApiAs, asHeadSupervisor, code, expect, test, searchIn } from '../support';
 
 /** Makes a catalog entry whose names are its code, and answers with its id. */
 async function make(api: ApiAs, segment: string, entry: string, rest: object = {}) {
@@ -14,7 +14,7 @@ async function make(api: ApiAs, segment: string, entry: string, rest: object = {
 
 async function addFromTab(page: Page, tab: RegExp, entry: string) {
   await page.getByRole('tab', { name: tab }).click();
-  await page.getByPlaceholder('Type to search').fill(entry);
+  await searchIn(page.getByPlaceholder('Type to search'), entry);
   await page.getByRole('option', { name: entry }).click();
   await page.getByRole('button', { name: 'Add links' }).click();
   await expect(page.getByRole('row').filter({ hasText: entry })).toBeVisible();

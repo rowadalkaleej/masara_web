@@ -8,6 +8,7 @@ import {
   signIn,
   test,
   uniqueEmail,
+  searchIn,
 } from './support';
 
 const API = '/api/v1/education';
@@ -80,7 +81,7 @@ test('a teacher is created with her specialization and assigned to an unassigned
   await page.locator('#profile-fullNameEn').fill(`Noura ${w.tag}`);
   await page.locator('#profile-employeeCode').fill(`T-${w.tag}`);
   const pick = async (id: string, option: string) => {
-    await page.locator(`#${id}`).fill(option);
+    await searchIn(page.locator(`#${id}`), option);
     await page
       .getByRole('option', { name: new RegExp(option) })
       .first()

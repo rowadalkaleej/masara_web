@@ -8,6 +8,7 @@ import {
   switchBranch,
   test,
   uniqueEmail,
+  searchIn,
 } from './support';
 
 test('a specialist without a specialization is given one, and it can be taken away again', async ({
@@ -35,7 +36,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(name);
   await expectNoViolations(page, 'specializations form', 'app-specialist-dialog');
-  await dialog.locator('#specialist-specializations').fill(held.nameEn);
+  await searchIn(dialog.locator('#specialist-specializations'), held.nameEn);
   await page.getByRole('option').filter({ hasText: held.nameEn }).first().click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Specializations saved.')).toBeVisible();

@@ -221,7 +221,7 @@ import { TeamMeetingCard } from './team-meeting-card';
         />
         @if (adder.chosen(); as chosen) {
           @if (chosen.length) {
-            <div class="card chosen">
+            <div class="card chosen in-reach">
               <span role="status">{{ 'iep.offer.chosen' | transloco: { n: chosen.length } }}</span>
               <button matButton="filled" type="button" (click)="adder.pick(chosen)">
                 {{ 'iep.offer.openForChosen' | transloco }}

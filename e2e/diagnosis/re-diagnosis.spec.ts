@@ -15,6 +15,7 @@ import {
   signIn,
   switchBranch,
   test,
+  searchIn,
 } from '../support';
 import { discipline, item, startDiagnosis } from './sections-support';
 
@@ -119,7 +120,7 @@ test('a re-diagnosis copies the last approved one, and each item shows its earli
 
   await page.goto(firstPath);
   await page.getByRole('link', { name: 'Review and approve' }).click();
-  await page.locator('#approval-category').fill(category.nameEn);
+  await searchIn(page.locator('#approval-category'), category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await page.getByRole('radio', { name: 'Eligible', exact: true }).check();
   await page.getByRole('button', { name: 'Approve the educational diagnosis' }).click();

@@ -26,7 +26,7 @@ It needs:
 
 - Docker, running.
 - The .NET SDK that `masara_api` asks for, and a clone of `masara_api` beside this repository.
-- The browser of Playwright: `npx playwright install chromium`.
+- The browser of Playwright: `npx playwright install chromium`. For the [other browsers](#other-browsers) also `firefox webkit`.
 
 Options come after `--`:
 
@@ -38,6 +38,29 @@ Options come after `--`:
 | `--stacks <n>`        | Splits the tests over `n` stacks that run at the same time.                 | `npm run e2e:stack -- --stacks 2`                                  |
 | `--set <key>=<value>` | Sets the Global value of a setting before the tests. It can be given again. | `npm run e2e:stack -- --set security.session.idleTimeoutMinutes=5` |
 | `--keep`              | Runs no tests and keeps the stack until Ctrl+C, to try something by hand.   | `npm run e2e:stack -- --keep`                                      |
+
+### Other browsers
+
+The suite runs in Chromium. Name a project of `playwright.config.ts` to run it in another one: `firefox`, `webkit` (the engine
+of Safari) or `iphone` (WebKit with the screen and the touch of an iPhone). What is marked with the tag `EVERY_BROWSER` of
+`e2e/support.ts` passes in all four, and is what runs there every night:
+
+```
+npm run e2e:stack -- -- --project=firefox --project=webkit --project=iphone --grep @every-browser
+```
+
+On a system that WebKit has no build for, the browsers can run in Playwright's own container. The version in both places is the one
+that `npx playwright --version` names:
+
+```
+docker run --rm --init --ipc=host --network=host mcr.microsoft.com/playwright:v<version>-noble npx -y playwright@<version> run-server --port 3307 --host 127.0.0.1
+PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3307/ npm run e2e:stack -- -- --project=webkit --grep @every-browser
+```
+
+Safari needs the app as `e2e:stack` serves it. It keeps no `Secure` cookie from `http://localhost`, so behind `npm start` a reload
+signs the person out. `scripts/e2e-stack/web-server.mjs` leaves that word out for Safari.
+
+### How a run behaves
 
 A run waits while another heavy run is going on, in any session on the computer, and while less than 3 GB of memory is free.
 It says so and does not give up. The integration tests of `masara_api` in parts take turns with it

@@ -46,7 +46,7 @@ import { ReportReader } from './report-reader';
         [supervisor]="r.supervisor"
         [skill]="skill()"
       />
-      <div class="foot">
+      <div class="foot in-reach">
         @if (r.discussionId; as id) {
           <a matButton="filled" [routerLink]="['/conversations', id]">{{
             'iep.report.ask' | transloco
