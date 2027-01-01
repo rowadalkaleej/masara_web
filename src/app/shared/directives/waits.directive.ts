@@ -15,8 +15,9 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { TranslocoService } from '@jsverse/transloco';
 
 /**
- * A button that does nothing while what it works on is read again, and says so in a tooltip. It keeps the focus, which a plain
- * `disabled` would lose, as a dialog gives it back to the button that opened it: `<button matButton [appWaits]="list.loading()" (click)="edit(row)">`
+ * A button that does nothing while its request is sent, or while what it works on is read again, and says so in a tooltip. It
+ * keeps the focus, which a plain `disabled` would lose. So the focus is still there when the request fails, and when a dialog gives
+ * it back to the button that opened it: `<button matButton type="submit" [appWaits]="saving()">`
  *
  * Beside it `[disabled]` keeps its meaning, as for somebody who may not change the row.
  */
@@ -34,6 +35,8 @@ export class WaitsDirective implements OnChanges {
 
   constructor() {
     const tooltip = inject(MatTooltip, { self: true });
+    // Before the first message: for its long press the tooltip stops the page from scrolling when a swipe starts on the button.
+    tooltip.touchGestures = 'off';
     const loading = toSignal(inject(TranslocoService).selectTranslate<string>('common.loading'));
     effect(() => {
       tooltip.message = this.appWaits() ? (loading() ?? '') : '';
