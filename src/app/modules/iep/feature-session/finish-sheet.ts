@@ -23,7 +23,13 @@ import {
 } from '@angular/material/dialog';
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  HasUnsavedChanges,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { IepStudent } from '../data-access/models';
 import type { SessionQuestion } from '../data-access/session-file-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -68,6 +74,8 @@ export type SheetResult = 'done' | 'board' | 'files';
     QuestionFields,
     RecordFields,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -81,7 +89,7 @@ export type SheetResult = 'done' | 'board' | 'files';
       }
       <div [attr.inert]="store.step() ? '' : null">
         <section>
-          <h3>{{ worked() }}</h3>
+          <h3><app-sentence [text]="worked()" /></h3>
           <ul class="results">
             @for (o of recorded(); track o.objectiveId) {
               <li>
@@ -107,7 +115,10 @@ export type SheetResult = 'done' | 'board' | 'files';
       />
       @if (!isSigned()) {
         <p class="signature">
-          {{ 'iep.record.finish.signature' | transloco: { name: (me() | iepIsolated) } }}
+          <app-sentence
+            key="iep.record.finish.signature"
+            [params]="{ name: (me() | iepIsolated) }"
+          />
         </p>
       }
       @if (store.stepError(); as e) {

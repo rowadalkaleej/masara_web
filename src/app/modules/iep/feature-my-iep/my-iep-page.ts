@@ -11,6 +11,8 @@ import {
   LocalNamePipe,
   PageHeader,
   Skeleton,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianIepPage } from '../data-access/guardian-models';
@@ -42,6 +44,8 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     MyReports,
     PageHeader,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let p = page();
@@ -83,17 +87,19 @@ const NO_TERM = 'iep.guardian_terms.not_found';
       @if (!loading() && p) {
         @if (!p.ieps.length) {
           <p class="card empty">
-            {{
-              (p.terms.length > 1 ? 'iep.myIep.emptyTerm' : 'iep.myIep.empty')
-                | transloco: { term: (chosen() | localName) }
-            }}
+            <app-sentence
+              [key]="p.terms.length > 1 ? 'iep.myIep.emptyTerm' : 'iep.myIep.empty'"
+              [params]="{ term: (chosen() | localName) }"
+            />
           </p>
         } @else if (chosen() && !chosen()?.isCurrent) {
           <p class="card">
-            {{ 'iep.myIep.asItIsNow' | transloco: { term: (chosen() | localName) } }}
+            <app-sentence key="iep.myIep.asItIsNow" [params]="{ term: (chosen() | localName) }" />
           </p>
         } @else if (p.terms.length > 1) {
-          <p class="cdk-visually-hidden">{{ chosen() | localName }}</p>
+          <p class="cdk-visually-hidden">
+            <bdi>{{ chosen() | localName }}</bdi>
+          </p>
         }
       }
     </div>

@@ -13,6 +13,8 @@ import {
   listText,
   localText,
   Skeleton,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
@@ -43,6 +45,8 @@ import { IepMinutesPipe } from '../ui/service-text';
     PageHeader,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-page-header
@@ -84,17 +88,19 @@ import { IepMinutesPipe } from '../ui/service-text';
                   ({{ 'iep.today.title' | transloco }})
                 }
               </span>
-              <span>{{ servicesOf(day) }}</span>
+              <span
+                ><bdi>{{ servicesOf(day) }}</bdi></span
+              >
               @for (s of day.sessions; track $index) {
                 @if (s.movedFrom; as from) {
-                  <span class="moved">{{
-                    'iep.myChildWeek.movedFrom'
-                      | transloco
-                        : {
-                            service: (s.service | iepText | iepIsolated),
-                            day: (from | iepDay: 'dayAndMonth' | iepIsolated),
-                          }
-                  }}</span>
+                  <span class="moved"
+                    ><app-sentence
+                      key="iep.myChildWeek.movedFrom"
+                      [params]="{
+                        service: (s.service | iepText | iepIsolated),
+                        day: (from | iepDay: 'dayAndMonth' | iepIsolated),
+                      }"
+                  /></span>
                 }
               }
             </summary>

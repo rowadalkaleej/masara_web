@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, TextLangDirective, Sentence } from '@shared';
 import { OfferedService } from '../data-access/service-models';
 import { IepMinutesPipe } from '../ui/service-text';
 import { Ticked } from './add-from-offer';
@@ -26,6 +26,8 @@ export interface TickedService extends Ticked<OfferedService> {
     MatRadioButton,
     MatRadioGroup,
     OfferTicklist,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <app-offer-ticklist
@@ -47,9 +49,9 @@ export interface TickedService extends Ticked<OfferedService> {
           }
         </p>
         @if (pick && asksType()) {
-          <span class="question" [id]="'type-of-' + s.id">{{
-            'iep.services.offer.type' | transloco: { name: (s | localName) }
-          }}</span>
+          <span class="question" [id]="'type-of-' + s.id"
+            ><app-sentence key="iep.services.offer.type" [params]="{ name: (s | localName) }"
+          /></span>
           <mat-radio-group
             [attr.aria-labelledby]="'type-of-' + s.id"
             [name]="'type-of-' + s.id"

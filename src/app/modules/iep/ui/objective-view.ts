@@ -9,7 +9,14 @@ import {
 } from '@angular/core';
 import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag, TagTone, translationChanges } from '@shared';
+import {
+  AppDatePipe,
+  LocalNamePipe,
+  Tag,
+  TagTone,
+  translationChanges,
+  TextLangDirective,
+} from '@shared';
 import {
   IepCareTeamMember,
   IepObjective,
@@ -60,6 +67,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     PointView,
     StopFacts,
     Tag,
+    TextLangDirective,
   ],
   template: `
     @let o = objective();
@@ -104,13 +112,14 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
                 <bdi>{{ own.rejectReason }}</bdi>
               </p>
               <span class="muted"
-                >{{ own.decidedBy | iepPerson }} · <bdi>{{ own.decidedAt | appDate }}</bdi></span
+                ><bdi>{{ own.decidedBy | iepPerson }}</bdi> ·
+                <bdi>{{ own.decidedAt | appDate }}</bdi></span
               >
             </dd>
           }
           <dt>{{ 'iep.ownText.writtenBy' | transloco }}</dt>
           <dd>
-            {{ own.author | iepPerson }} · <bdi>{{ own.sentAt | appDate }}</bdi>
+            <bdi>{{ own.author | iepPerson }}</bdi> · <bdi>{{ own.sentAt | appDate }}</bdi>
           </dd>
         }
       </app-stop-facts>
@@ -136,15 +145,19 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         <dt>{{ 'iep.objectives.responsible' | transloco }}</dt>
         <dd>
           @if (o.responsible; as who) {
-            {{ who | iepPerson }}
-            <app-access-mark [person]="who" [members]="members()" />
+            <bdi>{{ who | iepPerson }}</bdi>&ngsp;<app-access-mark
+              [person]="who"
+              [members]="members()"
+            />
           } @else {
             {{ 'iep.objectives.nobody' | transloco }}
           }
         </dd>
         @if (o.suggestedStrategy; as strategy) {
           <dt>{{ 'iep.objectives.strategy' | transloco }}</dt>
-          <dd>{{ strategy | localName }}</dd>
+          <dd>
+            <bdi>{{ strategy | localName }}</bdi>
+          </dd>
         }
         @if (o.suggestedFamilyActivity | iepText; as activity) {
           <dt>{{ 'iep.objectives.familyActivity' | transloco }}</dt>
@@ -154,7 +167,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         }
         @if (o.sourceDiagnoses.length) {
           <dt>{{ 'iep.objectives.sourceDiagnoses' | transloco }}</dt>
-          <dd>{{ o.sourceDiagnoses | iepNames }}</dd>
+          <dd>
+            <bdi>{{ o.sourceDiagnoses | iepNames }}</bdi>
+          </dd>
         }
         <dt>{{ 'iep.objectives.covers' | transloco }}</dt>
         <dd class="points">

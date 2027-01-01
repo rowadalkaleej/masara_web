@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { OfferedEntry } from '../data-access/accommodation-models';
 import { Ticklist } from './ticklist';
 
@@ -16,13 +16,15 @@ import { Ticklist } from './ticklist';
 @Component({
   selector: 'app-offered-marks',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, Tag],
+  imports: [TranslocoPipe, LocalNamePipe, Tag, TextLangDirective],
   template: `
     @if (entry().isLinked) {
       <app-tag tone="success">{{ linkedKey() | transloco }}</app-tag>
     }
     @for (r of entry().ageRanges; track r.id) {
-      <app-tag tone="information">{{ r | localName }}</app-tag>
+      <app-tag tone="information"
+        ><bdi>{{ r | localName }}</bdi></app-tag
+      >
     } @empty {
       <app-tag>{{ 'iep.offer.allAges' | transloco }}</app-tag>
     }
@@ -45,7 +47,7 @@ export class OfferedMarks {
 @Component({
   selector: 'app-offer-ticklist',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, LocalNamePipe, OfferedMarks, Ticklist],
+  imports: [NgTemplateOutlet, LocalNamePipe, OfferedMarks, Ticklist, TextLangDirective],
   template: `
     <app-ticklist
       [items]="entries()"
@@ -55,7 +57,9 @@ export class OfferedMarks {
       [onTheIepKey]="textKey() + '.onTheIep'"
       (toggled)="toggled.emit($event)"
     >
-      <ng-template #name let-e>{{ e | localName }}</ng-template>
+      <ng-template #name let-e
+        ><bdi>{{ e | localName }}</bdi></ng-template
+      >
       <ng-template #about let-e>
         <app-offered-marks [entry]="e" [linkedKey]="textKey() + '.linked'" />
         <ng-container *ngTemplateOutlet="details(); context: { $implicit: e }" />

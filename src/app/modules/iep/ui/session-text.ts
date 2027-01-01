@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tag, TagTone, Translate, appDateText, listText, unitText } from '@shared';
+import { Tag, TagTone, Translate, appDateText, listText, unitText, Sentence } from '@shared';
 import {
   DayRefusal,
   IepSession,
@@ -116,7 +116,7 @@ export function markOf(s: IepSession): Mark | null {
 @Component({
   selector: 'app-session-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, IepPersonPipe, SessionStatusTag, Tag, TranslocoPipe],
+  imports: [IepIsolatedPipe, IepPersonPipe, SessionStatusTag, Tag, TranslocoPipe, Sentence],
   template: `
     @let s = session();
     @if (s.status !== 'Planned') {
@@ -127,10 +127,11 @@ export function markOf(s: IepSession): Mark | null {
         <span class="mark">{{ notHeldKey(s.notHeld!) | transloco }}</span>
       }
       @case ('substitute') {
-        <span class="mark">{{
-          'iep.sessions.marks.substitute'
-            | transloco: { name: (s.substitute | iepPerson | iepIsolated) }
-        }}</span>
+        <span class="mark"
+          ><app-sentence
+            key="iep.sessions.marks.substitute"
+            [params]="{ name: (s.substitute | iepPerson | iepIsolated) }"
+        /></span>
       }
       @default {
         @if (mark(); as key) {
@@ -171,11 +172,14 @@ export class SessionMark {
 @Component({
   selector: 'app-in-place-of',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, IepPersonPipe, TranslocoPipe],
+  imports: [IepIsolatedPipe, IepPersonPipe, Sentence],
   template: `
     @let s = session();
     @if (s.substitute) {
-      {{ 'iep.sessions.inPlaceOf' | transloco: { name: (s.provider | iepPerson | iepIsolated) } }}
+      <app-sentence
+        key="iep.sessions.inPlaceOf"
+        [params]="{ name: (s.provider | iepPerson | iepIsolated) }"
+      />
     }
   `,
   styles: ':host:empty { display: none; }',

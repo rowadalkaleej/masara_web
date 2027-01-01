@@ -24,6 +24,8 @@ import {
   Skeleton,
   WaitsDirective,
   focusAfterRemoval,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -69,6 +71,8 @@ interface Card {
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let i = iep();
@@ -93,9 +97,11 @@ interface Card {
           </span>
           <span>
             {{ 'iep.ageRange' | transloco }}:
-            <strong>{{
-              i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco)
-            }}</strong>
+            <strong
+              ><bdi>{{
+                i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco)
+              }}</bdi></strong
+            >
           </span>
           @if (i.ageRange?.isChosen) {
             <app-tag>{{ 'iep.ageRangeChosen' | transloco }}</app-tag>
@@ -123,7 +129,7 @@ interface Card {
                 [attr.aria-pressed]="r.id === i.ageRange?.id"
                 (click)="chooseRange(r)"
               >
-                {{ r | localName }}
+                <bdi>{{ r | localName }}</bdi>&ngsp;
                 @if (r.holdsAge) {
                   ({{ 'iep.setUp.holdsAge' | transloco }})
                 }
@@ -142,10 +148,10 @@ interface Card {
               {{ 'iep.setUp.question.title' | transloco }}
             </h2>
             <p>
-              {{
-                'iep.setUp.question.text'
-                  | transloco: { other: nameOf(other), chosen: nameOf(i.template) }
-              }}
+              <app-sentence
+                key="iep.setUp.question.text"
+                [params]="{ other: nameOf(other), chosen: nameOf(i.template) }"
+              />
             </p>
             <p class="muted">{{ 'iep.setUp.question.byHand' | transloco }}</p>
             <div class="answers">
@@ -156,7 +162,7 @@ interface Card {
                 data-removes
                 (click)="useTemplate(other.id)"
               >
-                {{ 'iep.setUp.question.yes' | transloco: { name: nameOf(other) } }}
+                <app-sentence key="iep.setUp.question.yes" [params]="{ name: nameOf(other) }" />
               </button>
               <button
                 matButton="outlined"
@@ -165,7 +171,7 @@ interface Card {
                 data-removes
                 (click)="question.set(null)"
               >
-                {{ 'iep.setUp.question.no' | transloco: { name: nameOf(i.template) } }}
+                <app-sentence key="iep.setUp.question.no" [params]="{ name: nameOf(i.template) }" />
               </button>
             </div>
           </section>

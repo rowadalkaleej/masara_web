@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, TextLangDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { ATTENDEES_MAX, IepTeamMeeting } from '../data-access/activation-models';
 import { Iep } from '../data-access/models';
@@ -78,7 +78,15 @@ export class TeamMeetingForm extends SectionForm {
 @Component({
   selector: 'app-team-meeting-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, AttachedFile, EditCard, IepPersonPipe, TeamMeetingForm],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    AttachedFile,
+    EditCard,
+    IepPersonPipe,
+    TeamMeetingForm,
+    TextLangDirective,
+  ],
   template: `
     @let i = iep();
     @let m = i.teamMeeting;
@@ -103,7 +111,7 @@ export class TeamMeetingForm extends SectionForm {
           </dd>
           <dt>{{ 'iep.teamMeeting.recordedBy' | transloco }}</dt>
           <dd>
-            {{ m.recordedBy | iepPerson }} · <bdi>{{ m.recordedAt | appDate }}</bdi>
+            <bdi>{{ m.recordedBy | iepPerson }}</bdi> · <bdi>{{ m.recordedAt | appDate }}</bdi>
           </dd>
         </dl>
       } @else {

@@ -15,7 +15,14 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  HasUnsavedChanges,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+} from '@shared';
 import { OfferedSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -39,6 +46,7 @@ import { OFFERED_STYLES } from './ticklist';
     MatDialogContent,
     MatDialogTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'iep.sessionForms.add.title' | transloco }}</h2>
@@ -57,11 +65,14 @@ import { OFFERED_STYLES } from './ticklist';
           <ul>
             @for (f of forms; track f.id) {
               <li class="offered">
-                <h3 #name tabindex="-1">{{ f | localName }}</h3>
+                <h3 #name tabindex="-1">
+                  <bdi>{{ f | localName }}</bdi>
+                </h3>
                 <app-offered-marks [entry]="f" linkedKey="iep.sessionForms.offer.linked" />
                 @if (f.discipline) {
                   <p class="muted">
-                    {{ 'iep.sessionForms.discipline' | transloco }}: {{ f.discipline | localName }}
+                    {{ 'iep.sessionForms.discipline' | transloco }}:
+                    <bdi>{{ f.discipline | localName }}</bdi>
                   </p>
                 }
                 @if (onTheIep().has(f.id)) {

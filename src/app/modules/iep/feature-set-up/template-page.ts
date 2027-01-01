@@ -9,7 +9,14 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { BarAction, LocalNamePipe, PageHeader, Tag, TitleActions } from '@shared';
+import {
+  BarAction,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  TitleActions,
+  TextLangDirective,
+} from '@shared';
 import { IepStudent, OfferedTemplate } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepStudentLinePipe, IepTextPipe } from '../ui/iep-ui';
 import { SettingGroup } from '../ui/setting-group';
@@ -29,6 +36,7 @@ import { SETTING_GROUPS } from '../ui/setting-text';
     SettingGroup,
     Tag,
     TitleActions,
+    TextLangDirective,
   ],
   host: { tabindex: '-1' },
   template: `

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { ReportStore } from '../data-access/report.store';
 
 /** What was typed in fields that went from the page, to copy, until the person puts it away. */
 @Component({
   selector: 'app-not-saved-texts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, TranslocoPipe],
+  imports: [MatButton, TranslocoPipe, TextLangDirective],
   template: `
     @if (store.notSaved().length) {
       <section class="card not-saved">

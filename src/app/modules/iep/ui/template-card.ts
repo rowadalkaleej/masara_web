@@ -3,7 +3,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, listText, translationChanges } from '@shared';
+import { LocalNamePipe, Tag, listText, translationChanges, TextLangDirective } from '@shared';
 import { IepEntry, OfferedTemplate } from '../data-access/models';
 import { IepNamesPipe, IepTextPipe } from './iep-ui';
 import { settingText } from './setting-text';
@@ -18,7 +18,16 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
 @Component({
   selector: 'app-template-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatIcon, LocalNamePipe, IepNamesPipe, IepTextPipe, Tag],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    MatIcon,
+    LocalNamePipe,
+    IepNamesPipe,
+    IepTextPipe,
+    Tag,
+    TextLangDirective,
+  ],
   template: `
     <article class="card">
       <h3>
@@ -52,7 +61,9 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
         </dl>
         <a [routerLink]="[]" [queryParams]="{ template: o.id }">
           {{ 'iep.setUp.details' | transloco }}
-          <span class="cdk-visually-hidden">{{ o | localName }}</span>
+          <span class="cdk-visually-hidden"
+            ><bdi>{{ o | localName }}</bdi></span
+          >
           <mat-icon svgIcon="arrow_forward" class="masara-icon-sm" />
         </a>
       } @else {

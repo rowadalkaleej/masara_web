@@ -24,6 +24,8 @@ import {
   localText,
   translationChanges,
   unitText,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import {
   GuardianProvider,
@@ -43,7 +45,15 @@ import { IepTextPipe, isolated, leadTo, personName } from '../ui/iep-ui';
 @Component({
   selector: 'app-my-iep-sessions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, LoadFailed, MatButton, StoredFile, TranslocoPipe],
+  imports: [
+    IepTextPipe,
+    LoadFailed,
+    MatButton,
+    StoredFile,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @if (pages.items()?.length) {
       <section class="card sessions">
@@ -58,7 +68,7 @@ import { IepTextPipe, isolated, leadTo, personName } from '../ui/iep-ui';
                 <bdi>{{ s.service | iepText }}</bdi>
               </p>
               @if (s.status === 'Complete') {
-                <p>{{ heldText(s.heldBy, s.actualMinutes) }}</p>
+                <p><app-sentence [text]="heldText(s.heldBy, s.actualMinutes)" /></p>
                 @if (s.results.length) {
                   <ul class="results">
                     @for (r of s.results; track $index) {
@@ -67,7 +77,7 @@ import { IepTextPipe, isolated, leadTo, personName } from '../ui/iep-ui';
                           <bdi>{{ r.objective | iepText }}</bdi>
                         </p>
                         <p>
-                          {{ resultText(r) }}
+                          <app-sentence [text]="resultText(r)" />&ngsp;
                           @if (r.helpGiven) {
                             {{ 'iep.myIep.sessions.help.' + r.helpGiven | transloco }}
                           }

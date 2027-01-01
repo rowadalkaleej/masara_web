@@ -18,6 +18,7 @@ import {
   StoredFile,
   Tag,
   WaitsDirective,
+  Sentence,
 } from '@shared';
 import { iepErrorKey } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
@@ -52,6 +53,7 @@ import { FileUploads } from './file-uploads';
     TranslocoPipe,
     WrittenField,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let s = session();
@@ -90,14 +92,13 @@ import { FileUploads } from './file-uploads';
               <app-stored-file [file]="f.access" />
               <p class="muted">
                 {{ 'iep.record.files.kinds.' + f.kind | transloco }} ·
-                {{
-                  'iep.record.byAt'
-                    | transloco
-                      : {
-                          name: (f.addedBy | iepPerson | iepIsolated),
-                          at: (f.addedAt | appDate: 'datetime' | iepIsolated),
-                        }
-                }}
+                <app-sentence
+                  key="iep.record.byAt"
+                  [params]="{
+                    name: (f.addedBy | iepPerson | iepIsolated),
+                    at: (f.addedAt | appDate: 'datetime' | iepIsolated),
+                  }"
+                />
               </p>
               @if (f.isAddedAfterSigning) {
                 <app-tag>{{ 'iep.record.files.afterSigning' | transloco }}</app-tag>
@@ -223,7 +224,7 @@ import { FileUploads } from './file-uploads';
               @if (store.refusal(); as e) {
                 @if (e.of === f.id || e.of === f.waiting?.id) {
                   <div class="alert alert-danger" role="alert">
-                    {{ e.key | transloco: e.params }}
+                    <app-sentence [key]="e.key" [params]="e.params" />
                   </div>
                 }
               }
@@ -234,7 +235,9 @@ import { FileUploads } from './file-uploads';
         <p class="muted">{{ 'iep.record.files.none' | transloco }}</p>
       }
       @if (lostRefusal(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+        <div class="alert alert-danger" role="alert">
+          <app-sentence [key]="e.key" [params]="e.params" />
+        </div>
       }
       @if (s.files.length && s.areFilesOfGroup) {
         <p>{{ 'iep.record.files.ofGroup' | transloco }}</p>

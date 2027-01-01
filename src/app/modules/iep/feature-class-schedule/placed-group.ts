@@ -15,7 +15,14 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, BranchContextService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import {
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import {
   ScheduleGroupChoice,
   ScheduleGroupSession,
@@ -45,12 +52,14 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
     MatIcon,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h3 #title tabindex="-1">{{ 'iep.classSchedule.group.title' | transloco }}</h3>
     @if (refusal(); as r) {
       <div class="alert alert-danger" role="alert">
-        {{ r.key | transloco: (r | iepRefusalParams) }}
+        <app-sentence [key]="r.key" [params]="r | iepRefusalParams" />
       </div>
     }
     @if (choice.failed()) {
@@ -62,7 +71,9 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
             <li>
               <span class="what">
                 <bdi class="name">{{ one.student | iepStudentName }}</bdi>
-                <span class="muted">{{ one.service | localName }}</span>
+                <span class="muted"
+                  ><bdi>{{ one.service | localName }}</bdi></span
+                >
               </span>
               @if (canChange()) {
                 <button
@@ -96,7 +107,9 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
               <li>
                 <span class="what">
                   <bdi class="name">{{ one.student | iepStudentName }}</bdi>
-                  <span class="muted">{{ one.service | localName }}</span>
+                  <span class="muted"
+                    ><bdi>{{ one.service | localName }}</bdi></span
+                  >
                   @if (one.groupId) {
                     <span class="muted" [id]="'other-' + one.sessionId">{{
                       'iep.classSchedule.group.inAnother' | transloco

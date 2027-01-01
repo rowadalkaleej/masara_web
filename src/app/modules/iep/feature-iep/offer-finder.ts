@@ -15,7 +15,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, LoadedView, LocalNamePipe, hasWords } from '@shared';
+import { FormField, LoadFailed, LoadedView, LocalNamePipe, hasWords, Sentence } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 
 /** How many entries are drawn at first, and how many more on demand. */
@@ -71,6 +71,7 @@ export class OfferSteps<T> {
     MatFormField,
     MatInput,
     MatSlideToggle,
+    Sentence,
   ],
   template: `
     @let texts = textKey();
@@ -90,7 +91,7 @@ export class OfferSteps<T> {
     @if (offer().value(); as o) {
       <p class="muted">
         @if (store.iep()?.ageRange; as range) {
-          {{ texts + '.narrowed' | transloco: { range: range | localName } }}
+          <app-sentence [key]="texts + '.narrowed'" [params]="{ range: range | localName }" />
         } @else {
           {{ texts + '.noRange' | transloco }}
         }

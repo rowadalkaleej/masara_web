@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { appDateText, localText, unitText } from '@shared';
+import { appDateText, localText, unitText, TextLangDirective } from '@shared';
 import { SessionObjective } from '../data-access/session-models';
 import {
   RecordDetail,
@@ -29,7 +29,7 @@ export const beforeAndAfter = (before: RecordOnPage, after: RecordOnPage): Recor
 @Component({
   selector: 'app-record-differences',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ResultText, TranslocoPipe],
+  imports: [ResultText, TranslocoPipe, TextLangDirective],
   template: `
     <ul>
       @for (row of rows(); track row.id) {

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, WaitsDirective, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepPresentLevel } from '../data-access/models';
@@ -36,11 +36,14 @@ import {
     MatButton,
     PresentLevelFields,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let l = level();
     <div class="title">
-      <h3 #heading tabindex="-1">{{ l.domain | localName }}</h3>
+      <h3 #heading tabindex="-1">
+        <bdi>{{ l.domain | localName }}</bdi>
+      </h3>
       @if (canEdit() && !edits()) {
         <button matButton="outlined" type="button" (click)="place.open('edit')">
           {{ 'iep.edit' | transloco }}

@@ -12,7 +12,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges } from '@shared';
+import { AppDatePipe, FormField, HasUnsavedChanges, TextLangDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { Iep } from '../data-access/models';
@@ -163,6 +163,7 @@ export class ConsultationForm extends SectionForm {
     IepPersonPipe,
     SectionCard,
     SectionEntry,
+    TextLangDirective,
   ],
   template: `
     @let i = iep();
@@ -213,12 +214,13 @@ export class ConsultationForm extends SectionForm {
             }
             <dt>{{ 'iep.consultation.addedBy' | transloco }}</dt>
             <dd>
-              {{ e.addedBy | iepPerson }} · <bdi>{{ e.addedAt | appDate }}</bdi>
+              <bdi>{{ e.addedBy | iepPerson }}</bdi> · <bdi>{{ e.addedAt | appDate }}</bdi>
             </dd>
             @if (e.correctedBy) {
               <dt>{{ 'iep.consultation.correctedBy' | transloco }}</dt>
               <dd>
-                {{ e.correctedBy | iepPerson }} · <bdi>{{ e.correctedAt | appDate }}</bdi>
+                <bdi>{{ e.correctedBy | iepPerson }}</bdi> ·
+                <bdi>{{ e.correctedAt | appDate }}</bdi>
               </dd>
             }
           </dl>

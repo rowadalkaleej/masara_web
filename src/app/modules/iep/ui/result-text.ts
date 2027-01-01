@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { localText } from '@shared';
+import { localText, TextLangDirective } from '@shared';
 import { ResultValues, SessionObjective } from '../data-access/session-models';
 import { hasResult, percentOf } from '../data-access/session-values';
 import { IEP_STYLES } from './iep-ui';
@@ -52,7 +52,7 @@ export class IepResultPipe implements PipeTransform {
 @Component({
   selector: 'app-result-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepResultPipe, TranslocoPipe],
+  imports: [IepResultPipe, TranslocoPipe, TextLangDirective],
   template: `
     @let v = value();
     <strong>{{ v | iepResult: objective() }}</strong>

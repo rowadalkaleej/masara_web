@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, TextLangDirective } from '@shared';
 import { IepCareTeamMember, IepPerson } from '../data-access/models';
 import { IepPersonPipe } from '../ui/iep-ui';
 
@@ -23,6 +23,7 @@ export const withAccess = (members: readonly IepCareTeamMember[]): IepCareTeamMe
     MatFormField,
     MatOption,
     MatSelect,
+    TextLangDirective,
   ],
   template: `
     @if (candidates().length) {
@@ -43,7 +44,9 @@ export const withAccess = (members: readonly IepCareTeamMember[]): IepCareTeamMe
               <mat-option [value]="null">{{ text }}</mat-option>
             }
             @for (who of candidates(); track who.id) {
-              <mat-option [value]="who.id">{{ who | iepPerson }}</mat-option>
+              <mat-option [value]="who.id"
+                ><bdi>{{ who | iepPerson }}</bdi></mat-option
+              >
             }
           </mat-select>
         </mat-form-field>

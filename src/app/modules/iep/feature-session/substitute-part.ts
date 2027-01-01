@@ -9,7 +9,7 @@ import {
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, Loaded, LoadFailed, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, Loaded, LoadFailed, WaitsDirective, Sentence } from '@shared';
 import { NotificationService } from '@core';
 import { IepApi } from '../data-access/iep.api';
 import { IepSessionRecord } from '../data-access/session-models';
@@ -30,15 +30,16 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
     MemberSelect,
     TranslocoPipe,
     WaitsDirective,
+    Sentence,
   ],
   template: `
     @let s = session();
     <h3 #title tabindex="-1">{{ 'iep.record.substitute.title' | transloco }}</h3>
     <p class="muted">
-      {{
-        'iep.record.substitute.hint'
-          | transloco: { provider: (s.provider | iepPerson | iepIsolated) }
-      }}
+      <app-sentence
+        key="iep.record.substitute.hint"
+        [params]="{ provider: (s.provider | iepPerson | iepIsolated) }"
+      />
     </p>
     @if (place.opened()) {
       <form class="form" (submit)="$event.preventDefault(); save()" novalidate>

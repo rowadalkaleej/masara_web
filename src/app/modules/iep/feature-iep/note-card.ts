@@ -15,7 +15,13 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
+import {
+  FormField,
+  HasUnsavedChanges,
+  SectionTitle,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { IepApi, NoteKind } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
@@ -37,6 +43,7 @@ import { FormInPlace } from './form-in-place';
     MatInput,
     SectionTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let title = 'iep.notes.' + kind() + '.title' | transloco;

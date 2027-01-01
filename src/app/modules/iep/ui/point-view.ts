@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepPoint } from '../data-access/models';
 import { IepPersonPipe } from './iep-ui';
@@ -10,11 +10,21 @@ import { MeasureText } from './measure-text';
 @Component({
   selector: 'app-point-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, LocalNamePipe, IepPersonPipe, MeasureText, Tag],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    LocalNamePipe,
+    IepPersonPipe,
+    MeasureText,
+    Tag,
+    TextLangDirective,
+  ],
   template: `
     @let p = point();
     <div class="line">
-      <span>{{ p | localName }}</span>
+      <span
+        ><bdi>{{ p | localName }}</bdi></span
+      >
       <app-tag [tone]="p.isStrength ? 'success' : 'information'">{{
         (p.isStrength ? 'iep.points.strength' : 'iep.points.weakPoint') | transloco
       }}</app-tag>
@@ -39,7 +49,7 @@ import { MeasureText } from './measure-text';
         </span>
       }
       <span>
-        {{ 'iep.points.assessedBy' | transloco }}: {{ p.author | iepPerson }}
+        {{ 'iep.points.assessedBy' | transloco }}: <bdi>{{ p.author | iepPerson }}</bdi>&ngsp;
         @if (p.scoredOn) {
           · <bdi>{{ p.scoredOn | appDate }}</bdi>
         }

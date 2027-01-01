@@ -26,6 +26,7 @@ import {
   Tag,
   guardianNames,
   listText,
+  Sentence,
 } from '@shared';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { addDays, monthsBefore } from '../data-access/days';
@@ -65,6 +66,7 @@ interface ListedReport extends ProgressReportSummary {
     Tag,
     TranslocoPipe,
     SectionTitle,
+    Sentence,
   ],
   template: `
     <section class="card">
@@ -121,7 +123,9 @@ interface ListedReport extends ProgressReportSummary {
           @for (r of list; track r.id) {
             <li>
               <div class="line">
-                <a [routerLink]="['/iep/reports', r.id]">{{ r | iepReportTitle }}</a>
+                <a [routerLink]="['/iep/reports', r.id]"
+                  ><app-sentence [text]="r | iepReportTitle"
+                /></a>
                 <app-tag [tone]="tones[r.status]">{{
                   'iep.report.statuses.' + r.status | transloco
                 }}</app-tag>
@@ -136,14 +140,13 @@ interface ListedReport extends ProgressReportSummary {
                 @if (r.versionNumber > 1) {
                   {{ 'iep.reports.version' | transloco: { n: r.versionNumber } }} ·
                 }
-                {{
-                  (r.created.by ? 'iep.reports.madeBy' : 'iep.reports.preparedOn')
-                    | transloco
-                      : {
-                          name: (r.created.by | iepPerson | iepIsolated),
-                          on: (r.created.at | appDate | iepIsolated),
-                        }
-                }}
+                <app-sentence
+                  [key]="r.created.by ? 'iep.reports.madeBy' : 'iep.reports.preparedOn'"
+                  [params]="{
+                    name: (r.created.by | iepPerson | iepIsolated),
+                    on: (r.created.at | appDate | iepIsolated),
+                  }"
+                />&ngsp;
                 @if (r.publishedAt) {
                   ·
                   {{
@@ -176,7 +179,10 @@ interface ListedReport extends ProgressReportSummary {
               @if (r.openings; as openings) {
                 <div class="muted openings">
                   @if (openings.length) {
-                    {{ 'iep.reports.openedBy' | transloco: { names: namesIn(openings) } }}
+                    <app-sentence
+                      key="iep.reports.openedBy"
+                      [params]="{ names: namesIn(openings) }"
+                    />
                   } @else {
                     {{ 'iep.report.notOpened' | transloco }}
                   }

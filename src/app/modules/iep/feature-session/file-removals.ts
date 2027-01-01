@@ -10,6 +10,8 @@ import {
   FileOpeningsDialog,
   StoredFile,
   Tag,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { iepErrorKey } from '../data-access/iep.store';
 import type { SessionFileRemoval } from '../data-access/session-file-models';
@@ -21,19 +23,25 @@ import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-removal-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, IepPersonPipe, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    IepIsolatedPipe,
+    IepPersonPipe,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let r = removal();
     <p class="muted">
       {{ 'iep.record.files.kinds.' + r.kind | transloco }} ·
-      {{
-        'iep.record.files.' + (r.status === 'Applied' ? 'removedBy' : 'removalBy')
-          | transloco
-            : {
-                name: (r.by | iepPerson | iepIsolated),
-                at: (r.at | appDate: 'datetime' | iepIsolated),
-              }
-      }}
+      <app-sentence
+        [key]="'iep.record.files.' + (r.status === 'Applied' ? 'removedBy' : 'removalBy')"
+        [params]="{
+          name: (r.by | iepPerson | iepIsolated),
+          at: (r.at | appDate: 'datetime' | iepIsolated),
+        }"
+      />
     </p>
     <p>
       {{ 'iep.actions.reason' | transloco }}: <bdi class="text">{{ r.reason }}</bdi>
@@ -72,6 +80,8 @@ export class RemovalText {
     StoredFile,
     Tag,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <details>
@@ -86,14 +96,13 @@ export class RemovalText {
             @if (r.decidedAt; as at) {
               <p class="muted">
                 @if (r.decidedBy) {
-                  {{
-                    'iep.record.changes.decidedBy'
-                      | transloco
-                        : {
-                            name: (r.decidedBy | iepPerson | iepIsolated),
-                            at: (at | appDate: 'datetime' | iepIsolated),
-                          }
-                  }}
+                  <app-sentence
+                    key="iep.record.changes.decidedBy"
+                    [params]="{
+                      name: (r.decidedBy | iepPerson | iepIsolated),
+                      at: (at | appDate: 'datetime' | iepIsolated),
+                    }"
+                  />
                 } @else {
                   {{ 'iep.history.bySystem' | transloco }} ·
                   <bdi>{{ at | appDate: 'datetime' }}</bdi>

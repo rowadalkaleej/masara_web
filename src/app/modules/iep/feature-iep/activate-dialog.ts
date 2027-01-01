@@ -22,6 +22,8 @@ import {
   LoadFailed,
   LocalNamePipe,
   closesByButtonOnly,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { IepActivation, IepTermEnd } from '../data-access/activation-models';
 import { IepUnfinished } from '../data-access/ending-models';
@@ -92,6 +94,8 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
     MatRadioGroup,
     PlaceList,
     RouterLink,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @let s = standing.value();
@@ -139,18 +143,15 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
               <ul>
                 @for (w of s.warnings; track $index) {
                   <li>
-                    {{
-                      'iep.activation.warnings.' + w.kind
-                        | transloco
-                          : {
-                              name: w.specialization
-                                ? (w.specialization | localName | iepIsolated)
-                                : '',
-                              outcome: w.diagnosis
-                                ? ('diagnosis.approval.outcomes.' + w.diagnosis.outcome | transloco)
-                                : '',
-                            }
-                    }}
+                    <app-sentence
+                      [key]="'iep.activation.warnings.' + w.kind"
+                      [params]="{
+                        name: w.specialization ? (w.specialization | localName | iepIsolated) : '',
+                        outcome: w.diagnosis
+                          ? ('diagnosis.approval.outcomes.' + w.diagnosis.outcome | transloco)
+                          : '',
+                      }"
+                    />&ngsp;
                     @if (w.diagnosis; as d) {
                       <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">{{
                         'iep.activation.warnings.openDiagnosis' | transloco
@@ -184,10 +185,10 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
                     <bdi>{{ end.date | appDate }}</bdi>
                     @if (end.term; as term) {
                       ·
-                      {{
-                        'iep.activation.endOf'
-                          | transloco: { term: (term | localName | iepIsolated) }
-                      }}
+                      <app-sentence
+                        key="iep.activation.endOf"
+                        [params]="{ term: (term | localName | iepIsolated) }"
+                      />&ngsp;
                     }
                     @if (end.isProposed) {
                       · {{ 'iep.activation.proposed' | transloco }}

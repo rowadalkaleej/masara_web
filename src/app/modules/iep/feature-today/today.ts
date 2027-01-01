@@ -16,7 +16,15 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, Skeleton, focusAfterRemoval } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  LocalNamePipe,
+  Skeleton,
+  focusAfterRemoval,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import { blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
 import { TodayStore, rowKey } from '../data-access/today.store';
@@ -57,6 +65,8 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
     SessionStatusTag,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [TodayStore],
   template: `
@@ -79,8 +89,10 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
                 @let first = open.sessions[0].session;
                 @let board = boardOfAll(open);
                 <a [routerLink]="board.link" [queryParams]="board.queryParams" [state]="fromToday">
-                  <bdi>{{ open.sessions | iepStudentNames }}</bdi> ·
-                  {{ open.groupId ? ('iep.group.title' | transloco) : (first.service | localName) }}
+                  <app-sentence [text]="open.sessions | iepStudentNames: 'sentence'" /> ·
+                  <bdi>{{
+                    open.groupId ? ('iep.group.title' | transloco) : (first.service | localName)
+                  }}</bdi>&ngsp;
                 </a>
               }
             </div>
@@ -101,7 +113,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
                   @let session = row.sessions[0].session;
                   <li>
                     <button type="button" data-removes [id]="rowIdOf(row)" (click)="open(row)">
-                      <bdi>{{ row.sessions | iepStudentNames }}</bdi>
+                      <app-sentence [text]="row.sessions | iepStudentNames: 'sentence'" />
                       @if (row.groupId) {
                         <span class="muted">{{ 'iep.group.title' | transloco }}</span>
                       }
@@ -112,7 +124,9 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
                       }
                       @if (part.key === 'busy') {
                         @let reason = reasonOf(row);
-                        <span class="muted">{{ reason.key | transloco: reason.params }}</span>
+                        <span class="muted"
+                          ><app-sentence [key]="reason.key" [params]="reason.params"
+                        /></span>
                       }
                     </button>
                   </li>

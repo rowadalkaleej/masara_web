@@ -8,7 +8,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded } from '@shared';
+import { LoadFailed, Loaded, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepObjective } from '../data-access/models';
 import { IepTextPipe } from '../ui/iep-ui';
@@ -33,6 +33,7 @@ export interface ObjectiveChartOf {
     MatDialogTitle,
     ObjectiveChart,
     TranslocoPipe,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">{{ 'iep.chart.title' | transloco }}</h2>

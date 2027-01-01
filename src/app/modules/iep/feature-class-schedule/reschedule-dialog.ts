@@ -27,6 +27,8 @@ import {
   LocalNamePipe,
   WaitsDirective,
   staysOpenWhile,
+  TextLangDirective,
+  Sentence,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { ScheduleRefusal } from '../data-access/class-schedule-models';
@@ -96,6 +98,8 @@ interface Refusal {
     ScheduleDays,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => RescheduleDialog) }],
   template: `
@@ -105,7 +109,7 @@ interface Refusal {
     <mat-dialog-content>
       @if (refusal(); as r) {
         <div class="alert alert-danger" role="alert">
-          {{ r.key | transloco: (r | iepRefusalParams) }}
+          <app-sentence [key]="r.key" [params]="r | iepRefusalParams" />
         </div>
       }
       @if (list.failed()) {
@@ -118,8 +122,10 @@ interface Refusal {
           <bdi>{{ s.item.student | iepStudentName }}</bdi>
         </h3>
         <p>
-          <strong>{{ s.item.service | localName }}</strong> ·
-          <bdi>{{ s.item.teacher | iepPerson }}</bdi> · {{ s.item.minutes | iepMinutes }} ·
+          <strong
+            ><bdi>{{ s.item.service | localName }}</bdi></strong
+          >
+          · <bdi>{{ s.item.teacher | iepPerson }}</bdi> · {{ s.item.minutes | iepMinutes }} ·
           {{ s.item.day | iepDay: 'dayAndMonth' }}
         </p>
         <app-rescheduling-reasons [item]="s.item" />

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, Tag } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective } from '@shared';
 import { IepObjective } from '../data-access/models';
 import { IepStore } from '../data-access/iep.store';
 import { ProgressAverage } from '../data-access/progress-models';
@@ -16,7 +16,14 @@ const SESSIONS = 3;
 @Component({
   selector: 'app-objective-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepCountPipe, IepIsolatedPipe, MeasureText, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    IepCountPipe,
+    IepIsolatedPipe,
+    MeasureText,
+    TranslocoPipe,
+    TextLangDirective,
+  ],
   template: `
     @let o = objective();
     @if (o.progress; as p) {

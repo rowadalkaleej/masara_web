@@ -9,6 +9,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective, Sentence } from '@shared';
 import { MovedOn, SessionRecordStore } from '../data-access/session-record.store';
 import { IepSessionRecord, SessionObjective } from '../data-access/session-models';
 import { lastActor, recordOf } from '../data-access/session-values';
@@ -30,6 +31,8 @@ import { RecordDifferences } from './record-differences';
     MatButton,
     RecordDifferences,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     @if (store.conflict(); as now) {
@@ -41,10 +44,16 @@ import { RecordDifferences } from './record-differences';
           @if (isMe(now)) {
             {{ 'iep.record.conflict.byYou' | transloco }}
           } @else {
-            {{ 'iep.record.conflict.by' | transloco: { name: (lastOf(now) | iepPerson) } }}
+            <app-sentence
+              key="iep.record.conflict.by"
+              [params]="{ name: (lastOf(now) | iepPerson) }"
+            />&ngsp;
           }
           @if (now.status !== store.session()?.status) {
-            {{ 'iep.record.moved.' + now.status | transloco: { name: (lastOf(now) | iepPerson) } }}
+            &ngsp;<app-sentence
+              [key]="'iep.record.moved.' + now.status"
+              [params]="{ name: (lastOf(now) | iepPerson) }"
+            />
           }
         </p>
         <app-record-differences
@@ -88,7 +97,7 @@ import { RecordDifferences } from './record-differences';
     @if (store.movedOn(); as moved) {
       @let s = moved.session;
       <section class="card" role="alert">
-        <p>{{ key(moved) | transloco: { name: (lastOf(s) | iepPerson) } }}</p>
+        <p><app-sentence [key]="key(moved)" [params]="{ name: (lastOf(s) | iepPerson) }" /></p>
         @if (moved.lost; as lost) {
           <app-lost-record [lost]="lost" />
         }

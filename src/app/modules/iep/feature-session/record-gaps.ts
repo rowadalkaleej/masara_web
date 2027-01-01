@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { isUnanswered } from '../data-access/session-values';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
@@ -16,7 +17,7 @@ import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-loose-notes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, TranslocoPipe],
+  imports: [IepTextPipe, TranslocoPipe, TextLangDirective],
   template: `
     @if (store.loose().length) {
       <div class="loose" role="status">
@@ -49,7 +50,7 @@ export class LooseNotes {
 @Component({
   selector: 'app-missing-parts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, TranslocoPipe],
+  imports: [IepTextPipe, TranslocoPipe, TextLangDirective],
   template: `
     <div class="missing" role="status">
       @if (store.missing().length) {

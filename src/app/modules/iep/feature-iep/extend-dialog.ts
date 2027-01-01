@@ -9,6 +9,7 @@ import {
   HasUnsavedChanges,
   appDateText,
   closesByButtonOnly,
+  TextLangDirective,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore, MOVES_EARLIER } from '../data-access/iep.store';
@@ -25,7 +26,7 @@ import { ABOUT_TITLE, END_TITLE } from './iep-titles';
 @Component({
   selector: 'app-extend-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DayField, DialogFrame],
+  imports: [TranslocoPipe, AppDatePipe, DayField, DialogFrame, TextLangDirective],
   template: `
     <app-dialog-frame
       titleKey="iep.ending.extend.title"

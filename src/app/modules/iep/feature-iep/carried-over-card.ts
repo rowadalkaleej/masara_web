@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, SectionTitle } from '@shared';
+import { HasUnsavedChanges, SectionTitle, Sentence } from '@shared';
 import { Iep } from '../data-access/models';
 import { ENDS_BEFORE, IepToSettle, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
 import { IepLink } from '../ui/iep-link';
@@ -32,6 +32,7 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
     MatButton,
     PlaceList,
     SectionTitle,
+    Sentence,
   ],
   template: `
     @let i = iep();
@@ -70,7 +71,10 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
           <ul>
             @for (part of leftOut(); track $index) {
               <li>
-                {{ part.textKey | transloco: { name: (part.name | iepText | iepIsolated) } }}
+                <app-sentence
+                  [key]="part.textKey"
+                  [params]="{ name: (part.name | iepText | iepIsolated) }"
+                />
               </li>
             }
           </ul>

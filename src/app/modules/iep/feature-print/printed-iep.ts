@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag, TextLangDirective } from '@shared';
 import { IepPrint } from '../data-access/print-models';
 import { SettingsCard } from '../feature-iep/settings-card';
 import { EndFacts } from '../ui/end-facts';
@@ -57,6 +57,7 @@ import { WideTable } from './wide-table';
     SettingsCard,
     Tag,
     WideTable,
+    TextLangDirective,
   ],
   template: `
     @let i = print().iep;
@@ -117,10 +118,14 @@ import { WideTable } from './wide-table';
         <dd>{{ i.ageInMonths | iepAge }} {{ 'iep.ageHint' | transloco }}</dd>
         @if (i.ageRange; as range) {
           <dt>{{ 'iep.ageRange' | transloco }}</dt>
-          <dd>{{ range | localName }}</dd>
+          <dd>
+            <bdi>{{ range | localName }}</bdi>
+          </dd>
         }
         <dt>{{ 'iep.template' | transloco }}</dt>
-        <dd>{{ i.template | localName }}</dd>
+        <dd>
+          <bdi>{{ i.template | localName }}</bdi>
+        </dd>
       </dl>
     </section>
 
@@ -152,7 +157,9 @@ import { WideTable } from './wide-table';
             <tbody>
               @for (l of i.presentLevel; track l.id) {
                 <tr>
-                  <th scope="row">{{ l.domain | localName }}</th>
+                  <th scope="row">
+                    <bdi>{{ l.domain | localName }}</bdi>
+                  </th>
                   <td class="text">
                     <bdi>{{ (l.strengths | iepText) || '—' }}</bdi>
                   </td>
@@ -173,9 +180,9 @@ import { WideTable } from './wide-table';
         @for (g of kind.goals; track g.id) {
           <h3>
             @if (kind.key === 'skills') {
-              {{ g.domain | localName }}
+              <bdi>{{ g.domain | localName }}</bdi>
             } @else if (g.subject) {
-              {{ g.subject | localName }}
+              <bdi>{{ g.subject | localName }}</bdi>
             } @else {
               {{ 'iep.goals.noSubject' | transloco }}
             }
@@ -218,12 +225,14 @@ import { WideTable } from './wide-table';
               @for (s of i.services.sessionServices; track s.id) {
                 <tr>
                   <th scope="row">
-                    {{ s.service | localName }}
+                    <bdi>{{ s.service | localName }}</bdi>&ngsp;
                     @if (s.hasEnded) {
                       <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
                     }
                   </th>
-                  <td>{{ s.provider | iepPerson }}</td>
+                  <td>
+                    <bdi>{{ s.provider | iepPerson }}</bdi>
+                  </td>
                   <td>{{ s.sessionsPerWeek }}</td>
                   <td>{{ s.sessionMinutes | iepMinutes }}</td>
                   <td>{{ 'iep.services.modes.' + s.mode | transloco }}</td>
@@ -257,7 +266,7 @@ import { WideTable } from './wide-table';
               @for (s of i.services.supportServices; track s.id) {
                 <tr>
                   <th scope="row">
-                    {{ s.service | localName }}
+                    <bdi>{{ s.service | localName }}</bdi>&ngsp;
                     @if (s.hasEnded) {
                       <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
                     }
@@ -274,7 +283,9 @@ import { WideTable } from './wide-table';
                   <td class="text">
                     <bdi>{{ s.activities }}</bdi>
                   </td>
-                  <td>{{ s.responsible | iepPerson }}</td>
+                  <td>
+                    <bdi>{{ s.responsible | iepPerson }}</bdi>
+                  </td>
                   <td><app-service-days [service]="s" /></td>
                 </tr>
               }
@@ -301,14 +312,16 @@ import { WideTable } from './wide-table';
             <tbody>
               @for (a of i.accommodations.items; track a.id) {
                 <tr>
-                  <th scope="row">{{ a.accommodation | localName }}</th>
+                  <th scope="row">
+                    <bdi>{{ a.accommodation | localName }}</bdi>
+                  </th>
                   <td>{{ 'iep.accommodations.types.' + a.type | transloco }}</td>
                   <td>
-                    {{
+                    <bdi>{{
                       a.forAllSubjects
                         ? ('iep.accommodations.allSubjects' | transloco)
                         : (a.subjects | iepNames)
-                    }}
+                    }}</bdi>
                   </td>
                   <td class="text">
                     <bdi>{{ a.note ?? '—' }}</bdi>
@@ -347,7 +360,9 @@ import { WideTable } from './wide-table';
         <h2 class="card-title">{{ 'iep.sessionForms.title' | transloco }}</h2>
         <ul>
           @for (f of i.sessionForms; track f.id) {
-            <li>{{ f.sessionForm | localName }}</li>
+            <li>
+              <bdi>{{ f.sessionForm | localName }}</bdi>
+            </li>
           }
         </ul>
       </section>
@@ -378,13 +393,17 @@ import { WideTable } from './wide-table';
                 <bdi>{{ b.replacementBehaviour }}</bdi>
               </dd>
               <dt>{{ 'iep.behaviour.strategies' | transloco }}</dt>
-              <dd>{{ b.strategies | iepNames }}</dd>
+              <dd>
+                <bdi>{{ b.strategies | iepNames }}</bdi>
+              </dd>
               <dt>{{ 'iep.behaviour.whatToDo' | transloco }}</dt>
               <dd class="text">
                 <bdi>{{ b.whatToDo }}</bdi>
               </dd>
               <dt>{{ 'iep.behaviour.responsible' | transloco }}</dt>
-              <dd>{{ b.responsible | iepPerson }}</dd>
+              <dd>
+                <bdi>{{ b.responsible | iepPerson }}</bdi>
+              </dd>
               @if (b.objective && !b.objective.isPending) {
                 <dt>{{ 'iep.behaviour.objective' | transloco }}</dt>
                 <dd>
@@ -428,14 +447,17 @@ import { WideTable } from './wide-table';
                       <th scope="row" class="text">
                         <bdi>{{ a.description }}</bdi>
                       </th>
-                      <td>{{ a.responsible | iepPerson }}</td>
+                      <td>
+                        <bdi>{{ a.responsible | iepPerson }}</bdi>
+                      </td>
                       <td>
                         <bdi>{{ a.dueDate | appDate }}</bdi>
                       </td>
                       <td>
                         {{ 'iep.transition.isDone.' + a.isDone | transloco }}
                         @if (a.doneBy) {
-                          · {{ a.doneBy | iepPerson }} · <bdi>{{ a.doneAt | appDate }}</bdi>
+                          · <bdi>{{ a.doneBy | iepPerson }}</bdi> ·
+                          <bdi>{{ a.doneAt | appDate }}</bdi>
                         }
                       </td>
                     </tr>
@@ -516,7 +538,9 @@ import { WideTable } from './wide-table';
               <tbody>
                 @for (m of i.careTeam; track m.user.id) {
                   <tr>
-                    <th scope="row">{{ m.user | iepPerson }}</th>
+                    <th scope="row">
+                      <bdi>{{ m.user | iepPerson }}</bdi>
+                    </th>
                     <td>{{ m.responsibleFor }}</td>
                   </tr>
                 }
@@ -529,7 +553,7 @@ import { WideTable } from './wide-table';
           <ul>
             @for (r of i.requiredSpecializations; track r.specialization.id) {
               <li>
-                {{ r.specialization | localName }}:
+                <bdi>{{ r.specialization | localName }}</bdi>:
                 {{ 'iep.print.isCovered.' + r.isCovered | transloco }}
               </li>
             }

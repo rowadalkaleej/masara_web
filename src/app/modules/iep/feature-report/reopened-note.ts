@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective } from '@shared';
 import { IepIsolatedPipe } from '../ui/iep-ui';
 
 /** Says on top of a Final report that the IEP was reopened after it, and whether a new one is to come. */
 @Component({
   selector: 'app-reopened-note',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, TranslocoPipe],
+  imports: [AppDatePipe, IepIsolatedPipe, TranslocoPipe, TextLangDirective],
   template: `
     <p>
       {{ 'iep.report.reopened.note' | transloco: { date: (on() | appDate | iepIsolated) } }}

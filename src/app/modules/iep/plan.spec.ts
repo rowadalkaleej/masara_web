@@ -211,7 +211,7 @@ describe('the care team on the page of an IEP', () => {
     expect(card.textContent).toContain('Speech');
     expect(card.textContent).toContain('diagnosis.careTeam.notCovered');
     expect(part(page, '.responsible li').textContent).toContain('Mona');
-    expect(part(page, '.responsible bdi').textContent).toBe('1');
+    expect(part(page, '.responsible .muted bdi').textContent).toBe('1');
   });
 
   it('marks a member who no longer works in the branch', async () => {

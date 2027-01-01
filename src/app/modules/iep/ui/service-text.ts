@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, unitText } from '@shared';
+import { AppDatePipe, unitText, TextLangDirective } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { IepSessionService, IepSupportService, ServiceDays } from '../data-access/service-models';
@@ -35,7 +35,7 @@ export class IepMinutesPipe implements PipeTransform {
 @Component({
   selector: 'app-service-days',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, TranslocoPipe],
+  imports: [AppDatePipe, TranslocoPipe, TextLangDirective],
   template: `
     @for (day of days; track day) {
       <div>

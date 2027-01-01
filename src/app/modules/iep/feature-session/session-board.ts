@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag } from '@shared';
+import { Tag, Sentence } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { isOver } from '../data-access/session-values';
 import { IepPersonPipe } from '../ui/iep-ui';
@@ -21,6 +21,7 @@ import { RefusedResultText } from './refused-result';
     ResultText,
     Tag,
     TranslocoPipe,
+    Sentence,
   ],
   template: `
     <h3 class="cdk-visually-hidden">{{ 'iep.record.board' | transloco }}</h3>
@@ -49,7 +50,10 @@ import { RefusedResultText } from './refused-result';
                 <p>{{ 'iep.record.noResponsible' | transloco }}</p>
               } @else if (part.key === 'others') {
                 <p class="muted">
-                  {{ 'iep.record.responsible' | transloco: { name: (o.responsible | iepPerson) } }}
+                  <app-sentence
+                    key="iep.record.responsible"
+                    [params]="{ name: (o.responsible | iepPerson) }"
+                  />
                 </p>
               }
               <app-result-text [value]="results()[o.objectiveId]" [objective]="o" />

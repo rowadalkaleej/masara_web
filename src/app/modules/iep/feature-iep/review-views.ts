@@ -11,7 +11,7 @@ import {
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, TextLangDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { Iep, NOTE_MAX } from '../data-access/models';
 import { IepReview } from '../data-access/review-models';
@@ -84,7 +84,14 @@ export class ReviewViewForm extends SectionForm {
 @Component({
   selector: 'app-review-views',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, MatButton, ReviewViewForm],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    IepPersonPipe,
+    MatButton,
+    ReviewViewForm,
+    TextLangDirective,
+  ],
   template: `
     @let r = review();
     @if (r.views.length || r.canAddView) {
@@ -93,7 +100,7 @@ export class ReviewViewForm extends SectionForm {
         @if (!(v.canEdit && writes())) {
           <div class="view">
             <p class="muted">
-              {{ v.author | iepPerson }} · <bdi>{{ v.writtenAt | appDate }}</bdi>
+              <bdi>{{ v.author | iepPerson }}</bdi> · <bdi>{{ v.writtenAt | appDate }}</bdi>
               @if (v.changedAt) {
                 · {{ 'iep.reviews.view.changedAt' | transloco }}
                 <bdi>{{ v.changedAt | appDate }}</bdi>

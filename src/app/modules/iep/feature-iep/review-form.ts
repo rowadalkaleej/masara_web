@@ -10,6 +10,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
+import { TextLangDirective } from '@shared';
 import { Iep, NOTE_MAX } from '../data-access/models';
 import {
   IepReview,
@@ -36,6 +37,7 @@ type Decisions = Readonly<Record<string, ReviewDecision>>;
     MatRadioButton,
     MatRadioGroup,
     WrittenField,
+    TextLangDirective,
   ],
   template: `
     @let id = review()?.id ?? 'new';

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { TextLangDirective } from '@shared';
 import { SessionObjective } from '../data-access/session-models';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 import { MeasureText } from '../ui/measure-text';
@@ -9,7 +10,7 @@ import { MeasureText } from '../ui/measure-text';
 @Component({
   selector: 'app-objective-wording',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, MatButton, MeasureText, TranslocoPipe],
+  imports: [IepTextPipe, MatButton, MeasureText, TranslocoPipe, TextLangDirective],
   template: `
     @let o = objective();
     <h4 [id]="'objective-' + o.objectiveId" tabindex="-1" [class.short]="!isOpen()">

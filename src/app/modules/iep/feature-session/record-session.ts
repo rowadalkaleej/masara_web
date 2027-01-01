@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, TextLangDirective } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
 import { IepGapsPipe, SessionStatusTag, sinceText } from '../ui/session-text';
@@ -46,6 +46,7 @@ import { QuestionsBefore, WrittenIn } from './session-questions';
     SessionStatusTag,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @if (store.session(); as s) {

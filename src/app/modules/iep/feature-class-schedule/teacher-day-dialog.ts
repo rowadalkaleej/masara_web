@@ -19,12 +19,12 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, TextLangDirective, Sentence } from '@shared';
 import { PRIORITIES, ScheduleItem } from '../data-access/class-schedule-models';
 import { groupedWith, movedBy } from '../data-access/class-schedule-view';
 import { ClassScheduleStore } from '../data-access/class-schedule.store';
 import { IepDayPipe } from '../ui/day-text';
-import { groupMark } from '../ui/group-text';
+import { groupMark, sentenceNames } from '../ui/group-text';
 import { IepPersonPipe, IepStudentNamePipe, studentName } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { SessionStatusTag } from '../ui/session-text';
@@ -55,6 +55,8 @@ const moveId = (item: ScheduleItem, step: Step): string =>
     MatIcon,
     SessionStatusTag,
     TranslocoPipe,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -81,12 +83,14 @@ const moveId = (item: ScheduleItem, step: Step): string =>
               <strong class="number">{{ i.position }}</strong>
               <span class="what">
                 <bdi class="name">{{ student && (student | iepStudentName) }}</bdi>
-                <span>{{ i.service | localName }}</span>
+                <span
+                  ><bdi>{{ i.service | localName }}</bdi></span
+                >
                 <bdi class="muted">{{
                   i.room?.name ?? ('iep.classSchedule.noRoom' | transloco)
                 }}</bdi>
                 @if (i.groupId) {
-                  <span class="muted">{{ groupOf(i) }}</span>
+                  <span class="muted"><app-sentence [text]="groupOf(i)" /></span>
                 }
               </span>
               @if (i.status !== 'Planned') {
@@ -184,7 +188,7 @@ export class TeacherDayDialog {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly mark = groupMark();
+  private readonly mark = groupMark(sentenceNames);
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   protected readonly data = inject<TeacherDay>(MAT_DIALOG_DATA);

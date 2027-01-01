@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, typedIn } from '@shared';
+import { FormField, LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
 import { switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -39,6 +39,7 @@ const LISTED = 20;
     MatFormField,
     MatInput,
     MatOption,
+    TextLangDirective,
   ],
   template: `
     <app-form-field
@@ -70,7 +71,9 @@ const LISTED = 20;
             <mat-option disabled>{{ 'common.searching' | transloco }}</mat-option>
           } @else if (staff.value(); as found) {
             @for (person of found.items; track person.id) {
-              <mat-option [value]="person">{{ person | iepPerson }}</mat-option>
+              <mat-option [value]="person"
+                ><bdi>{{ person | iepPerson }}</bdi></mat-option
+              >
             } @empty {
               <mat-option disabled>{{ 'iep.services.staff.none' | transloco }}</mat-option>
             }

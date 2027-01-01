@@ -17,7 +17,13 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
+import {
+  FormField,
+  HasUnsavedChanges,
+  SectionTitle,
+  WaitsDirective,
+  TextLangDirective,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSettings } from '../data-access/models';
@@ -49,6 +55,7 @@ import {
     MatSelect,
     SectionTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <section class="card">

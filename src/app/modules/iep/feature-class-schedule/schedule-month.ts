@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Loaded, Skeleton } from '@shared';
+import { AppDatePipe, LoadFailed, Loaded, Skeleton, TextLangDirective } from '@shared';
 import { ScheduleMonth } from '../data-access/class-schedule-models';
 import { ClassScheduleApi } from '../data-access/class-schedule.api';
 import { addDays } from '../data-access/days';
@@ -48,6 +48,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
     ScheduleStateTag,
     TranslocoPipe,
     Skeleton,
+    TextLangDirective,
   ],
   template: `
     @if (shown.failed()) {

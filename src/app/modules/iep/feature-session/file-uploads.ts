@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { MB } from '@shared';
+import { MB, TextLangDirective, Sentence } from '@shared';
 import { SESSION_FILE_KINDS, SessionFileKind } from '../data-access/session-file-models';
 import {
   NOT_KNOWN,
@@ -19,7 +19,15 @@ import { IepIsolatedPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-file-uploads',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, MatButton, MatIcon, MatProgressBar, TranslocoPipe],
+  imports: [
+    IepIsolatedPipe,
+    MatButton,
+    MatIcon,
+    MatProgressBar,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let titleId = 'add-file-' + sessionId();
     <h3 [id]="titleId">{{ 'iep.record.files.add' | transloco }}</h3>
@@ -47,10 +55,15 @@ import { IepIsolatedPipe } from '../ui/iep-ui';
           <bdi class="name">{{ u.file.name }}</bdi>
           @if (u.refusal; as r) {
             <div class="alert alert-danger" role="alert">
-              @if (r.key !== notKnown) {
-                {{ 'iep.record.files.notAdded' | transloco: { name: (u.file.name | iepIsolated) } }}
-              }
-              {{ r.key | transloco: r.params }}
+              <span>
+                @if (r.key !== notKnown) {
+                  <app-sentence
+                    key="iep.record.files.notAdded"
+                    [params]="{ name: (u.file.name | iepIsolated) }"
+                  />&ngsp;
+                }
+                <app-sentence [key]="r.key" [params]="r.params" />
+              </span>
             </div>
           } @else if (u.percent === null) {
             <span class="muted">{{ 'iep.record.files.waits' | transloco }}</span>
@@ -80,7 +93,7 @@ import { IepIsolatedPipe } from '../ui/iep-ui';
     </ul>
     <p class="arrived" role="status">
       @if (store.arrived(); as name) {
-        {{ 'iep.record.files.arrived' | transloco: { name: (name | iepIsolated) } }}
+        <app-sentence key="iep.record.files.arrived" [params]="{ name: (name | iepIsolated) }" />
       }
     </p>
   `,

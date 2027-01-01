@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { appDateText, translationChanges } from '@shared';
+import { appDateText, translationChanges, TextLangDirective } from '@shared';
 import { GuardianObjective } from '../data-access/guardian-models';
 import { IepTextPipe, isolated } from '../ui/iep-ui';
 import { MyStatus, plainMeasure } from './my-status';
@@ -9,7 +9,7 @@ import { MyStatus, plainMeasure } from './my-status';
 @Component({
   selector: 'app-my-objective',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepTextPipe, MyStatus],
+  imports: [TranslocoPipe, IepTextPipe, MyStatus, TextLangDirective],
   template: `
     @let o = objective();
     <h4>

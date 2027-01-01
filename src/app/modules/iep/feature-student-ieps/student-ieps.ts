@@ -14,6 +14,7 @@ import {
   StudentAbovePipe,
   Skeleton,
   WaitsDirective,
+  TextLangDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -44,6 +45,7 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
     MatButton,
     Skeleton,
     WaitsDirective,
+    TextLangDirective,
   ],
   providers: [IepStore, NewDrafts],
   template: `
@@ -89,9 +91,15 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
               }
             }
             <dt>{{ 'iep.ageRange' | transloco }}</dt>
-            <dd>{{ i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco) }}</dd>
+            <dd>
+              <bdi>{{
+                i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco)
+              }}</bdi>
+            </dd>
             <dt>{{ 'iep.template' | transloco }}</dt>
-            <dd>{{ i.template | localName }}</dd>
+            <dd>
+              <bdi>{{ i.template | localName }}</bdi>
+            </dd>
           </dl>
           @if (i.canMakeNewDraft || i.canPrepareNext || i.canReopen) {
             <div class="actions">

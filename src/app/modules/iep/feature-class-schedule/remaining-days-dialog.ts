@@ -17,7 +17,15 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import {
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+  TextLangDirective,
+  Sentence,
+} from '@shared';
 import {
   ScheduleService,
   ScheduleStudent,
@@ -80,6 +88,8 @@ interface Refusal {
     ScheduleDays,
     TranslocoPipe,
     WaitsDirective,
+    TextLangDirective,
+    Sentence,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -88,7 +98,7 @@ interface Refusal {
     <mat-dialog-content>
       @if (refusal(); as r) {
         <div class="alert alert-danger" role="alert">
-          {{ r.key | transloco: (r | iepRefusalParams) }}
+          <app-sentence [key]="r.key" [params]="r | iepRefusalParams" />
         </div>
       }
       @if (list.failed()) {
@@ -101,8 +111,10 @@ interface Refusal {
           <bdi>{{ s.student | iepStudentName }}</bdi>
         </h3>
         <p>
-          <strong>{{ s.service.service | localName }}</strong> ·
-          <bdi>{{ s.service.substitute ?? s.service.teacher | iepPerson }}</bdi> ·
+          <strong
+            ><bdi>{{ s.service.service | localName }}</bdi></strong
+          >
+          · <bdi>{{ s.service.substitute ?? s.service.teacher | iepPerson }}</bdi> ·
           {{ s.service.minutes | iepMinutes }}
         </p>
         @if (s.entry.suggestedDay; as day) {

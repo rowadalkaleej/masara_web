@@ -25,6 +25,7 @@ import {
   listText,
   localText,
   translationChanges,
+  TextLangDirective,
 } from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -162,7 +163,15 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
 @Component({
   selector: 'app-history-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, GuardianNamePipe, LoadFailed, MatButton, SectionTitle],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    GuardianNamePipe,
+    LoadFailed,
+    MatButton,
+    SectionTitle,
+    TextLangDirective,
+  ],
   template: `
     <section class="card">
       <div class="title">
@@ -183,7 +192,7 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
               <div class="muted">
                 @if (line.item.by || line.item.kind === 'ReportOpened') {
                   <!-- The system opens no report. -->
-                  {{ line.item.by | guardianName }}
+                  <bdi>{{ line.item.by | guardianName }}</bdi>&ngsp;
                 } @else {
                   {{ 'iep.history.bySystem' | transloco }}
                 }

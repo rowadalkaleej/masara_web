@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, WaitsDirective, TextLangDirective } from '@shared';
 import { IepAccommodation } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -39,11 +39,12 @@ import {
     SuggestionFacts,
     SuggestionState,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let a = accommodation();
     <h4 #heading tabindex="-1" [attr.id]="titleId()">
-      {{ a.accommodation | localName }}
+      <bdi>{{ a.accommodation | localName }}</bdi>&ngsp;
       @if (isSuggestion() && a.suggestion) {
         <app-suggestion-state
           [status]="a.suggestion.status"
@@ -76,7 +77,7 @@ import {
           @if (a.forAllSubjects) {
             {{ 'iep.accommodations.allSubjects' | transloco }}
           } @else {
-            {{ a.subjects | iepNames }}
+            <bdi>{{ a.subjects | iepNames }}</bdi>
           }
         </dd>
         @if (a.note) {

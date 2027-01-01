@@ -13,6 +13,13 @@ export function studentNames(students: readonly Named[], lang: string): string {
   return names.length > 1 ? listText(names.map(isolated), lang) : (names[0] ?? '');
 }
 
+/** The same for a sentence, where each name has to be one by itself (`app-sentence`), a single one too. */
+export function sentenceNames(students: readonly Named[], lang: string): string {
+  return students.length === 1
+    ? isolated(studentName(students[0], lang))
+    : studentNames(students, lang);
+}
+
 /** Words that belong to the next one, and words that belong to the one before them. */
 const WITH_NEXT = new Set(
   'عبد أبو ابو أم ام آل بن ابن بنت abd abdul abdel abu abo umm um al el bin ibn bint'.split(' '),
@@ -43,24 +50,25 @@ export function shortStudentNames(students: readonly Named[], lang: string): str
   );
 }
 
-/** `{{ sessions | iepStudentNames }}`: whose sessions these are. */
+/** `{{ sessions | iepStudentNames }}`: whose sessions these are. For an `app-sentence`, `iepStudentNames: 'sentence'`. */
 @Pipe({ name: 'iepStudentNames', pure: false })
 export class IepStudentNamesPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
-  transform(sessions: readonly { student: Named }[]): string {
-    return studentNames(
+  transform(sessions: readonly { student: Named }[], place?: 'sentence'): string {
+    const names = place ? sentenceNames : studentNames;
+    return names(
       sessions.map(({ student }) => student),
       this.language.code(),
     );
   }
 }
 
-/** The mark of a session that is in a group: "Group with Omar and Reem". Call it in an injection context. */
-export function groupMark(): (others: readonly Named[]) => string {
+/** The mark of a session that is in a group: "Group with Omar and Reem". For an `app-sentence`, with `sentenceNames`. Call it in an injection context. */
+export function groupMark(names = studentNames): (others: readonly Named[]) => string {
   const language = inject(LanguageService);
   const transloco = inject(TranslocoService);
   return (others) =>
     others.length
-      ? transloco.translate('iep.group.with', { names: studentNames(others, language.code()) })
+      ? transloco.translate('iep.group.with', { names: names(others, language.code()) })
       : transloco.translate('iep.group.title');
 }

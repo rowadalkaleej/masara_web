@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, TextLangDirective, Sentence } from '@shared';
 import { IepSession } from '../data-access/session-models';
 import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
@@ -10,7 +10,15 @@ import { IepMinutesPipe } from '../ui/service-text';
 @Component({
   selector: 'app-session-facts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepIsolatedPipe, IepMinutesPipe, IepPersonPipe, TranslocoPipe],
+  imports: [
+    AppDatePipe,
+    IepIsolatedPipe,
+    IepMinutesPipe,
+    IepPersonPipe,
+    TranslocoPipe,
+    TextLangDirective,
+    Sentence,
+  ],
   template: `
     @let s = session();
     <dl class="fields">
@@ -23,18 +31,19 @@ import { IepMinutesPipe } from '../ui/service-text';
         }
       </dd>
       <dt>{{ 'iep.services.provider' | transloco }}</dt>
-      <dd>{{ s.provider | iepPerson }}</dd>
+      <dd>
+        <bdi>{{ s.provider | iepPerson }}</bdi>
+      </dd>
       @if (s.substitute) {
         <dt>{{ 'iep.record.substitute.title' | transloco }}</dt>
         <dd>
-          {{
-            'iep.record.substitute.' + (s.isMine ? 'youHold' : 'holds')
-              | transloco
-                : {
-                    name: (s.substitute | iepPerson | iepIsolated),
-                    provider: (s.provider | iepPerson | iepIsolated),
-                  }
-          }}
+          <app-sentence
+            [key]="'iep.record.substitute.' + (s.isMine ? 'youHold' : 'holds')"
+            [params]="{
+              name: (s.substitute | iepPerson | iepIsolated),
+              provider: (s.provider | iepPerson | iepIsolated),
+            }"
+          />&ngsp;
           @if (isReplaced()) {
             <div>{{ 'iep.record.substitute.replaced' | transloco }}</div>
           }

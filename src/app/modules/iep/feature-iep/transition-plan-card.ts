@@ -15,7 +15,15 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, HasUnsavedChanges, Tag, todayIn } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  HasUnsavedChanges,
+  Tag,
+  todayIn,
+  TextLangDirective,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -49,6 +57,7 @@ const day = () => new FormControl('', { nonNullable: true, validators: Validator
     MatFormField,
     MatOption,
     MatSelect,
+    TextLangDirective,
   ],
   template: `
     @let c = form.controls;
@@ -228,6 +237,7 @@ export class TransitionActionForm extends SectionForm {
     Tag,
     TransitionActionForm,
     TransitionPlanForm,
+    TextLangDirective,
   ],
   template: `
     @let i = iep();
@@ -290,7 +300,9 @@ export class TransitionActionForm extends SectionForm {
             </ng-template>
             <dl class="fields">
               <dt>{{ 'iep.transition.responsible' | transloco }}</dt>
-              <dd>{{ a.responsible | iepPerson }}</dd>
+              <dd>
+                <bdi>{{ a.responsible | iepPerson }}</bdi>
+              </dd>
               <dt>{{ 'iep.transition.dueDate' | transloco }}</dt>
               <dd>
                 <bdi>{{ a.dueDate | appDate }}</bdi>
@@ -298,7 +310,7 @@ export class TransitionActionForm extends SectionForm {
               @if (a.isDone) {
                 <dt>{{ 'iep.transition.doneBy' | transloco }}</dt>
                 <dd>
-                  {{ a.doneBy | iepPerson }} · <bdi>{{ a.doneAt | appDate }}</bdi>
+                  <bdi>{{ a.doneBy | iepPerson }}</bdi> · <bdi>{{ a.doneAt | appDate }}</bdi>
                 </dd>
               }
             </dl>

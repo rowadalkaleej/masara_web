@@ -15,7 +15,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, WaitsDirective } from '@shared';
+import { FormField, HasUnsavedChanges, WaitsDirective, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
@@ -62,6 +62,7 @@ const [MIN_MINUTES, MAX_MINUTES] = [5, 240];
     MatOption,
     MatSelect,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     @let id = service()?.id ?? 'new';

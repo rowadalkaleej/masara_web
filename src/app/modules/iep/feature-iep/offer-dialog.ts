@@ -16,7 +16,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
+import { Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
@@ -43,6 +43,7 @@ import { objectiveWords } from './offer-search';
     MatDialogContent,
     MatDialogTitle,
     WaitsDirective,
+    TextLangDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -55,7 +56,9 @@ import { objectiveWords } from './offer-search';
       @if (points.length) {
         <ul class="points">
           @for (p of points; track p.id) {
-            <li>{{ p | localName }}</li>
+            <li>
+              <bdi>{{ p | localName }}</bdi>
+            </li>
           }
         </ul>
       }

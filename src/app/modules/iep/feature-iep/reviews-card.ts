@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, SectionTitle } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, SectionTitle, TextLangDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { Iep } from '../data-access/models';
 import { IepReview } from '../data-access/review-models';
@@ -40,6 +40,7 @@ import { SectionEntry } from './section-card';
     ReviewForm,
     ReviewViews,
     SectionEntry,
+    TextLangDirective,
   ],
   template: `
     @let r = review();
@@ -54,7 +55,9 @@ import { SectionEntry } from './section-card';
       [isThere]="isThere"
       (removed)="removed.emit()"
     >
-      <span mark class="muted">· {{ r.recordedBy | iepPerson }}</span>
+      <span mark class="muted"
+        >· <bdi>{{ r.recordedBy | iepPerson }}</bdi></span
+      >
       <ng-template #editor><app-review-form [review]="r" (closed)="item.close()" /></ng-template>
       <h3>{{ 'iep.reviews.decision' | transloco }}</h3>
       <dl class="fields">
@@ -72,12 +75,12 @@ import { SectionEntry } from './section-card';
         </dd>
         <dt>{{ 'iep.reviews.recordedBy' | transloco }}</dt>
         <dd>
-          {{ r.recordedBy | iepPerson }} · <bdi>{{ r.recordedAt | appDate }}</bdi>
+          <bdi>{{ r.recordedBy | iepPerson }}</bdi> · <bdi>{{ r.recordedAt | appDate }}</bdi>
         </dd>
         @if (r.correctedBy) {
           <dt>{{ 'iep.reviews.correctedBy' | transloco }}</dt>
           <dd>
-            {{ r.correctedBy | iepPerson }} · <bdi>{{ r.correctedAt | appDate }}</bdi>
+            <bdi>{{ r.correctedBy | iepPerson }}</bdi> · <bdi>{{ r.correctedAt | appDate }}</bdi>
           </dd>
         }
       </dl>
