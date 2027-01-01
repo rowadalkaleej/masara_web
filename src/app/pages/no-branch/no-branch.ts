@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '@core';
-import { EmptyState, WaitsDirective } from '@shared';
+import { PageHeader, WaitsDirective } from '@shared';
 
 /**
  * Shown to a signed-in user who has no branch to work in, typically because their only branch was
@@ -13,13 +13,13 @@ import { EmptyState, WaitsDirective } from '@shared';
 @Component({
   selector: 'app-no-branch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, RouterLink, MatButton, EmptyState, WaitsDirective],
+  imports: [TranslocoPipe, RouterLink, MatButton, PageHeader, WaitsDirective],
   template: `
+    <app-page-header
+      [title]="'noBranch.title' | transloco"
+      [subtitle]="'noBranch.message' | transloco"
+    />
     <div class="card">
-      <app-empty-state
-        [title]="'noBranch.title' | transloco"
-        [message]="'noBranch.message' | transloco"
-      />
       <div class="form-actions">
         <a matButton routerLink="/me">{{ 'layout.myProfile' | transloco }}</a>
         <button matButton type="button" (click)="auth.signOut()">
