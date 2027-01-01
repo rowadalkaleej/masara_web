@@ -95,7 +95,8 @@ test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
     await expect(live).toContainText('Profile saved.');
     await expect(live).toHaveAttribute('aria-live', 'polite');
 
-    await page.locator('app-header').getByRole('button', { name: 'العربية' }).click();
+    // From the keyboard: on a phone the message covers the button.
+    await page.locator('app-header').getByRole('button', { name: 'العربية' }).press('Enter');
     // Sooner than it goes away by itself.
     await expect(live).toContainText('تم حفظ الملف الشخصي.', { timeout: 2500 });
     await expect(message.getByRole('button')).toHaveText('إغلاق');

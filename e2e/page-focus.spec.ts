@@ -13,6 +13,7 @@ import {
   holdRequests,
   newSession,
   openMainMenu,
+  openedDialog,
   pressAsInSafari,
   settingRow,
   signIn,
@@ -466,7 +467,7 @@ test(
     await signIn(page, AHMED);
     await page.goto('/education/stages');
     await page.getByRole('button', { name: 'Reorder', exact: true }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = await openedDialog(page);
     const names = dialog.locator('li .name');
     await expect(names.nth(2)).toBeVisible();
     const before = await names.allInnerTexts();

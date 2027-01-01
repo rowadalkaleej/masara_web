@@ -209,11 +209,12 @@ export async function choose(
 
 /**
  * The dialog that was just opened, once it has the focus. It takes the focus when its opening animation ends: what is typed
- * before that can end in its first field.
+ * before that can end in its first field. On an iPhone a dialog without a field has the focus itself, and not one of its buttons.
  */
 export async function openedDialog(page: Page, name?: string | RegExp): Promise<Locator> {
   const dialog = page.getByRole('dialog', { name });
-  await expect(dialog.locator(':focus')).toHaveCount(1);
+  const any = dialog.locator('xpath=descendant-or-self::*');
+  await expect(page.locator(':focus').and(any)).toHaveCount(1);
   return dialog;
 }
 
