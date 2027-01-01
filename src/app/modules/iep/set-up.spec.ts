@@ -10,7 +10,7 @@ import {
   standard,
   started,
 } from './testing/iep-data';
-import { CONFLICT, IEP, SET_UP, openSetUp } from './testing/open-iep';
+import { CONFLICT, IEP, SET_UP, openIep, openSetUp } from './testing/open-iep';
 
 type Opened = Awaited<ReturnType<typeof openSetUp>>;
 
@@ -42,6 +42,17 @@ async function openAsking() {
 }
 
 describe('the first screen of a new Draft IEP', () => {
+  it('has a title of its own in place of that of the IEP, so that it is read', async () => {
+    const page = await openIep('/iep/ieps/i1');
+    const title = page.el.querySelector('h1')!;
+    expect(title.textContent).toContain('iep.title');
+    page.http.expectOne(IEP).flush(draft);
+    await page.render();
+    expect(title.isConnected).toBe(false);
+    const titles = [...page.el.querySelectorAll('h1')];
+    expect(titles.map((h1) => h1.textContent!.trim())).toEqual(['iep.setUp.title']);
+  });
+
   it('shows the age, the age range and the fitting templates as cards, the one of the IEP chosen', async () => {
     const page = await openSetUp(draft, options);
     expect(age(page)).toContain('4 years and 2 months');
@@ -293,6 +304,17 @@ describe('the page of a template', () => {
 });
 
 describe('the age range and the template after the start', () => {
+  it('has its own title from the start, so that it is read once', async () => {
+    const page = await openIep('/iep/ieps/i1/set-up');
+    const title = page.el.querySelector('h1')!;
+    expect(title.textContent).toContain('iep.setUp.changeTitle');
+    page.http.expectOne(IEP).flush(started);
+    await page.render();
+    expect(page.el.querySelector('app-iep-set-up')).not.toBeNull();
+    expect(page.el.querySelectorAll('h1')).toHaveLength(1);
+    expect(page.el.querySelector('h1')).toBe(title);
+  });
+
   it('can still be changed on a Draft', async () => {
     const page = await openSetUp(started, options, '/iep/ieps/i1/set-up');
     expect(cards(page)).toHaveLength(2);

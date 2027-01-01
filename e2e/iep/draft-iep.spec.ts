@@ -5,6 +5,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  countTitles,
   expect,
   expectNoViolations,
   newSession,
@@ -145,11 +146,23 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   await page.reload();
   await expect(plan).toBeVisible();
 
+  // Each of the two pages has one title while it loads and after that, so it is read once.
+  const title = (name: string) => page.locator('main').getByRole('heading', { level: 1, name });
+  const read = await countTitles(page);
+  await page.getByRole('link', { name: /^Change the age range/ }).click();
+  await expect(chosen).toContainText(used.nameEn);
+  await expect(title('Age range and template')).toBeFocused();
+  expect(await read()).toEqual(['Age range and template']);
+  await page.getByRole('link', { name: 'Back to the IEP' }).click();
+  await expect(plan).toBeVisible();
+  await expect(title('IEP')).toBeFocused();
+  expect(await read()).toEqual(['IEP']);
+
   // A care team member reads the same plan and changes none of what it has.
   await theirs.goto(iepPath);
-  const read = theirs.locator('app-iep-plan');
-  await expect(read.locator('.facts')).toContainText(used.nameEn);
-  await expect(read.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  const theirPlan = theirs.locator('app-iep-plan');
+  await expect(theirPlan.locator('.facts')).toContainText(used.nameEn);
+  await expect(theirPlan.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await expect(theirs.getByRole('link', { name: /^Change the age range/ })).toHaveCount(0);
 
   await theirs.context().close();

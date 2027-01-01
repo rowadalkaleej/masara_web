@@ -1,5 +1,15 @@
 import { Locator, Page } from '@playwright/test';
-import { AHMED, asHeadSupervisor, choose, code, expect, settingRow, signIn, test } from './support';
+import {
+  AHMED,
+  asHeadSupervisor,
+  choose,
+  code,
+  countTitles,
+  expect,
+  settingRow,
+  signIn,
+  test,
+} from './support';
 
 const title = (page: Page, name?: string | RegExp): Locator =>
   page.locator('main').getByRole('heading', { level: 1, name });
@@ -7,19 +17,6 @@ const title = (page: Page, name?: string | RegExp): Locator =>
 /** The outline that shows where the keyboard is. */
 const outline = (element: Locator): Promise<string> =>
   element.evaluate((e) => getComputedStyle(e).outlineStyle);
-
-/** Each time that a title gets the focus, a screen reader reads it. */
-async function countTitles(page: Page): Promise<() => Promise<string[]>> {
-  await page.evaluate(() => {
-    const read: string[] = [];
-    Object.assign(window, { titlesRead: read });
-    document.addEventListener('focusin', ({ target }) => {
-      if (target instanceof HTMLHeadingElement) read.push(target.textContent.trim());
-    });
-  });
-  return () =>
-    page.evaluate(() => (window as unknown as { titlesRead: string[] }).titlesRead.splice(0));
-}
 
 /** A page that loads something shows so from the start. */
 const settled = (page: Page) =>

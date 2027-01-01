@@ -431,3 +431,16 @@ export async function openYear(api: ApiAs): Promise<OpenYear> {
   }
   return { ...(await api.get<Omit<OpenYear, 'id'>>(`${path}/${id}`)), id };
 }
+
+/** Tells which titles got the focus since it was asked last. A screen reader reads each of them. */
+export async function countTitles(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const read: string[] = [];
+    Object.assign(window, { titlesRead: read });
+    document.addEventListener('focusin', ({ target }) => {
+      if (target instanceof HTMLHeadingElement) read.push(target.textContent.trim());
+    });
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { titlesRead: string[] }).titlesRead.splice(0));
+}

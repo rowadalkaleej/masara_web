@@ -57,6 +57,17 @@ const held19: ReportContent = {
 describe('a Draft of a progress report', () => {
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove()));
 
+  it('keeps its title while it loads, so that it is read once', async () => {
+    const page = await openIep('/iep/reports/r1');
+    const title = page.el.querySelector('h1')!;
+    expect(title.textContent).toContain('iep.report.title');
+    page.http.expectOne(REPORT).flush(draftReport);
+    await page.render();
+    expect(page.el.querySelector('.objective')).not.toBeNull();
+    expect(page.el.querySelectorAll('h1')).toHaveLength(1);
+    expect(page.el.querySelector('h1')).toBe(title);
+  });
+
   it('shows a Supervisor each objective with its bar and word, and who wrote what', async () => {
     const { el, objective } = await open(draftReport);
     expect(words(el.querySelector('.facts app-tag'))).toBe('iep.report.statuses.Draft');
