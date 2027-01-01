@@ -87,6 +87,10 @@ export class Nvda extends Reader {
       this.socket = socket;
     });
   }
+  /** Escape leaves the focus mode, in which the arrows belong to the page. */
+  browse = () => this.command('exitFocusMode');
+  /** And this key goes into it, as a person does in a calendar. */
+  type = () => this.command('toggleBetweenBrowseAndFocusMode');
   command = (name) => this.nvda.perform(this.nvda.keyboardCommands[name], { capture: false });
   async stop() {
     this.socket?.destroy();

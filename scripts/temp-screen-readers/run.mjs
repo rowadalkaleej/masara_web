@@ -24,7 +24,7 @@ const context =
   kind === 'nvda'
     ? await chromium.launchPersistentContext('', {
         ...{ headless: false, channel: 'chrome', baseURL: web.address, viewport: null },
-        args: [`--app=${web.address}/favicon.ico`],
+        args: [`--app=${web.address}/favicon.ico`, '--window-size=1400,950', '--window-position=0,0'],
       })
     : await (kind === 'voiceover' ? webkit.launch({ headless: false }) : chromium.launch()).then((b) =>
         b.newContext({ baseURL: web.address, viewport: { width: 1280, height: 800 } }),
@@ -141,6 +141,7 @@ const SCENARIOS = {
     await page.goto('/students');
     await page.getByRole('row').nth(3).waitFor();
     await step('rows per page', () => page.locator('mat-paginator mat-select').focus());
+    await sr.browse?.();
     await read('goes on in the paging bar', 5);
     await step('the button to the next page', () => page.locator('.mat-mdc-paginator-navigation-next').focus());
     await step('the next page', () => sr.press('Enter'), { quiet: 2500 });
@@ -156,10 +157,12 @@ const SCENARIOS = {
     await page.goto('/students');
     await page.locator('table a').first().waitFor();
     await page.locator('table a').first().focus();
+    await sr.settle();
     await step('the file opens, and is read', () => sr.press('Enter'), { quiet: 2500 });
     await step('the file is there', release, { quiet: 2500 });
     await read('goes on after the title', 12);
     await step('the first tab', () => page.getByRole('tab').first().focus());
+    await sr.browse?.();
     await read('goes on in the tab', 26);
     await step('the first tab', () => page.getByRole('tab').first().focus());
     await step('arrow left', () => sr.press('ArrowLeft'));
@@ -188,6 +191,7 @@ const SCENARIOS = {
     await date.fill('15/03/2020');
     await step('the button of the calendar', () => page.locator('app-date-field button').first().focus());
     await step('the calendar opens', () => sr.press('Enter'), { quiet: 2500 });
+    await sr.type?.();
     await step('arrow left', () => sr.press('ArrowLeft'));
     await step('arrow right', () => sr.press('ArrowRight'));
     await step('arrow down', () => sr.press('ArrowDown'));

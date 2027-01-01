@@ -15,7 +15,7 @@ jobs:
       matrix:
         reader: [nvda, voiceover]
         language: [ar, en]
-        app: [before, after]
+        app: [after]
     runs-on: ${{ matrix.reader == 'nvda' && 'windows-2025' || 'macos-15' }}
     timeout-minutes: 40
     defaults:
