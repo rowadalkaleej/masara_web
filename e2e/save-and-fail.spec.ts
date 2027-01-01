@@ -77,4 +77,29 @@ test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
     await expect(save).toBeFocused();
     await expect(save).not.toHaveAttribute('aria-disabled', 'true');
   });
+
+  test('has its message in the new language when the app changes it, read once', async ({
+    page,
+  }) => {
+    await signIn(page, AHMED);
+    await page.goto('/me');
+    const name = page.locator('#fullName');
+    await expect(name).not.toHaveValue('');
+    const before = await name.inputValue();
+    await name.fill(`${before} x`);
+    await name.fill(before);
+    await page.locator('main form').getByRole('button', { name: 'Save', exact: true }).click();
+    const message = page.locator('mat-snack-bar-container');
+    // In this element a screen reader finds it.
+    const live = message.locator('[aria-live]');
+    await expect(live).toContainText('Profile saved.');
+    await expect(live).toHaveAttribute('aria-live', 'polite');
+
+    await page.locator('app-header').getByRole('button', { name: 'العربية' }).click();
+    // Sooner than it goes away by itself.
+    await expect(live).toContainText('تم حفظ الملف الشخصي.', { timeout: 2500 });
+    await expect(message.getByRole('button')).toHaveText('إغلاق');
+    await expect(message).toHaveCSS('direction', 'rtl');
+    await expect(live).toHaveAttribute('aria-live', 'off');
+  });
 });
