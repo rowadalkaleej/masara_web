@@ -25,6 +25,7 @@ export * from './navigation/nav-viewer';
 export * from './navigation/definition-types';
 export * from './navigation/extensions';
 export * from './navigation/nav-badges';
+export * from './navigation/not-found';
 export * from './navigation/open-again';
 export * from './navigation/page-title';
 export * from './navigation/portal-links';

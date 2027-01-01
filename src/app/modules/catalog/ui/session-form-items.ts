@@ -95,6 +95,7 @@ abstract class ItemsField<T> implements OnInit {
     const control = this.control();
     this.rows.set(control.value ?? []);
     control.setValidators(() => this.check(control.value ?? []));
+    control.updateValueAndValidity({ emitEvent: false });
     control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value !== this.written) this.rows.set(value ?? []);
     });

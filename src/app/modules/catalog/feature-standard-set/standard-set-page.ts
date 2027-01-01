@@ -108,9 +108,9 @@ const SKILL_ITEM = 'catalog.skill_item';
                     matButton="filled"
                     type="button"
                     class="add"
-                    data-after-removal="add"
+                    [attr.data-after-removal]="chosen()[k.type]?.length ? 'add' : null"
                     [appWaits]="saving()"
-                    [disabled]="!chosen()[k.type]?.length"
+                    [notNow]="!chosen()[k.type]?.length && 'common.nothingChosen'"
                     (click)="add(k.type)"
                   >
                     <mat-icon svgIcon="add" /> {{ 'catalog.standardSet.add' | transloco }}

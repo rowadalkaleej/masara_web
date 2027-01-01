@@ -1,4 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { EffectiveSettingsService } from '@core';
@@ -12,8 +13,22 @@ import {
   openCatalog,
   summary,
 } from '../testing/open-catalog';
-import { CHECKLISTS, DOMAINS, GOALS, SERVICES, SKILL_ITEMS } from './catalog-configs';
+import {
+  CHECKLISTS,
+  DOMAINS,
+  EVALUATION_SCALES,
+  GOALS,
+  MEDICAL_DIAGNOSES,
+  OBJECTIVES,
+  SERVICES,
+  SESSION_FORMS,
+  SKILLS,
+  SKILL_ITEMS,
+} from './catalog-configs';
 import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+
+@Component({ selector: 'app-elsewhere', template: 'elsewhere' })
+class Elsewhere {}
 
 const API = '/api/v1/catalog';
 const DEVELOPMENT = 'catalog.development.manage';
@@ -176,6 +191,35 @@ describe('the form of a definition', () => {
     expect(dialog()).toBeNull();
     await vi.waitFor(() => expect(at()).toBe('/catalog/services/s1'), { timeout: 4000 });
   });
+
+  // Their fields of more than one value write to the form themselves.
+  it.each([EVALUATION_SCALES, MEDICAL_DIAGNOSES, OBJECTIVES, SESSION_FORMS, SKILLS])(
+    'asks nothing when nothing was typed: $i18n',
+    async (config) => {
+      const routes = [
+        { path: 'catalog/kind', children: definitionRoutes(config) },
+        { path: '**', component: Elsewhere },
+      ];
+      const page = await openCatalog('/catalog/kind/x1/edit', routes, [
+        ...[...MAINTAINER, DEVELOPMENT, ...Object.values(config.permissions)],
+      ]);
+      const attributes = {
+        levels: [
+          { value: 0, code: 'NO', nameAr: 'لا', nameEn: 'No', meetsMastery: false },
+          { value: 1, code: 'YES', nameAr: 'نعم', nameEn: 'Yes', meetsMastery: true },
+        ],
+      };
+      page.http
+        .expectOne((r) => r.url.endsWith('/x1'))
+        .flush(detailsOf('x1', 'kind', { attributes }));
+      await page.tick();
+      expect(page.el.querySelector('form')).not.toBeNull();
+      void TestBed.inject(Router).navigateByUrl('/elsewhere');
+      await page.tick();
+      expect(dialog()).toBeNull();
+      await vi.waitFor(() => expect(at()).toBe('/elsewhere'));
+    },
+  );
 
   it('asks nothing once it is saved', async () => {
     const page = await edit();

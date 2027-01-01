@@ -21,13 +21,13 @@ import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
 @Component({ template: 'forbidden' })
 class Forbidden {}
 
-/** What a goal of the Academic domain names. The app registers it with the Education module's types. */
-const SUBJECT: DefinitionTypeInfo = {
-  type: 'education.subject',
-  api: '/education/subjects',
-  route: '/education/subjects',
-  labelKey: 'definitions.types.education_subject',
-};
+/** What entries of the Catalog name. The app registers them with the Education module's types. */
+const OF_EDUCATION: DefinitionTypeInfo[] = ['subject', 'grade'].map((kind) => ({
+  type: `education.${kind}`,
+  api: `/education/${kind}s`,
+  route: `/education/${kind}s`,
+  labelKey: `definitions.types.education_${kind}`,
+}));
 
 export const READER = ['catalog.view'];
 export const MAINTAINER = ['catalog.view', 'catalog.special_education.manage'];
@@ -60,7 +60,11 @@ export async function openCatalog(
       provideHttpClientTesting(),
       provideTheme(),
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
-      { provide: DEFINITION_TYPES, multi: true, useValue: [...CATALOG_DEFINITION_TYPES, SUBJECT] },
+      {
+        provide: DEFINITION_TYPES,
+        multi: true,
+        useValue: [...CATALOG_DEFINITION_TYPES, ...OF_EDUCATION],
+      },
       {
         provide: AuthService,
         useValue: {

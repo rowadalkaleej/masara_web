@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { safeReturnUrl } from '@core';
-import { EmptyState, WaitsDirective } from '@shared';
+import { PageHeader, WaitsDirective } from '@shared';
 
 /**
  * Shown when the service did not answer, so it is not known whether the user may open a page. "Try again" opens the
@@ -12,13 +12,13 @@ import { EmptyState, WaitsDirective } from '@shared';
 @Component({
   selector: 'app-unavailable',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, RouterLink, MatButton, EmptyState, WaitsDirective],
+  imports: [TranslocoPipe, RouterLink, MatButton, PageHeader, WaitsDirective],
   template: `
+    <app-page-header
+      [title]="'unavailable.title' | transloco"
+      [subtitle]="'errors.unavailable' | transloco"
+    />
     <div class="card">
-      <app-empty-state
-        [title]="'unavailable.title' | transloco"
-        [message]="'errors.unavailable' | transloco"
-      />
       <div class="form-actions">
         <a matButton routerLink="/">{{ 'notFound.backHome' | transloco }}</a>
         <button matButton="filled" type="button" [appWaits]="trying()" (click)="tryAgain()">

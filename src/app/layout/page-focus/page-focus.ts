@@ -1,6 +1,13 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+} from '@angular/router';
 import { UNAVAILABLE_PATH } from '@core';
 import { filter, fromEvent, merge, take } from 'rxjs';
 import { titleFocus } from './title-focus';
@@ -39,26 +46,41 @@ export function focusNewPage(): void {
     .pipe(take(1), takeUntilDestroyed())
     .subscribe(() => (hasInput = true));
 
+  /** `openAgain` only passes through this page. */
+  const isPass = (url: string) =>
+    !!router.currentNavigation()?.extras.skipLocationChange &&
+    url.split(/[?#]/)[0] === UNAVAILABLE_PATH;
+
   const isSameTitle = () => {
     const now = title.shown();
     return now?.element === titleBefore?.element && now?.text === titleBefore?.text;
   };
 
   const events = router.events.pipe(takeUntilDestroyed());
-  events.pipe(filter((event) => event instanceof NavigationStart)).subscribe(() => {
+  events.pipe(filter((event) => event instanceof NavigationStart)).subscribe(({ url }) => {
     titleBefore = title.shown();
+    if (isPass(url)) title.pass(true);
   });
+  events
+    .pipe(filter((event) => event instanceof NavigationCancel || event instanceof NavigationError))
+    .subscribe((event) => {
+      const isLedOn =
+        event instanceof NavigationCancel &&
+        (event.code === NavigationCancellationCode.Redirect ||
+          event.code === NavigationCancellationCode.SupersededByNewNavigation);
+      if (!isLedOn) title.pass(false);
+    });
   events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
     const navigation = router.currentNavigation();
-    const { replaceUrl, skipLocationChange } = navigation?.extras ?? {};
+    const { replaceUrl } = navigation?.extras ?? {};
     const isBack = navigation?.trigger === 'popstate';
     const before = path;
     const now = router.url.split(/[?#]/)[0];
-    // `openAgain` only passes through this page.
-    if (skipLocationChange && now === UNAVAILABLE_PATH) {
+    if (isPass(router.url)) {
       isOpenedAgain = true;
       return;
     }
+    title.pass(false);
     path = now;
     const isAgain = isOpenedAgain && now === before;
     isOpenedAgain = false;

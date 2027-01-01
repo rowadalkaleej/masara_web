@@ -39,7 +39,9 @@ import { SectionStateTag } from '../ui/section-ui';
   template: `
     @let l = linked();
     <section class="card">
-      <h2 class="card-title">{{ 'diagnosis.newlyLinked.title' | transloco }}</h2>
+      <h2 class="card-title" tabindex="-1" data-after-removal="title" data-removal-list="linked">
+        {{ 'diagnosis.newlyLinked.title' | transloco }}
+      </h2>
       <ul>
         @for (m of l.medicalDiagnoses; track m.id) {
           <li>
@@ -103,12 +105,16 @@ import { SectionStateTag } from '../ui/section-ui';
             </div>
             <div class="form-actions">
               @if (!chosenOf(s).length) {
-                <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+                <!-- The button says it too. -->
+                <span class="muted" aria-hidden="true">{{
+                  'diagnosis.chooseOne' | transloco
+                }}</span>
               }
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="!chosenOf(s).length"
+                data-removes="linked"
+                [notNow]="!chosenOf(s).length && 'diagnosis.chooseOne'"
                 [appWaits]="busy()"
                 (click)="addItems(s)"
               >

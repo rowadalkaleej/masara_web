@@ -7,7 +7,7 @@ import { Route, Routes, provideRouter, withComponentInputBinding } from '@angula
 import { RouterTestingHarness } from '@angular/router/testing';
 import { APP_CONFIG, AuthService, BranchContextService, provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { config, of } from 'rxjs';
+import { of } from 'rxjs';
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
 
@@ -64,14 +64,13 @@ const all = await open(routes.find((route) => route.path === '')!.children!);
 const notFound = all.find(({ path }) => path === '**')!;
 const ofOne = pages(all).filter(({ address }) => address.includes(':'));
 
-// A form says by a message alone that it could not read what it changes, and nobody takes the error then.
-const { onUnhandledError } = config;
-beforeAll(() => (config.onUnhandledError = () => undefined));
-afterAll(() => (config.onUnhandledError = onUnhandledError));
+/** The addresses of a form that changes something. */
+const isForm = (address: string) => address.endsWith('/edit');
 
 describe.each([
   { status: 503, branchId: 'b1' },
   { status: 404, branchId: 'b1' },
+  { status: 403, branchId: 'b1' },
   // For somebody who works in several branches and has chosen none.
   { status: 503, branchId: null },
 ])(
@@ -119,6 +118,15 @@ describe.each([
           const titles = harness.routeNativeElement?.querySelectorAll('h1[tabindex="-1"]');
           expect(titles).toHaveLength(1);
         });
+        if (!isForm(address)) return;
+        const page = harness.routeNativeElement!;
+        // Nobody fills in what cannot be saved.
+        expect(page.querySelector('form')).toBeNull();
+        // What belongs to a branch is not asked for without one.
+        if (!branchId && page.querySelector('app-empty-state')) return;
+        const isNotFound = page.querySelector('h1')!.textContent.trim() === 'notFound.title';
+        expect(isNotFound || !!page.querySelector('app-load-failed button')).toBe(true);
+        if (isNotFound) expect(status).toBe(404);
       },
     );
   },

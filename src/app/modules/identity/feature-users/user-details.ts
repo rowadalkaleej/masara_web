@@ -249,7 +249,7 @@ import { UserAccessTab } from './user-access';
                 <button
                   matButton="filled"
                   type="submit"
-                  [disabled]="form.pristine"
+                  [notNow]="form.pristine && 'common.nothingToSave'"
                   [appWaits]="saving()"
                 >
                   {{ 'common.save' | transloco }}

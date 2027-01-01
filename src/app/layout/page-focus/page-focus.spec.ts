@@ -102,9 +102,24 @@ class Plan {
   readonly isRead = signal(false);
 }
 
-/** Has no title. */
-@Component({ changeDetection: ChangeDetectionStrategy.OnPush, template: '' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<h1 tabindex="-1">The service did not answer</h1>`,
+})
 class Unavailable {}
+
+const wait = (ms: number) => new Promise<true>((resolve) => setTimeout(() => resolve(true), ms));
+const expectTitle = (text: string) =>
+  expect(document.querySelector('main h1')?.textContent).toBe(text);
+
+/** What gets the focus from now on. */
+function noteFocus(): EventTarget[] {
+  const focused: EventTarget[] = [];
+  const note = ({ target }: Event) => focused.push(target!);
+  document.addEventListener('focusin', note);
+  onTestFinished(() => document.removeEventListener('focusin', note));
+  return focused;
+}
 
 describe('focusNewPage', () => {
   /** With `hasInput` the person has done something since the app opened, as somebody has who opens another page. */
@@ -353,10 +368,7 @@ describe('focusNewPage', () => {
 
   it('leaves it to a page that puts it somewhere itself, and does not have the title read before', async () => {
     const { router, stable, find } = await open('/home');
-    const focused: EventTarget[] = [];
-    const note = ({ target }: Event) => focused.push(target!);
-    document.addEventListener('focusin', note);
-    onTestFinished(() => document.removeEventListener('focusin', note));
+    const focused = noteFocus();
     await router.navigateByUrl('/board');
     await stable();
     expectFocusOn('Step 1');
@@ -432,6 +444,59 @@ describe('focusNewPage', () => {
     it('gives it to the title when what had it is gone', async () => {
       await openAgainFrom('Filter');
       expectFocusOn('Students');
+    });
+
+    it.each(['Filter', 'Students'])(
+      'never gives it to the page that it only passes through, from "%s"',
+      async (text) => {
+        const { router, stable, find } = await open('/students');
+        find(text).focus();
+        const focused = noteFocus();
+        // The guards of the page can take a while, and the one in between is drawn meanwhile.
+        router.resetConfig(
+          router.config.map((route) =>
+            route.path === 'students' ? { ...route, canActivate: [() => wait(50)] } : route,
+          ),
+        );
+        const isOpened = openAgain(router);
+        await vi.waitFor(() => expectTitle('The service did not answer'), { interval: 1 });
+        await wait(10);
+        expect(document.activeElement).toBe(document.body);
+        await isOpened;
+        await stable();
+        expect(focused).toEqual([find('Students')]);
+      },
+    );
+
+    it('gives it to the title of that page when it stays there, as the service does not answer', async () => {
+      const { router, stable, find } = await open('/students');
+      find('Filter').focus();
+      router.resetConfig(
+        router.config.map((route) =>
+          route.path === 'students'
+            ? {
+                ...route,
+                canActivate: [
+                  () => wait(20).then(() => router.parseUrl('/unavailable?of=students')),
+                ],
+              }
+            : route,
+        ),
+      );
+      await openAgain(router);
+      await stable();
+      expectFocusOn('The service did not answer');
+    });
+
+    it('goes on as before when somebody stays on the page, to keep what they typed', async () => {
+      const { router, stable, find, change } = await open('/students/1');
+      router.config.find(({ path }) => path === 'students/:id')!.canDeactivate = [() => false];
+      find('Try again').focus();
+      await openAgain(router);
+      await stable();
+      await change(Student, (page) => page.isTrying.set(true));
+      await change(Student, (page) => page.name.set('Sara'));
+      expectFocusOn('Sara');
     });
   });
 

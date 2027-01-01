@@ -161,7 +161,12 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
           </app-form-field>
           <p class="muted">{{ 'notifications.templates.placeholders' | transloco }}</p>
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="form.pristine" [appWaits]="busy()">
+            <button
+              matButton="filled"
+              type="submit"
+              [notNow]="form.pristine && 'common.nothingToSave'"
+              [appWaits]="busy()"
+            >
               {{ 'common.save' | transloco }}
             </button>
           </div>

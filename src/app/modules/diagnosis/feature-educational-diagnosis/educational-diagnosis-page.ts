@@ -22,6 +22,7 @@ import {
   Skeleton,
   TitleActions,
   WaitsDirective,
+  focusAfterRemoval,
 } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -199,7 +200,14 @@ import { WeakPointLineCard } from './weak-point-line-card';
       />
 
       <section class="card block">
-        <h2 class="card-title">{{ 'diagnosis.guardian.title' | transloco }}</h2>
+        <h2
+          class="card-title"
+          tabindex="-1"
+          data-after-removal="title"
+          data-removal-list="guardian"
+        >
+          {{ 'diagnosis.guardian.title' | transloco }}
+        </h2>
         @if (guardianError(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
@@ -215,11 +223,23 @@ import { WeakPointLineCard } from './weak-point-line-card';
         @if (d.canEdit && d.tellGuardian !== true) {
           <div class="form-actions">
             @if (d.tellGuardian === null) {
-              <button matButton="outlined" type="button" [appWaits]="busy()" (click)="tell(false)">
+              <button
+                matButton="outlined"
+                type="button"
+                data-removes="guardian"
+                [appWaits]="busy()"
+                (click)="tell(false)"
+              >
                 {{ 'diagnosis.guardian.no' | transloco }}
               </button>
             }
-            <button matButton="filled" type="button" [appWaits]="busy()" (click)="tell(true)">
+            <button
+              matButton="filled"
+              type="button"
+              data-removes="guardian"
+              [appWaits]="busy()"
+              (click)="tell(true)"
+            >
               {{ 'diagnosis.guardian.yes' | transloco }}
             </button>
           </div>
@@ -280,6 +300,8 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
   private readonly consent = viewChild(ConsentCard);
 
   constructor() {
+    // Here for the card of what is newly linked too, which goes as a whole once nothing is left in it.
+    focusAfterRemoval(this.diagnosis);
     toObservable(this.id)
       .pipe(
         switchMap((id) => {

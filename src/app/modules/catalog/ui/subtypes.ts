@@ -213,6 +213,7 @@ export class SubtypesField implements OnInit {
         ? { api: { field: `attributes.subtypes[${error.row}]`, code: error.code } }
         : null;
     });
+    control.updateValueAndValidity({ emitEvent: false });
     control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value !== this.written) {
         this.load(value);

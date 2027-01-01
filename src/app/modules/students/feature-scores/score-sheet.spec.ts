@@ -6,7 +6,12 @@ import { Observable, Subject, of } from 'rxjs';
 import { ScoreSheet } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { ScoreSheetPage } from './score-sheet';
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import {
+  canBePressed,
+  expectFocusOn,
+  expectFocusNotNowOn,
+  expectFocusWaitsOn,
+} from '@shared/testing';
 
 const scale = {
   gradeSubjectId: 'gs1',
@@ -123,7 +128,8 @@ describe('the entry of scores', () => {
     const save = [...el.querySelectorAll('button')].find((b) =>
       b.textContent.includes('common.save'),
     )!;
-    expect(save.disabled).toBe(true);
+    save.focus();
+    expectFocusNotNowOn('common.save', 'common.nothingToSave');
     await enter('15');
     save.focus();
     save.click();
@@ -139,9 +145,16 @@ describe('the entry of scores', () => {
     answers[0].next(sheet);
     await settle();
     await enter('15');
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('common.save'))!.click();
+    const save = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('common.save'),
+    )!;
+    save.focus();
+    save.click();
     await settle();
     expect(answers).toHaveLength(2);
     expect(el.querySelector('tbody')!.textContent).toContain('RA-7');
+    answers[1].next(sheet);
+    await settle();
+    expectFocusNotNowOn('common.save', 'common.nothingToSave');
   });
 });

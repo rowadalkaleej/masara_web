@@ -1,7 +1,9 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
+import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { HomeData, MyChild } from '../data-access/models';
 import { buildTasks } from '../data-access/tasks';
@@ -258,7 +260,8 @@ describe('HomeQueue', () => {
       fullNameAr: 'هدى',
       fullNameEn: 'Huda',
       studentNumber: 'RA-1',
-      branchName: 'الرياض',
+      branchNameAr: 'الرياض',
+      branchNameEn: 'Riyadh',
       gradeNameAr: 'أول',
       gradeNameEn: 'First',
       groupNameAr: null,
@@ -330,12 +333,19 @@ describe('HomeQueue', () => {
       expect(el.querySelectorAll('.line')).toHaveLength(0);
     });
 
-    it('names the branch alone for a child without a grade', async () => {
-      const [first] = data.children;
-      const applicant = { ...first, gradeNameAr: null, gradeNameEn: null } as unknown as MyChild;
-      const el = await open({ ...data, children: [applicant] });
-      expect(el.querySelector('.child .sub')!.textContent).toBe(first.branchName);
-    });
+    it.each(['ar', 'en'] as const)(
+      'names the branch alone for a child without a grade, in the language of the app (%s)',
+      async (language) => {
+        const [first] = data.children;
+        const applicant = { ...first, gradeNameAr: null, gradeNameEn: null } as unknown as MyChild;
+        const el = await open({ ...data, children: [applicant] });
+        await TestBed.inject(LanguageService).use(language);
+        await TestBed.inject(ApplicationRef).whenStable();
+        expect(el.querySelector('.child .sub')!.textContent).toBe(
+          { ar: 'الرياض', en: 'Riyadh' }[language],
+        );
+      },
+    );
 
     it('opens the conversation with something new, or the list when there are several', async () => {
       const unopened = (conversationId: string, studentId: string) => ({

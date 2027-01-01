@@ -4,7 +4,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { AuthService, AuthUser, BranchContextService, MyBranch, Portal, provideTheme } from '@core';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusNotNowOn, expectFocusOn } from '@shared/testing';
 import { of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { MyProfile } from './my-profile';
@@ -99,8 +99,8 @@ describe('MyProfile branches', () => {
   });
 });
 
-describe('the own picture', () => {
-  it('gives the focus to "Upload" once it is removed', async () => {
+describe('what somebody changes of their own', () => {
+  async function open() {
     const sara: AuthUser = {
       id: 'u1',
       fullName: 'سارة',
@@ -127,6 +127,7 @@ describe('the own picture', () => {
             myBranches: () => of([]),
             myImage: () => throwError(() => ({ status: 404 })),
             removeMyImage: () => of({ ...sara, hasProfileImage: false }),
+            updateMe: ({ fullName }: AuthUser) => of({ ...sara, fullName }),
           },
         },
         {
@@ -144,13 +145,31 @@ describe('the own picture', () => {
     });
     const fixture = TestBed.createComponent(MyProfile);
     await fixture.whenStable();
-    const remove = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
-      (b) => b.textContent.includes('identity.me.removeImage'),
-    )!;
-    remove.focus();
-    remove.click();
-    await fixture.whenStable();
-    expect(remove.isConnected).toBe(false);
+    const el = fixture.nativeElement as HTMLElement;
+    const press = async (text: string) => {
+      const button = [...el.querySelectorAll('button')].find((b) => b.textContent.includes(text))!;
+      button.focus();
+      button.click();
+      await fixture.whenStable();
+      return button;
+    };
+    return { el, press, settle: () => fixture.whenStable() };
+  }
+
+  it('gives the focus to "Upload" once the picture is removed', async () => {
+    const { press } = await open();
+    expect((await press('identity.me.removeImage')).isConnected).toBe(false);
     expectFocusOn('identity.me.uploadImage');
+  });
+
+  it('leaves the focus on "Save", which then has nothing to save', async () => {
+    const { el, press, settle } = await open();
+    const name = el.querySelector<HTMLInputElement>('#fullName')!;
+    name.value = 'سارة أحمد';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    await press('common.save');
+    expect(name.value).toBe('سارة أحمد');
+    expectFocusNotNowOn('common.save', 'common.nothingToSave');
   });
 });

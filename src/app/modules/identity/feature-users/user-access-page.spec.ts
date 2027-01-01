@@ -5,7 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusNotNowOn, expectFocusOn } from '@shared/testing';
 import { AssignmentItem } from '../data-access/models';
 import { identityRoutes } from '../identity.routes';
 
@@ -234,6 +234,40 @@ describe('UserAccessPage', () => {
     await settle();
     expect(document.activeElement!.tagName).toBe('H2');
     expectFocusOn('identity.access.add');
+  });
+
+  it('stays on "Assign" once the role is given, and says what to choose before it', async () => {
+    const { http, el, answer, settle, press } = await open();
+    const [name, key] = ['Supervisor', 'branch_special_education_supervisor'];
+    const role = { id: 'sup', nameAr: name, nameEn: name, level: 'branch', systemKey: key };
+    http.expectOne((r) => r.url.endsWith('/identity/roles')).flush({ items: [role] });
+    http
+      .expectOne((r) => r.url.endsWith('/branches'))
+      .flush({ items: [{ ...access.branches[0], id: 'b1' }] });
+    await settle();
+    const assign = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('identity.access.assign'),
+    )!;
+    const choose = async (field: number, text: string) => {
+      el.querySelectorAll<HTMLElement>('.add mat-select')[field].click();
+      await settle();
+      [...document.querySelectorAll<HTMLElement>('mat-option')]
+        .find((o) => o.textContent.includes(text))!
+        .click();
+      await settle();
+      assign.focus();
+    };
+    assign.focus();
+    expectFocusNotNowOn('identity.access.assign', 'identity.access.chooseRole');
+    await choose(0, 'Supervisor');
+    expectFocusNotNowOn('identity.access.assign', 'identity.access.chooseBranch');
+    await choose(1, 'فرع');
+    await press(el, 'identity.access.assign');
+    http.expectOne((r) => r.method === 'POST').flush({ isWaiting: false });
+    await settle();
+    answer([]);
+    await settle();
+    expectFocusNotNowOn('identity.access.assign', 'identity.access.chooseRole');
   });
 
   it('says so and reads again when it was decided meanwhile', async () => {

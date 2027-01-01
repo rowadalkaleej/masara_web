@@ -275,7 +275,7 @@ export class GuardianCard {
                   <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
                 }
                 <span class="muted">{{ 'students.relations.' + s.relation | transloco }}</span>
-                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                <span>{{ s | localPair: 'branch' }} · {{ s | localPair: 'grade' }}</span>
                 @if (s.status && !s.isLimited) {
                   <app-status-tag [status]="s.status" />
                 }
@@ -561,7 +561,7 @@ export class FileFamily {
                 <app-tag [tone]="s.source === 'SameFamily' ? 'information' : 'neutral'">{{
                   'students.siblings.' + s.source | transloco
                 }}</app-tag>
-                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                <span>{{ s | localPair: 'branch' }} · {{ s | localPair: 'grade' }}</span>
                 @if (canManage() && s.source === 'Added') {
                   <button
                     matIconButton
@@ -730,7 +730,7 @@ export class FileRelations {
                 <app-status-tag [status]="e.status" />
               </div>
               <div class="muted">
-                {{ e.branchName }} · {{ e | localPair: 'program' }} ·
+                {{ e | localPair: 'branch' }} · {{ e | localPair: 'program' }} ·
                 {{ e | localPair: 'startTerm' }}
                 @if (e.endTermId) {
                   → {{ e | localPair: 'endTerm' }}

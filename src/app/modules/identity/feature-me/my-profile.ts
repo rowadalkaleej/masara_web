@@ -155,7 +155,12 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
         </app-form-field>
       </div>
       <div class="form-actions">
-        <button matButton="filled" type="submit" [disabled]="form.pristine" [appWaits]="busy()">
+        <button
+          matButton="filled"
+          type="submit"
+          [notNow]="form.pristine && 'common.nothingToSave'"
+          [appWaits]="busy()"
+        >
           {{ 'common.save' | transloco }}
         </button>
       </div>

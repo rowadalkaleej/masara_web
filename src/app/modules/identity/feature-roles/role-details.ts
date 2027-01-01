@@ -120,7 +120,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
                 <button
                   matButton
                   type="button"
-                  [disabled]="!dirty()"
+                  [notNow]="!dirty() && 'identity.roles.nothingToDiscard'"
                   [appWaits]="saving()"
                   (click)="reset()"
                 >
@@ -129,7 +129,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
                 <button
                   matButton="filled"
                   type="button"
-                  [disabled]="!dirty()"
+                  [notNow]="!dirty() && 'common.nothingToSave'"
                   [appWaits]="saving()"
                   (click)="save(r)"
                 >

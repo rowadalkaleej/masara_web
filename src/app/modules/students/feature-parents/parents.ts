@@ -225,7 +225,7 @@ export class ParentsList {
                   'students.guardians.isPrimary' | transloco
                 }}</app-tag>
               }
-              <span>{{ c.branchName }} · {{ c | localPair: 'grade' }}</span>
+              <span>{{ c | localPair: 'branch' }} · {{ c | localPair: 'grade' }}</span>
             </li>
           }
         </ul>

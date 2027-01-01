@@ -290,7 +290,12 @@ describe('the home pages, with the real translations', () => {
   describe('the card of a child', () => {
     const child = {
       ...{ studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda', studentNumber: 'RA-1' },
-      ...{ branchName: 'الرياض', gradeNameAr: 'أول', gradeNameEn: 'First' },
+      ...{
+        branchNameAr: 'الرياض',
+        branchNameEn: 'Riyadh',
+        gradeNameAr: 'أول',
+        gradeNameEn: 'First',
+      },
       ...{ groupNameAr: null, groupNameEn: null },
     };
     const conversations = (n: number) =>

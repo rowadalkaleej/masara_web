@@ -1,4 +1,4 @@
-import { canBePressed } from '@shared/testing';
+import { canBePressed, expectFocusNotNowOn, expectFocusOn } from '@shared/testing';
 import {
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
@@ -161,7 +161,8 @@ describe('what a later medical diagnosis links to', () => {
 
   it('adds the chosen items to an unsigned section, with the version it has now', async () => {
     const { http, card, boxes, button, render, readAgain } = await open();
-    expect(button(`${T}.addItems`, card())!.disabled).toBe(true);
+    button(`${T}.addItems`, card())!.focus();
+    expectFocusNotNowOn(`${T}.addItems`, 'diagnosis.chooseOne');
     boxes()[1].click();
     await render();
     button(`${T}.addItems`, card())!.click();
@@ -180,6 +181,22 @@ describe('what a later medical diagnosis links to', () => {
     });
     expect(card().textContent).not.toContain('يجيب');
     expect(boxes().map((b) => b.checked)).toEqual([false]);
+    expectFocusNotNowOn(`${T}.addItems`, 'diagnosis.chooseOne');
+  });
+
+  it.each([
+    ['of the card once its section is done', { ...linked, sections: [] }, `${T}.title`],
+    ['of the page once all is done', null, 'diagnosis.educational.title'],
+  ])('gives the focus to the title %s', async (_, left, title) => {
+    const { http, card, boxes, button, render, readAgain } = await open();
+    boxes().forEach((box) => box.click());
+    await render();
+    button(`${T}.addItems`, card())!.focus();
+    button(`${T}.addItems`, card())!.click();
+    http.expectOne(`${API}/sections/sec1`).flush(section);
+    http.expectOne(`${API}/sections/sec1/items`).flush({ ...section, version: 5 });
+    await readAgain({ newlyLinked: left });
+    expect(expectFocusOn(title).tagName).toMatch(/^H[12]$/);
   });
 
   it('says to choose at least one item for as long as none is chosen', async () => {

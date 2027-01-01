@@ -27,6 +27,7 @@ interface Waiting {
  *   elsewhere, goes on with Tab or presses on the page. An open dialog keeps it until it is gone.
  * - **Somebody who is on a part of the page** keeps it there. When that part goes away together with the title, or on a page that
  *   had none, as with "Try again", the title that then comes gets it.
+ * - **`pass`** lets it give nothing while the app passes through a page, until it is at the next one.
  * - **Somebody who has scrolled** meanwhile stays at that place of the page.
  */
 export function titleFocus() {
@@ -35,6 +36,8 @@ export function titleFocus() {
   let waiting: Waiting | null = null;
   /** A page that opens is drawn first, and can put the focus somewhere itself then. */
   let isDrawing = false;
+  /** A page that is only passed through shows its title too. */
+  let isPassing = false;
 
   const shown = () => {
     const element = document.querySelector<HTMLElement>(TITLE);
@@ -45,7 +48,7 @@ export function titleFocus() {
   const settle = () => {
     const title = shown()?.element;
     const active = document.activeElement;
-    if (!waiting || isDrawing || !title || active === title) return;
+    if (!waiting || isDrawing || isPassing || !title || active === title) return;
     const { keeps, staysInPlace, from } = waiting;
     if (from && (from.part.isConnected || from.title === title)) return;
     if (active?.closest(OVERLAY)) return;
@@ -88,6 +91,9 @@ export function titleFocus() {
 
   return {
     shown,
+    pass(passes: boolean): void {
+      isPassing = passes;
+    },
     giveIt(keeps: Keeps, { staysInPlace = false } = {}): void {
       waiting = { keeps, staysInPlace };
       isDrawing = true;

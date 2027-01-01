@@ -29,6 +29,7 @@ export * from './ui/load-failed/load-failed';
 export * from './ui/list-select/list-select';
 export * from './forms/apply-api-errors';
 export * from './forms/control-error-key';
+export * from './forms/edited-record';
 export * from './forms/number-text';
 export * from './pipes/local-name';
 export * from './pipes/local-phone';

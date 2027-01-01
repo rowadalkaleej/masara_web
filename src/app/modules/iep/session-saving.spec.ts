@@ -1,3 +1,4 @@
+import { expectFocusOn } from '@shared/testing';
 import { mona } from './testing/iep-data';
 import { CONFLICT } from './testing/open-iep';
 import {
@@ -239,7 +240,11 @@ describe('without a connection', () => {
     await page.render();
     await page.fail(page.save());
     await page.click(page.button('iep.record.saveNow'));
-    expect(page.sent(page.save())).toEqual({ o2: 1 });
+    const sent = page.save();
+    expect(page.sent(sent)).toEqual({ o2: 1 });
+    page.button('iep.record.saveNow')!.focus();
+    await page.take(sent, recording);
+    expectFocusOn('iep.record.saveStates.saved');
   });
 
   it('goes on without a word when only the answer was lost', async () => {
