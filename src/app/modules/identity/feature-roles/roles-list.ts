@@ -110,6 +110,7 @@ import { LocalNamePipe } from '../ui/local-name';
     </div>
 
     <app-data-table
+      [name]="'identity.roles.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

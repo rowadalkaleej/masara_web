@@ -93,6 +93,7 @@ export class ChecklistTabs implements DefinitionEntryTabs {
     } @else {
       <p class="muted">{{ 'catalog.checklists.versionsNote' | transloco }}</p>
       <app-data-table
+        [name]="'catalog.checklists.versions' | transloco"
         [columns]="columns()"
         [items]="page.versions() ?? []"
         [paginated]="false"

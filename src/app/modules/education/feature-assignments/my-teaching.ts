@@ -88,7 +88,12 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
           @if (names.failed()) {
             <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
           }
-          <app-data-table [columns]="columns()" [items]="m.assignments" [paginated]="false">
+          <app-data-table
+            [name]="'education.myTeaching.assignments' | transloco"
+            [columns]="columns()"
+            [items]="m.assignments"
+            [paginated]="false"
+          >
             <ng-template #cell let-row let-column="column">
               @switch (column.field) {
                 @case ('grade') {

@@ -99,6 +99,7 @@ const NO_REFERRALS: Page<Referral> = { items: [], page: 1, pageSize: 20, totalCo
       </div>
     }
     <app-data-table
+      [name]="texts() + '.title' | transloco"
       [columns]="columns()"
       [items]="result().items"
       [totalCount]="result().totalCount"

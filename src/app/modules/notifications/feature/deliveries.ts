@@ -103,6 +103,7 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
       <app-load-failed (retry)="result.reload()" />
     } @else {
       <app-data-table
+        [name]="'notifications.deliveries.title' | transloco"
         [columns]="columns()"
         [items]="result.value()?.items ?? []"
         [totalCount]="result.value()?.totalCount ?? 0"

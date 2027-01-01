@@ -56,6 +56,7 @@ const isolateDate = (text: string) => `\u2066${text}\u2069`;
       (retry)="rows.reload()"
     >
       <app-data-table
+        [name]="text('title') | transloco"
         [columns]="columns()"
         [items]="rows.value() ?? []"
         [loading]="rows.loading()"

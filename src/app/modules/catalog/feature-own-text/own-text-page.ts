@@ -70,6 +70,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
         <p class="waiting">{{ 'catalog.ownText.waiting' | transloco: { n } }}</p>
       }
       <app-data-table
+        [name]="'catalog.ownText.title' | transloco"
         [columns]="columns()"
         [items]="result().items"
         [totalCount]="result().totalCount"

@@ -38,6 +38,7 @@ import { StudentNamePipe } from '../ui/student-ui';
       <app-load-failed (retry)="holds.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.erasure.tabs.holds' | transloco"
         [columns]="columns()"
         [items]="holds.value() ?? []"
         [loading]="holds.loading()"

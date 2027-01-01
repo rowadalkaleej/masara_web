@@ -42,6 +42,7 @@ import { OrganizationApi } from '../data-access/organization.api';
       <app-load-failed (retry)="users.reload()" />
     } @else {
       <app-data-table
+        [name]="'organization.details.users' | transloco"
         [columns]="columns()"
         [items]="users.value()?.items ?? []"
         [totalCount]="users.value()?.totalCount ?? 0"

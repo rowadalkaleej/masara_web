@@ -85,6 +85,7 @@ import { P } from '../data-access/permissions';
           </div>
         </div>
         <app-data-table
+          [name]="'organization.branches.title' | transloco"
           [columns]="columns()"
           [items]="o.branches"
           [totalCount]="o.branches.length"

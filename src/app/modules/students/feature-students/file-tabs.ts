@@ -508,6 +508,7 @@ export class FileFamily {
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
         <app-data-table
+          [name]="'students.tabs.guardians' | transloco"
           dataKey="userId"
           [columns]="columns()"
           [items]="known()?.guardians ?? []"
@@ -880,7 +881,12 @@ export class FileEnrolment {
           </button>
         }
       </header>
-      <app-data-table [columns]="columns()" [items]="student().previousSchools" [paginated]="false">
+      <app-data-table
+        [name]="'students.tabs.previousSchools' | transloco"
+        [columns]="columns()"
+        [items]="student().previousSchools"
+        [paginated]="false"
+      >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('year') {

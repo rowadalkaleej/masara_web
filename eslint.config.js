@@ -209,6 +209,12 @@ module.exports = defineConfig([
           message:
             "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
         },
+        {
+          selector:
+            'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
+          message:
+            'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
+        },
         noDisabledWhileWaiting,
       ],
     },

@@ -137,9 +137,11 @@ import { WideTable } from './wide-table';
 
     @if (i.presentLevel.length) {
       <section class="card present-level">
-        <h2 class="card-title">{{ 'iep.presentLevel.title' | transloco }}</h2>
+        <h2 class="card-title" id="print-present-level">
+          {{ 'iep.presentLevel.title' | transloco }}
+        </h2>
         <app-wide-table [name]="'iep.presentLevel.title' | transloco"
-          ><table>
+          ><table aria-labelledby="print-present-level">
             <thead>
               <tr>
                 <th scope="col">{{ 'iep.print.domain' | transloco }}</th>
@@ -196,9 +198,11 @@ import { WideTable } from './wide-table';
 
     @if (i.services.sessionServices.length) {
       <section class="card session-services">
-        <h2 class="card-title">{{ 'iep.services.session.title' | transloco }}</h2>
+        <h2 class="card-title" id="print-session-services">
+          {{ 'iep.services.session.title' | transloco }}
+        </h2>
         <app-wide-table [name]="'iep.services.session.title' | transloco"
-          ><table>
+          ><table aria-labelledby="print-session-services">
             <thead>
               <tr>
                 <th scope="col">{{ 'iep.services.service' | transloco }}</th>
@@ -235,9 +239,11 @@ import { WideTable } from './wide-table';
 
     @if (i.services.supportServices.length) {
       <section class="card support-services">
-        <h2 class="card-title">{{ 'iep.services.support.title' | transloco }}</h2>
+        <h2 class="card-title" id="print-support-services">
+          {{ 'iep.services.support.title' | transloco }}
+        </h2>
         <app-wide-table [name]="'iep.services.support.title' | transloco"
-          ><table>
+          ><table aria-labelledby="print-support-services">
             <thead>
               <tr>
                 <th scope="col">{{ 'iep.services.service' | transloco }}</th>
@@ -279,9 +285,11 @@ import { WideTable } from './wide-table';
 
     @if (i.accommodations.items.length) {
       <section class="card accommodations">
-        <h2 class="card-title">{{ 'iep.accommodations.title' | transloco }}</h2>
+        <h2 class="card-title" id="print-accommodations">
+          {{ 'iep.accommodations.title' | transloco }}
+        </h2>
         <app-wide-table [name]="'iep.accommodations.title' | transloco"
-          ><table>
+          ><table aria-labelledby="print-accommodations">
             <thead>
               <tr>
                 <th scope="col">{{ 'iep.accommodations.title' | transloco }}</th>
@@ -392,7 +400,9 @@ import { WideTable } from './wide-table';
     @if (i.sections.transitionPlan; as t) {
       @if (t.type) {
         <section class="card transition-plan">
-          <h2 class="card-title">{{ 'iep.sections.names.TransitionPlan' | transloco }}</h2>
+          <h2 class="card-title" id="print-transition-plan">
+            {{ 'iep.sections.names.TransitionPlan' | transloco }}
+          </h2>
           <dl class="fields">
             <dt>{{ 'iep.transition.type' | transloco }}</dt>
             <dd>{{ 'iep.transition.types.' + t.type | transloco }}</dd>
@@ -403,7 +413,7 @@ import { WideTable } from './wide-table';
           </dl>
           @if (t.actions.length) {
             <app-wide-table [name]="'iep.sections.names.TransitionPlan' | transloco"
-              ><table>
+              ><table aria-labelledby="print-transition-plan">
                 <thead>
                   <tr>
                     <th scope="col">{{ 'iep.transition.description' | transloco }}</th>
@@ -441,10 +451,12 @@ import { WideTable } from './wide-table';
     @if (i.sections.familyRole; as f) {
       @if (f.practices.length || f.contactHow || f.contactHowOften || f.guidance) {
         <section class="card family-role">
-          <h2 class="card-title">{{ 'iep.sections.names.FamilyRole' | transloco }}</h2>
+          <h2 class="card-title" id="print-family-role">
+            {{ 'iep.sections.names.FamilyRole' | transloco }}
+          </h2>
           @if (f.practices.length) {
             <app-wide-table [name]="'iep.sections.names.FamilyRole' | transloco"
-              ><table>
+              ><table aria-labelledby="print-family-role">
                 <thead>
                   <tr>
                     <th scope="col">{{ 'iep.family.objective' | transloco }}</th>
@@ -491,10 +503,10 @@ import { WideTable } from './wide-table';
 
     @if (i.careTeam.length || i.requiredSpecializations.length) {
       <section class="card care-team">
-        <h2 class="card-title">{{ 'iep.print.careTeam' | transloco }}</h2>
+        <h2 class="card-title" id="print-care-team">{{ 'iep.print.careTeam' | transloco }}</h2>
         @if (i.careTeam.length) {
           <app-wide-table [name]="'iep.print.careTeam' | transloco"
-            ><table>
+            ><table aria-labelledby="print-care-team">
               <thead>
                 <tr>
                   <th scope="col">{{ 'iep.print.member' | transloco }}</th>

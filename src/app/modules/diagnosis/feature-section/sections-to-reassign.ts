@@ -49,6 +49,7 @@ import { openReassign } from './reassign-section-dialog';
       <app-load-failed (retry)="again.next(null)" />
     } @else {
       <app-data-table
+        [name]="'diagnosis.sections.toReassign.title' | transloco"
         dataKey="sectionId"
         [columns]="columns()"
         [items]="sections()"

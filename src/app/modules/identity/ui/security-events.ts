@@ -110,6 +110,7 @@ import { SecurityEventDetails } from './security-event-details';
     }
 
     <app-data-table
+      [name]="'identity.events.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

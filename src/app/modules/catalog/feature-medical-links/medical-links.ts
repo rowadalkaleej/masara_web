@@ -258,7 +258,12 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
           </button>
         </div>
       }
-      <app-data-table [columns]="columns()" [items]="entries()" [paginated]="false">
+      <app-data-table
+        [name]="nameKey() | transloco"
+        [columns]="columns()"
+        [items]="entries()"
+        [paginated]="false"
+      >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('code') {
@@ -340,6 +345,10 @@ export class MedicalLinksTab {
   protected readonly chosen = signal<string[]>([]);
   private readonly picker = viewChild(DefinitionPicker);
 
+  /** The name of its tab, for the table in it. */
+  protected readonly nameKey = computed(
+    () => this.links.tabs().find((t) => t.key === this.tab())?.labelKey ?? 'catalog.sections.links',
+  );
   protected readonly entries = computed(() => this.links.entries(this.tab()));
   protected readonly ids = computed(() => this.entries().map((e) => e.id));
   protected readonly hasInherited = computed(() => this.entries().some((e) => e.isInherited));

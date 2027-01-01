@@ -73,6 +73,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
         </div>
       </div>
       <app-data-table
+        [name]="'catalog.gaps.title' | transloco"
         [columns]="columns()"
         [items]="rows()"
         [paginated]="false"

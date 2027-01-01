@@ -250,6 +250,7 @@ export class TeacherSpecializationFields {
       </div>
     </div>
     <app-data-table
+      [name]="'education.teachers.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

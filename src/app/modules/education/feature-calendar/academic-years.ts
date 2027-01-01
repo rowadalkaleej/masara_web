@@ -239,7 +239,13 @@ export class AcademicYears {
           }
         </div>
         <app-term-timeline [start]="y.startDate" [end]="y.endDate" [terms]="y.terms" />
-        <app-data-table class="terms" [columns]="columns()" [items]="y.terms" [paginated]="false">
+        <app-data-table
+          [name]="'education.terms.title' | transloco"
+          class="terms"
+          [columns]="columns()"
+          [items]="y.terms"
+          [paginated]="false"
+        >
           <ng-template #cell let-t let-column="column">
             @switch (column.field) {
               @case ('sequence') {

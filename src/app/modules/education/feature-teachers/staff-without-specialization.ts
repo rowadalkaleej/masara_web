@@ -41,6 +41,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
       <app-load-failed (retry)="reload()" />
     } @else {
       <app-data-table
+        [name]="'education.withoutSpecialization.title' | transloco"
         dataKey="userId"
         [columns]="columns()"
         [items]="staff()"

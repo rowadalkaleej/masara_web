@@ -64,6 +64,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/s
       </mat-form-field>
     </div>
     <app-data-table
+      [name]="'students.parents.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

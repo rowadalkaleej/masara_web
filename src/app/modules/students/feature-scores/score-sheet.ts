@@ -161,7 +161,9 @@ const MAX_PERIODS = 4;
       <section class="card">
         <header class="head">
           <div>
-            <h2 class="card-title">{{ s.scale.subjectNameAr }} · {{ s.scale.subjectNameEn }}</h2>
+            <h2 class="card-title" id="score-sheet">
+              {{ s.scale.subjectNameAr }} · {{ s.scale.subjectNameEn }}
+            </h2>
             <p class="muted">
               {{ 'students.layouts.' + s.scale.layout | transloco }} ·
               {{
@@ -184,7 +186,7 @@ const MAX_PERIODS = 4;
         }
         <p class="muted">{{ 'students.scores.keyboardHint' | transloco }}</p>
         <div class="grid-frame">
-          <table class="grid grid-table" #grid>
+          <table class="grid grid-table" aria-labelledby="score-sheet" #grid>
             <thead>
               <tr>
                 <th scope="col">{{ 'students.fields.studentNumber' | transloco }}</th>

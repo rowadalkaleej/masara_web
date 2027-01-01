@@ -58,6 +58,7 @@ const isolate = (text: string) => `\u2068${text}\u2069`;
       <app-load-failed (retry)="appointments.reload()" />
     } @else {
       <app-data-table
+        [name]="'identity.appointments.title' | transloco"
         [columns]="columns()"
         [items]="appointments.value() ?? []"
         [totalCount]="appointments.value()?.length ?? 0"

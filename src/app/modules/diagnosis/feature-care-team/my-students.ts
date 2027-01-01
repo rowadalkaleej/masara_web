@@ -45,6 +45,7 @@ import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
       <app-load-failed (retry)="again.next()" />
     } @else {
       <app-data-table
+        [name]="'diagnosis.myStudents.title' | transloco"
         [columns]="columns()"
         [items]="result()?.items ?? []"
         [totalCount]="result()?.totalCount ?? 0"

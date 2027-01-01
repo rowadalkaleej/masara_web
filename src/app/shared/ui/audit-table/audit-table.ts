@@ -132,6 +132,7 @@ export interface AuditSubject {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else if (!isRefused()) {
       <app-data-table
+        [name]="'audit.history' | transloco"
         [columns]="columns()"
         [items]="page().items"
         [totalCount]="page().totalCount"

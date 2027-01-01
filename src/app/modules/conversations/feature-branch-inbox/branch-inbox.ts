@@ -82,6 +82,7 @@ import { ResponseTimeDialog } from './response-time-dialog';
       </div>
     } @else {
       <app-data-table
+        [name]="'conversations.inbox.title' | transloco"
         [columns]="columns()"
         [items]="result().items"
         [totalCount]="result().totalCount"

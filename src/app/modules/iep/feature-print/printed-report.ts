@@ -77,7 +77,7 @@ const ORDER: readonly GuardianObjectiveStatus[] = [
         @if (skills().length) {
           @let isFinal = r.kind === 'Final';
           <app-wide-table [name]="'iep.report.print.skills' | transloco">
-            <table>
+            <table [attr.aria-label]="'iep.report.print.skills' | transloco">
               <thead>
                 <tr>
                   <th scope="col">{{ 'iep.report.print.skill' | transloco }}</th>

@@ -55,6 +55,7 @@ import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
         <mat-icon svgIcon="add" /> {{ 'education.scheduling.rooms.add' | transloco }}
       </button>
       <app-data-table
+        [name]="'education.scheduling.rooms.title' | transloco"
         [columns]="columns()"
         [items]="rooms.value() ?? []"
         [loading]="rooms.loading()"

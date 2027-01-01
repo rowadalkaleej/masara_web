@@ -16,7 +16,7 @@ describe('DataTable', () => {
       ],
     });
     fixture = TestBed.createComponent(DataTable);
-    for (const [name, value] of Object.entries({ paginated: false, ...inputs })) {
+    for (const [name, value] of Object.entries({ name: 'Branches', paginated: false, ...inputs })) {
       fixture.componentRef.setInput(name, value);
     }
     fixture.detectChanges();
@@ -35,6 +35,11 @@ describe('DataTable', () => {
     expect(texts('columnheader')).toEqual(['Code', 'Name']);
     expect(texts('cell')).toEqual(['RUH', 'Riyadh']);
     expect(el.querySelectorAll('[role=table] > [role=rowgroup] > [role=row]')).toHaveLength(2);
+  });
+
+  it('has a name, for who goes from table to table with a screen reader', () => {
+    const el = open({ columns, items: [] });
+    expect(el.querySelector('[role=table]')!.getAttribute('aria-label')).toBe('Branches');
   });
 
   it('describes a header that sorts in the language of the page, not in the English of Material', () => {

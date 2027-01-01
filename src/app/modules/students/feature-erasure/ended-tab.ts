@@ -132,6 +132,7 @@ import { ErasureStore } from './erasure.store';
         </button>
       </div>
       <app-data-table
+        [name]="'students.erasure.tabs.ended' | transloco"
         [columns]="columns()"
         [items]="list.value()?.ended ?? []"
         [loading]="list.loading()"

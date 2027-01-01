@@ -287,6 +287,7 @@ export class CopyGroupsDialog {
       <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
     }
     <app-data-table
+      [name]="'education.groups.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

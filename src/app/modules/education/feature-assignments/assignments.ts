@@ -474,7 +474,12 @@ export class CopyAssignmentsDialog {
         </div>
       }
       @if (rows().length) {
-        <app-data-table [columns]="columns()" [items]="rows()" [paginated]="false">
+        <app-data-table
+          [name]="'education.assignments.title' | transloco"
+          [columns]="columns()"
+          [items]="rows()"
+          [paginated]="false"
+        >
           <ng-template #cell let-row let-column="column">
             @let r = asRow(row);
             @switch (column.field) {

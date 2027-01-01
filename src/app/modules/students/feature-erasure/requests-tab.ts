@@ -89,6 +89,7 @@ function queryOf(params: ParamMap) {
       <app-load-failed (retry)="requests.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.erasure.tabs.requests' | transloco"
         [columns]="columns()"
         [items]="requests.value()?.items ?? []"
         [totalCount]="requests.value()?.totalCount ?? 0"

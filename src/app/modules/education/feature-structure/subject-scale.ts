@@ -170,12 +170,12 @@ type ComponentForm = FormGroup<{
           </app-form-field>
         </div>
 
-        <h2>{{ 'education.scale.components' | transloco }}</h2>
+        <h2 id="scale-components">{{ 'education.scale.components' | transloco }}</h2>
         <p class="muted">
           {{ 'education.scale.componentsHint' | transloco: { total: componentsTotal() } }}
         </p>
         <div class="grid-frame">
-          <table class="components grid-table">
+          <table class="components grid-table" aria-labelledby="scale-components">
             <thead>
               <tr>
                 <th scope="col">{{ 'education.scale.term' | transloco }}</th>

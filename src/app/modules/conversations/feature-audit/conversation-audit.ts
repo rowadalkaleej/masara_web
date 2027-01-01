@@ -53,6 +53,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
       </div>
     } @else {
       <app-data-table
+        [name]="'conversations.audit.title' | transloco"
         [columns]="columns()"
         [items]="entries() ?? []"
         [loading]="!entries()"

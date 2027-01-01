@@ -119,6 +119,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     </div>
 
     <app-data-table
+      [name]="'identity.users.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

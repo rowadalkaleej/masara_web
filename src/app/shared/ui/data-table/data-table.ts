@@ -83,6 +83,7 @@ export interface PageQuery {
           <table
             mat-table
             role="table"
+            [attr.aria-label]="name()"
             [dataSource]="$any(items())"
             [trackBy]="trackBy"
             matSort
@@ -299,6 +300,8 @@ export interface PageQuery {
   `,
 })
 export class DataTable<T> {
+  /** What the list holds, already translated: the title above it where there is one. It is not shown. */
+  readonly name = input.required<string>();
   readonly columns = input.required<DataTableColumn[]>();
   readonly items = input.required<readonly T[]>();
   readonly totalCount = input(0);

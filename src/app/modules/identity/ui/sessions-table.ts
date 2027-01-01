@@ -25,6 +25,7 @@ import { SessionItem } from '../data-access/models';
       <p class="muted">{{ 'identity.sessions.none' | transloco }}</p>
     } @else {
       <app-data-table
+        [name]="'identity.users.sessions' | transloco"
         [columns]="columns()"
         [items]="sessions().value() ?? []"
         [loading]="sessions().loading()"

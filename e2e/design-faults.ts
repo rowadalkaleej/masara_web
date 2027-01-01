@@ -96,6 +96,12 @@ export function faults(page: Page): Promise<string[]> {
     for (const table of document.querySelectorAll<HTMLTableElement>(
       'table:not(.mat-calendar-table)',
     )) {
+      // Who goes from table to table with a screen reader hears this alone.
+      const labels = (table.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+      const called = labels.length
+        ? labels.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+        : (table.getAttribute('aria-label') ?? table.caption?.textContent ?? '');
+      if (!called.trim() || key.test(called.trim())) found.push(`no name for ${name(table)}`);
       const head = table.querySelector('thead th');
       const navy = 'rgb(38, 64, 137)';
       const drawn = (el: Element) => getComputedStyle(el).backgroundColor;

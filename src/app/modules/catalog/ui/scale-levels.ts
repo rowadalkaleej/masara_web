@@ -55,7 +55,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
   imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatCheckbox],
   template: `
     <div class="grid-frame">
-      <table class="grid-table">
+      <table class="grid-table" [attr.aria-label]="'catalog.fields.levels' | transloco">
         <thead>
           <tr>
             <th>{{ 'catalog.scales.value' | transloco }}</th>

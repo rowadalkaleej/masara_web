@@ -101,6 +101,7 @@ interface Row {
       <app-load-failed (retry)="rows.reload()" />
     } @else {
       <app-data-table
+        [name]="'students.approval.title' | transloco"
         [columns]="columns()"
         [items]="rows.value() ?? []"
         [loading]="rows.loading()"

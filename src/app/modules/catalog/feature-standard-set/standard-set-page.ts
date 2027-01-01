@@ -138,7 +138,12 @@ const SKILL_ITEM = 'catalog.skill_item';
                   </div>
                 }
               </div>
-              <app-data-table [columns]="k.columns" [items]="k.rows" [paginated]="false">
+              <app-data-table
+                [name]="k.labelKey | transloco"
+                [columns]="k.columns"
+                [items]="k.rows"
+                [paginated]="false"
+              >
                 <ng-template #cell let-row let-column="column">
                   @switch (column.field) {
                     @case ('code') {

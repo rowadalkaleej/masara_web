@@ -128,6 +128,7 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
       }
     </div>
     <app-data-table
+      [name]="'students.list.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

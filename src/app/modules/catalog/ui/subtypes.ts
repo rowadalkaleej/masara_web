@@ -66,7 +66,7 @@ export function errorRow(path: string | undefined): number | null {
   template: `
     @if (rows().length) {
       <div class="grid-frame">
-        <table class="grid-table">
+        <table class="grid-table" [attr.aria-label]="'catalog.fields.subtypes' | transloco">
           <thead>
             <tr>
               <th>{{ 'definitions.fields.code' | transloco }}</th>

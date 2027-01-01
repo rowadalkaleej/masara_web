@@ -118,6 +118,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
     </div>
 
     <app-data-table
+      [name]="'organization.branches.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"

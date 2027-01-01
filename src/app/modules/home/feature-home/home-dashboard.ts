@@ -93,6 +93,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           }
           @case ('branches') {
             <app-data-table
+              [name]="mainTitle() | transloco"
               [columns]="branchColumns()"
               [items]="branchRows()"
               [totalCount]="branchRows().length"
@@ -126,6 +127,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           }
           @default {
             <app-data-table
+              [name]="mainTitle() | transloco"
               [columns]="gradeColumns()"
               [items]="gradeRows()"
               [totalCount]="gradeRows().length"

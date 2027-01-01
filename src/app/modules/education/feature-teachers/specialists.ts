@@ -75,6 +75,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
       <app-load-failed (retry)="reload()" />
     } @else {
       <app-data-table
+        [name]="'education.specialists.title' | transloco"
         dataKey="userId"
         [columns]="columns()"
         [items]="result().items"

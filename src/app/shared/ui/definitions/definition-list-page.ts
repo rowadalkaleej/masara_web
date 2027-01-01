@@ -212,6 +212,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     </div>
 
     <app-data-table
+      [name]="config().i18n + '.title' | transloco"
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
       [totalCount]="list.value()?.totalCount ?? 0"
