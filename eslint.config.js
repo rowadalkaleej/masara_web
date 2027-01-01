@@ -48,6 +48,13 @@ const noDisabledWhileWaiting = {
 };
 
 // The directive works by its selector, so nothing in a template shows that it is missing.
+/** The template of a component with a name in it, or with a field that shows a chosen one. */
+const noNameWithoutLang = {
+  selector:
+    "Decorator > CallExpression > ObjectExpression:has(TemplateElement[value.raw=/<bdi(?![^>]*\\s(dir|lang)=)[\\s>]|<mat-select[\\s>]|\\[matAutocomplete\\]/]):not(:has(Identifier[name='TextLangDirective']))",
+  message:
+    'A screen reader reads a name here with the voice of the page. Import TextLangDirective (@shared), which marks each <bdi> with its language.',
+};
 const noMenuWithoutFocus = {
   selector:
     "Property[key.name='imports'] > ArrayExpression:has(> Identifier[name=/^MatMenu(Trigger|Module)$/]):not(:has(> Identifier[name='MenuFocusDirective']))",
@@ -147,7 +154,13 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', noSpecImports, noTestingImports, noMenuWithoutFocus],
+      'no-restricted-syntax': [
+        'error',
+        noSpecImports,
+        noTestingImports,
+        noMenuWithoutFocus,
+        noNameWithoutLang,
+      ],
     },
   },
   {
@@ -220,6 +233,18 @@ module.exports = defineConfig([
             'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
           message:
             'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
+        },
+        {
+          selector:
+            'Element:not([name="bdi"]):not(:has(> TextAttribute[name="class"][value=/visually-hidden/])) > BoundText > ASTWithSource > Interpolation > BindingPipe[name=/^(localName|localPair|studentName|personName|guardianName|dxName|iepPerson|iepStudentName|iepNames|iepReportTitle)$/]',
+          message:
+            'A name can be in the other language than the page. Put it into a <bdi> of its own, which TextLangDirective marks.',
+        },
+        {
+          selector:
+            'BoundText BindingPipe[name="transloco"] > .args BindingPipe[name=/^(localName|localPair|studentName|personName|guardianName|dxName|iepPerson|iepStudentName|iepNames|iepReportTitle)$/]',
+          message:
+            'A name in a sentence needs a mark of its own. Use <app-sentence key="…" [params]="{ name: … }" />.',
         },
         noDisabledWhileWaiting,
       ],
