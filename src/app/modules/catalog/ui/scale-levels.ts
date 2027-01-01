@@ -227,7 +227,7 @@ export class ScaleLevelsField implements OnInit {
         this.levels.set((v as ScaleLevel[]).map((l) => ({ ...l })));
       }
     });
-    this.write();
+    this.write(false);
   }
 
   private current: ScaleLevel[] = [];
@@ -253,7 +253,7 @@ export class ScaleLevelsField implements OnInit {
     this.write();
   }
 
-  private write(): void {
+  private write(isChange = true): void {
     this.current = this.levels().map((l) => ({
       ...l,
       code: l.code.trim().toUpperCase(),
@@ -262,7 +262,7 @@ export class ScaleLevelsField implements OnInit {
     }));
     const control = this.control();
     control.setValue(this.current);
-    control.markAsDirty();
+    if (isChange) control.markAsDirty();
     control.updateValueAndValidity();
   }
 }

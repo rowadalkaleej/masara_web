@@ -55,6 +55,9 @@ import { localName } from '../../pipes/local-name';
 import { PageHeader, PageAbove } from '../page-header/page-header';
 import { DefinitionPicker } from '../fields/definition-picker';
 import { listAbove } from '../../definitions/pages-above';
+import { EditedRecord } from '../../forms/edited-record';
+import { LoadFailed } from '../load-failed/load-failed';
+import { Skeleton } from '../skeleton/skeleton';
 import { WaitsDirective } from '../../directives/waits.directive';
 
 /**
@@ -83,6 +86,8 @@ import { WaitsDirective } from '../../directives/waits.directive';
     MatChipOption,
     MatButton,
     WaitsDirective,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -96,337 +101,352 @@ import { WaitsDirective } from '../../directives/waits.directive';
     @if (config().noteKey; as note) {
       <div class="alert alert-info">{{ note | transloco }}</div>
     }
-    <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @for (e of formErrors(); track e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
+    @switch (record.state()) {
+      @case ('loading') {
+        <app-skeleton kind="form" />
       }
-      @if (conflict()) {
-        <div class="alert alert-danger" role="alert">
-          {{ 'definitions.form.conflict' | transloco }}
-          <button type="button" class="reload link-button" (click)="load()">
-            {{ 'definitions.form.reload' | transloco }}
-          </button>
-        </div>
+      @case ('failed') {
+        <app-load-failed data-removes (retry)="record.load()" />
       }
-      <div class="form-grid">
-        <app-form-field
-          [label]="'definitions.fields.code' | transloco"
-          for="code"
-          [required]="true"
-          [control]="form.controls.code"
-          [hint]="(id() ? 'definitions.form.codeFixed' : 'definitions.form.codeHint') | transloco"
-        >
-          <mat-form-field>
-            <input
-              matInput
-              id="code"
-              formControlName="code"
-              dir="ltr"
-              autocomplete="off"
-              (input)="upperCaseCode(form.controls.code)"
-            />
-          </mat-form-field>
-        </app-form-field>
-        @if (config().parent; as parent) {
-          <app-form-field
-            [label]="parent.labelKey | transloco"
-            for="parentId"
-            [required]="parent.required"
-            [control]="form.controls.parentId"
-          >
-            @if (parent.types.length > 1) {
-              <mat-form-field>
-                <mat-select
-                  [value]="parentType()"
-                  (selectionChange)="changeParentType($event.value)"
-                  [aria-label]="'definitions.form.parentType' | transloco"
-                >
-                  @for (t of parent.types; track t) {
-                    <mat-option [value]="t">{{ typeLabel(t) | transloco }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            }
-            <app-definition-picker
-              #parentPicker
-              inputId="parentId"
-              formControlName="parentId"
-              [type]="parentType()"
-              [exclude]="id() ? [id()!] : []"
-              [label]="parent.labelKey | transloco"
-            />
-          </app-form-field>
-        } @else {
-          <span></span>
-        }
-        <app-form-field
-          [label]="nameKeys(config()).ar | transloco"
-          for="nameAr"
-          [required]="true"
-          [control]="form.controls.nameAr"
-        >
-          <mat-form-field>
-            <input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar" />
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="nameKeys(config()).en | transloco"
-          for="nameEn"
-          [required]="true"
-          [control]="form.controls.nameEn"
-        >
-          <mat-form-field>
-            <input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en" />
-          </mat-form-field>
-        </app-form-field>
-        @if (!config().noDescription) {
-          <app-form-field
-            [label]="'definitions.fields.descriptionAr' | transloco"
-            for="descriptionAr"
-            [control]="form.controls.descriptionAr"
-          >
-            <mat-form-field>
-              <textarea
-                matInput
-                id="descriptionAr"
-                formControlName="descriptionAr"
-                rows="2"
-                dir="rtl"
-                lang="ar"
-              ></textarea>
-            </mat-form-field>
-          </app-form-field>
-          <app-form-field
-            [label]="'definitions.fields.descriptionEn' | transloco"
-            for="descriptionEn"
-            [control]="form.controls.descriptionEn"
-          >
-            <mat-form-field>
-              <textarea
-                matInput
-                id="descriptionEn"
-                formControlName="descriptionEn"
-                rows="2"
-                dir="ltr"
-                lang="en"
-              ></textarea>
-            </mat-form-field>
-          </app-form-field>
-        }
-      </div>
-
-      <div class="form-grid" formGroupName="attributes">
-        @for (field of attributeFields(); track field.key) {
-          @if (visible(field)) {
-            @if (field.sectionKey) {
-              <h3 class="section">{{ field.sectionKey | transloco }}</h3>
-            }
-            <div [class.wide]="wide(field)">
-              <app-form-field
-                [label]="field.labelKey | transloco"
-                [for]="'attr-' + field.key"
-                [required]="!!field.required"
-                [control]="attribute(field.key)"
-                [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
-              >
-                @switch (field.kind) {
-                  @case ('localizedText') {
-                    <div class="pair" [formGroupName]="field.key">
-                      <mat-form-field>
-                        <textarea
-                          matInput
-                          [id]="'attr-' + field.key"
-                          formControlName="ar"
-                          [rows]="field.rows ?? 2"
-                          dir="rtl"
-                          lang="ar"
-                          [attr.aria-label]="
-                            (field.labelKey | transloco) +
-                            ' · ' +
-                            ('definitions.lang.ar' | transloco)
-                          "
-                          [placeholder]="'definitions.lang.ar' | transloco"
-                        ></textarea>
-                      </mat-form-field>
-                      <mat-form-field>
-                        <textarea
-                          matInput
-                          formControlName="en"
-                          [rows]="field.rows ?? 2"
-                          dir="ltr"
-                          lang="en"
-                          [attr.aria-label]="
-                            (field.labelKey | transloco) +
-                            ' · ' +
-                            ('definitions.lang.en' | transloco)
-                          "
-                          [placeholder]="'definitions.lang.en' | transloco"
-                        ></textarea>
-                      </mat-form-field>
-                    </div>
-                  }
-                  @case ('text') {
-                    <mat-form-field>
-                      <input
-                        matInput
-                        [id]="'attr-' + field.key"
-                        [formControlName]="field.key"
-                        [attr.dir]="field.ltr ? 'ltr' : null"
-                      />
-                    </mat-form-field>
-                  }
-                  @case ('number') {
-                    <mat-form-field>
-                      <input
-                        matInput
-                        type="number"
-                        [id]="'attr-' + field.key"
-                        [formControlName]="field.key"
-                        [min]="field.min ?? null"
-                        [max]="field.max ?? null"
-                        dir="ltr"
-                      />
-                    </mat-form-field>
-                  }
-                  @case ('enum') {
-                    <mat-form-field>
-                      <mat-select
-                        [id]="'attr-' + field.key"
-                        [aria-labelledby]="'attr-' + field.key + '-label'"
-                        [formControlName]="field.key"
-                      >
-                        @if (!field.required) {
-                          <mat-option [value]="null">—</mat-option>
-                        }
-                        @for (o of field.options ?? []; track o) {
-                          <mat-option [value]="o">{{
-                            field.optionsKey + '.' + o | transloco
-                          }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  }
-                  @case ('enumSet') {
-                    <mat-chip-listbox
-                      [multiple]="true"
-                      [formControlName]="field.key"
-                      [attr.aria-label]="field.labelKey | transloco"
-                    >
-                      @for (o of field.options ?? []; track o) {
-                        <mat-chip-option [value]="o">{{
-                          field.optionsKey + '.' + o | transloco
-                        }}</mat-chip-option>
-                      }
-                    </mat-chip-listbox>
-                  }
-                  @case ('boolean') {
-                    <mat-slide-toggle [id]="'attr-' + field.key" [formControlName]="field.key">{{
-                      field.labelKey | transloco
-                    }}</mat-slide-toggle>
-                  }
-                  @case ('duration') {
-                    <div class="pair" [formGroupName]="field.key">
-                      <mat-form-field>
-                        <input
-                          matInput
-                          type="number"
-                          [id]="'attr-' + field.key"
-                          formControlName="value"
-                          [min]="field.min ?? null"
-                          [max]="field.max ?? null"
-                          dir="ltr"
-                        />
-                      </mat-form-field>
-                      <mat-form-field>
-                        <mat-select
-                          formControlName="unit"
-                          [aria-label]="'definitions.fields.unit' | transloco"
-                        >
-                          @for (o of field.options ?? []; track o) {
-                            <mat-option [value]="o">{{
-                              'definitions.units.' + o | transloco
-                            }}</mat-option>
-                          }
-                        </mat-select>
-                      </mat-form-field>
-                    </div>
-                  }
-                  @case ('reference') {
-                    <app-definition-picker
-                      [inputId]="'attr-' + field.key"
-                      [formControlName]="field.key"
-                      [type]="field.targetType!"
-                      [parentId]="field.ofParent ? (parent()?.id ?? null) : null"
-                      [label]="field.labelKey | transloco"
-                    />
-                  }
-                  @case ('custom') {
-                    <ng-container
-                      *ngComponentOutlet="
-                        field.component!;
-                        inputs: { control: attribute(field.key), field: field, form: form }
-                      "
-                    />
-                  }
-                }
-              </app-form-field>
-            </div>
-          } @else if (field.emptyKey && neverHas(field)) {
-            <p class="wide">
-              <strong>{{ field.labelKey | transloco }}</strong> · {{ field.emptyKey | transloco }}
-            </p>
+      @default {
+        <form class="card" data-removes [formGroup]="form" (ngSubmit)="save()" novalidate>
+          @for (e of formErrors(); track e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
           }
-        }
-      </div>
-
-      @if (linkFields().length) {
-        <div class="form-grid" formGroupName="links">
-          @for (field of linkFields(); track field.key) {
-            @if (visible(field)) {
-              @if (field.sectionKey) {
-                <h3 class="section">{{ field.sectionKey | transloco }}</h3>
-              }
+          @if (conflict()) {
+            <div class="alert alert-danger" role="alert">
+              {{ 'definitions.form.conflict' | transloco }}
+              <button type="button" class="reload link-button" (click)="record.load()">
+                {{ 'definitions.form.reload' | transloco }}
+              </button>
+            </div>
+          }
+          <div class="form-grid">
+            <app-form-field
+              [label]="'definitions.fields.code' | transloco"
+              for="code"
+              [required]="true"
+              [control]="form.controls.code"
+              [hint]="
+                (id() ? 'definitions.form.codeFixed' : 'definitions.form.codeHint') | transloco
+              "
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="code"
+                  formControlName="code"
+                  dir="ltr"
+                  autocomplete="off"
+                  (input)="upperCaseCode(form.controls.code)"
+                />
+              </mat-form-field>
+            </app-form-field>
+            @if (config().parent; as parent) {
               <app-form-field
-                [label]="field.labelKey | transloco"
-                [for]="'link-' + field.key"
-                [required]="!!field.required"
-                [control]="link(field.key)"
-                [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
+                [label]="parent.labelKey | transloco"
+                for="parentId"
+                [required]="parent.required"
+                [control]="form.controls.parentId"
               >
+                @if (parent.types.length > 1) {
+                  <mat-form-field>
+                    <mat-select
+                      [value]="parentType()"
+                      (selectionChange)="changeParentType($event.value)"
+                      [aria-label]="'definitions.form.parentType' | transloco"
+                    >
+                      @for (t of parent.types; track t) {
+                        <mat-option [value]="t">{{ typeLabel(t) | transloco }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
                 <app-definition-picker
-                  [inputId]="'link-' + field.key"
-                  [formControlName]="field.key"
-                  [type]="field.targetType!"
-                  [multiple]="true"
+                  #parentPicker
+                  inputId="parentId"
+                  formControlName="parentId"
+                  [type]="parentType()"
                   [exclude]="id() ? [id()!] : []"
-                  [label]="field.labelKey | transloco"
+                  [label]="parent.labelKey | transloco"
                 />
               </app-form-field>
+            } @else {
+              <span></span>
             }
+            <app-form-field
+              [label]="nameKeys(config()).ar | transloco"
+              for="nameAr"
+              [required]="true"
+              [control]="form.controls.nameAr"
+            >
+              <mat-form-field>
+                <input matInput id="nameAr" formControlName="nameAr" dir="rtl" lang="ar" />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="nameKeys(config()).en | transloco"
+              for="nameEn"
+              [required]="true"
+              [control]="form.controls.nameEn"
+            >
+              <mat-form-field>
+                <input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en" />
+              </mat-form-field>
+            </app-form-field>
+            @if (!config().noDescription) {
+              <app-form-field
+                [label]="'definitions.fields.descriptionAr' | transloco"
+                for="descriptionAr"
+                [control]="form.controls.descriptionAr"
+              >
+                <mat-form-field>
+                  <textarea
+                    matInput
+                    id="descriptionAr"
+                    formControlName="descriptionAr"
+                    rows="2"
+                    dir="rtl"
+                    lang="ar"
+                  ></textarea>
+                </mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.descriptionEn' | transloco"
+                for="descriptionEn"
+                [control]="form.controls.descriptionEn"
+              >
+                <mat-form-field>
+                  <textarea
+                    matInput
+                    id="descriptionEn"
+                    formControlName="descriptionEn"
+                    rows="2"
+                    dir="ltr"
+                    lang="en"
+                  ></textarea>
+                </mat-form-field>
+              </app-form-field>
+            }
+          </div>
+
+          <div class="form-grid" formGroupName="attributes">
+            @for (field of attributeFields(); track field.key) {
+              @if (visible(field)) {
+                @if (field.sectionKey) {
+                  <h3 class="section">{{ field.sectionKey | transloco }}</h3>
+                }
+                <div [class.wide]="wide(field)">
+                  <app-form-field
+                    [label]="field.labelKey | transloco"
+                    [for]="'attr-' + field.key"
+                    [required]="!!field.required"
+                    [control]="attribute(field.key)"
+                    [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
+                  >
+                    @switch (field.kind) {
+                      @case ('localizedText') {
+                        <div class="pair" [formGroupName]="field.key">
+                          <mat-form-field>
+                            <textarea
+                              matInput
+                              [id]="'attr-' + field.key"
+                              formControlName="ar"
+                              [rows]="field.rows ?? 2"
+                              dir="rtl"
+                              lang="ar"
+                              [attr.aria-label]="
+                                (field.labelKey | transloco) +
+                                ' · ' +
+                                ('definitions.lang.ar' | transloco)
+                              "
+                              [placeholder]="'definitions.lang.ar' | transloco"
+                            ></textarea>
+                          </mat-form-field>
+                          <mat-form-field>
+                            <textarea
+                              matInput
+                              formControlName="en"
+                              [rows]="field.rows ?? 2"
+                              dir="ltr"
+                              lang="en"
+                              [attr.aria-label]="
+                                (field.labelKey | transloco) +
+                                ' · ' +
+                                ('definitions.lang.en' | transloco)
+                              "
+                              [placeholder]="'definitions.lang.en' | transloco"
+                            ></textarea>
+                          </mat-form-field>
+                        </div>
+                      }
+                      @case ('text') {
+                        <mat-form-field>
+                          <input
+                            matInput
+                            [id]="'attr-' + field.key"
+                            [formControlName]="field.key"
+                            [attr.dir]="field.ltr ? 'ltr' : null"
+                          />
+                        </mat-form-field>
+                      }
+                      @case ('number') {
+                        <mat-form-field>
+                          <input
+                            matInput
+                            type="number"
+                            [id]="'attr-' + field.key"
+                            [formControlName]="field.key"
+                            [min]="field.min ?? null"
+                            [max]="field.max ?? null"
+                            dir="ltr"
+                          />
+                        </mat-form-field>
+                      }
+                      @case ('enum') {
+                        <mat-form-field>
+                          <mat-select
+                            [id]="'attr-' + field.key"
+                            [aria-labelledby]="'attr-' + field.key + '-label'"
+                            [formControlName]="field.key"
+                          >
+                            @if (!field.required) {
+                              <mat-option [value]="null">—</mat-option>
+                            }
+                            @for (o of field.options ?? []; track o) {
+                              <mat-option [value]="o">{{
+                                field.optionsKey + '.' + o | transloco
+                              }}</mat-option>
+                            }
+                          </mat-select>
+                        </mat-form-field>
+                      }
+                      @case ('enumSet') {
+                        <mat-chip-listbox
+                          [multiple]="true"
+                          [formControlName]="field.key"
+                          [attr.aria-label]="field.labelKey | transloco"
+                        >
+                          @for (o of field.options ?? []; track o) {
+                            <mat-chip-option [value]="o">{{
+                              field.optionsKey + '.' + o | transloco
+                            }}</mat-chip-option>
+                          }
+                        </mat-chip-listbox>
+                      }
+                      @case ('boolean') {
+                        <mat-slide-toggle
+                          [id]="'attr-' + field.key"
+                          [formControlName]="field.key"
+                          >{{ field.labelKey | transloco }}</mat-slide-toggle
+                        >
+                      }
+                      @case ('duration') {
+                        <div class="pair" [formGroupName]="field.key">
+                          <mat-form-field>
+                            <input
+                              matInput
+                              type="number"
+                              [id]="'attr-' + field.key"
+                              formControlName="value"
+                              [min]="field.min ?? null"
+                              [max]="field.max ?? null"
+                              dir="ltr"
+                            />
+                          </mat-form-field>
+                          <mat-form-field>
+                            <mat-select
+                              formControlName="unit"
+                              [aria-label]="'definitions.fields.unit' | transloco"
+                            >
+                              @for (o of field.options ?? []; track o) {
+                                <mat-option [value]="o">{{
+                                  'definitions.units.' + o | transloco
+                                }}</mat-option>
+                              }
+                            </mat-select>
+                          </mat-form-field>
+                        </div>
+                      }
+                      @case ('reference') {
+                        <app-definition-picker
+                          [inputId]="'attr-' + field.key"
+                          [formControlName]="field.key"
+                          [type]="field.targetType!"
+                          [parentId]="field.ofParent ? (parent()?.id ?? null) : null"
+                          [label]="field.labelKey | transloco"
+                        />
+                      }
+                      @case ('custom') {
+                        <ng-container
+                          *ngComponentOutlet="
+                            field.component!;
+                            inputs: { control: attribute(field.key), field: field, form: form }
+                          "
+                        />
+                      }
+                    }
+                  </app-form-field>
+                </div>
+              } @else if (field.emptyKey && neverHas(field)) {
+                <p class="wide">
+                  <strong>{{ field.labelKey | transloco }}</strong> ·
+                  {{ field.emptyKey | transloco }}
+                </p>
+              }
+            }
+          </div>
+
+          @if (linkFields().length) {
+            <div class="form-grid" formGroupName="links">
+              @for (field of linkFields(); track field.key) {
+                @if (visible(field)) {
+                  @if (field.sectionKey) {
+                    <h3 class="section">{{ field.sectionKey | transloco }}</h3>
+                  }
+                  <app-form-field
+                    [label]="field.labelKey | transloco"
+                    [for]="'link-' + field.key"
+                    [required]="!!field.required"
+                    [control]="link(field.key)"
+                    [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
+                  >
+                    <app-definition-picker
+                      [inputId]="'link-' + field.key"
+                      [formControlName]="field.key"
+                      [type]="field.targetType!"
+                      [multiple]="true"
+                      [exclude]="id() ? [id()!] : []"
+                      [label]="field.labelKey | transloco"
+                    />
+                  </app-form-field>
+                }
+              }
+            </div>
           }
-        </div>
-      }
 
-      @if (config().revisioned && id()) {
-        <app-form-field
-          [label]="'definitions.form.changeNote' | transloco"
-          for="changeNote"
-          [control]="form.controls.changeNote"
-          [hint]="'definitions.form.changeNoteHint' | transloco"
-        >
-          <mat-form-field>
-            <input matInput id="changeNote" formControlName="changeNote" />
-          </mat-form-field>
-        </app-form-field>
-      }
+          @if (config().revisioned && id()) {
+            <app-form-field
+              [label]="'definitions.form.changeNote' | transloco"
+              for="changeNote"
+              [control]="form.controls.changeNote"
+              [hint]="'definitions.form.changeNoteHint' | transloco"
+            >
+              <mat-form-field>
+                <input matInput id="changeNote" formControlName="changeNote" />
+              </mat-form-field>
+            </app-form-field>
+          }
 
-      <div class="form-actions">
-        <a matButton [routerLink]="cancelLink()">{{ 'common.cancel' | transloco }}</a>
-        <button matButton="filled" type="submit" [appWaits]="saving()">
-          {{ 'common.save' | transloco }}
-        </button>
-      </div>
-    </form>
+          <div class="form-actions">
+            <a matButton [routerLink]="cancelLink()">{{ 'common.cancel' | transloco }}</a>
+            <button matButton="filled" type="submit" [appWaits]="saving()">
+              {{ 'common.save' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    }
   `,
   styles: `
     .pair {
@@ -473,6 +493,10 @@ export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
   protected readonly errorArgs = signal<Record<string, unknown>>({});
   protected readonly parentType = signal('');
   private version = 0;
+  protected readonly record = new EditedRecord(
+    () => this.apis.for(this.config().type).get(this.id()!),
+    (d) => this.show(d),
+  );
   /** The entry being edited, once it is loaded. */
   private readonly entry = signal<DefinitionDetails | null>(null);
   protected readonly above = computed<PageAbove[]>(() => {
@@ -546,7 +570,7 @@ export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
     }
     if (this.id()) {
       this.form.controls.code.disable();
-      this.load();
+      this.record.load();
     } else {
       if (this.parentId()) {
         this.form.controls.parentId.setValue(this.parentId()!);
@@ -557,14 +581,7 @@ export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
 
   /** For the unsaved-changes guard. */
   hasUnsavedChanges(): boolean {
-    return this.form.dirty;
-  }
-
-  protected load(): void {
-    this.apis
-      .for(this.config().type)
-      .get(this.id()!)
-      .subscribe((d) => this.show(d));
+    return this.record.state() === 'ready' && this.form.dirty;
   }
 
   private startWithGiven(): void {
