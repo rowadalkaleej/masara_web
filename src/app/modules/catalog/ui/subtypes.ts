@@ -13,6 +13,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, focusAfterRemoval, TextLangDirective } from '@shared';
+import { MoveButtons } from '@shared/definitions-ui';
 
 /** A sub-type of a medical diagnosis: a label only, with no cut-off value. */
 export interface Subtype {
@@ -62,7 +63,7 @@ export function errorRow(path: string | undefined): number | null {
 @Component({
   selector: 'app-subtypes-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MoveButtons, LocalNamePipe],
   template: `
     @if (rows().length) {
       <div class="grid-frame">
@@ -78,7 +79,7 @@ export function errorRow(path: string | undefined): number | null {
             </tr>
           </thead>
           <tbody>
-            @for (s of rows(); track $index; let i = $index; let last = $last) {
+            @for (s of rows(); track $index; let i = $index) {
               <tr [class.invalid]="invalidRow() === i">
                 <td>
                   <input
@@ -112,24 +113,12 @@ export function errorRow(path: string | undefined): number | null {
                   />
                 </td>
                 <td class="row-actions">
-                  <button
-                    matIconButton
-                    type="button"
-                    [disabled]="i === 0"
-                    (click)="move(i, -1)"
-                    [attr.aria-label]="('definitions.order.up' | transloco) + ' ' + (i + 1)"
-                  >
-                    <mat-icon svgIcon="arrow_upward" />
-                  </button>
-                  <button
-                    matIconButton
-                    type="button"
-                    [disabled]="last"
-                    (click)="move(i, 1)"
-                    [attr.aria-label]="('definitions.order.down' | transloco) + ' ' + (i + 1)"
-                  >
-                    <mat-icon svgIcon="arrow_downward" />
-                  </button>
+                  <app-move-buttons
+                    [index]="i"
+                    [count]="rows().length"
+                    [name]="(s | localName) || s.code || i + 1"
+                    (moved)="move(i, $event)"
+                  />
                   <button
                     matIconButton
                     type="button"

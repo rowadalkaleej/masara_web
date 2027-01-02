@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { TextLangDirective, Sentence } from '@shared';
+import { TextLangDirective, Sentence, personName } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
-import { isolated, personName } from '../ui/iep-ui';
+import { isolated } from '../ui/iep-ui';
 
 /** What the Supervisor wrote to the guardians, as written. The name is there once it is known who publishes it. */
 @Component({
@@ -50,6 +50,6 @@ export class SupervisorSays {
 
   protected readonly name = computed(() => {
     const who = this.supervisor();
-    return who && isolated(personName(who, this.language.code()));
+    return who && isolated(personName(this.language.code(), who.fullName, who.fullNameEn));
   });
 }

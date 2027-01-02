@@ -9,6 +9,7 @@ import {
   LoadFailed,
   Loaded,
   PageHeader,
+  Sentence,
   Skeleton,
   Tag,
   WaitsDirective,
@@ -24,6 +25,7 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
   imports: [
     TranslocoPipe,
     PageHeader,
+    Sentence,
     EmptyState,
     LoadFailed,
     Skeleton,
@@ -63,8 +65,8 @@ import { NotificationItem, NotificationsApi } from '../data-access/notifications
         @for (n of data.page.items; track n.id) {
           <li [class.unread]="!n.readAt && !n.handledAt">
             <button #item type="button" class="item" (click)="open(n)">
-              <strong>{{ title(n) }}</strong>
-              <span>{{ body(n) }}</span>
+              <strong><app-sentence [text]="title(n)" /></strong>
+              <span><app-sentence [text]="body(n)" /></span>
               <bdi class="muted">{{ n.createdAt | appDate: 'datetime' }}</bdi>
               @if (n.handledAt) {
                 <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>

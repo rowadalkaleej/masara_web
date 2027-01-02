@@ -1,5 +1,11 @@
 import { HttpRequest } from '@angular/common/http';
-import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from '@shared/testing';
+import {
+  canBePressed,
+  expectFocusOn,
+  expectFocusWaitsOn,
+  tryToClose,
+  whyNot,
+} from '@shared/testing';
 import { Iep, IepObjective, IepPoint, OfferedObjective } from './data-access/models';
 import {
   entry,
@@ -266,7 +272,7 @@ describe('the offer of the catalog', () => {
     expect(there.querySelector('button')).toBeNull();
     expect(there.textContent).toContain('iep.offer.onTheIep');
     expect(canBePressed(page.button('iep.offer.pick', linkedToNone)!)).toBe(true);
-    expect(page.button('iep.offer.pick', linked)!.disabled).toBe(true);
+    expect(whyNot(page.button('iep.offer.pick', linked)!)).toBe('iep.offer.choosePoints');
     await page.click(checkboxOf(linked, 'Waves'));
     await page.click(page.button('iep.offer.pick', linked));
     expect(page.http.expectOne(`${IEP}/objectives`).request.body).toEqual({
@@ -683,9 +689,7 @@ describe('editing an objective where it stands', () => {
 
     it('is held back while the offer is not there, says why, and sends the point once it is', async () => {
       const page = await untilConflict([asks, waves]);
-      expect(saveButton(page).disabled).toBe(true);
-      const why = document.getElementById(saveButton(page).getAttribute('aria-describedby')!);
-      expect(why!.textContent).toContain('iep.objectives.pointsUnknown');
+      expect(whyNot(saveButton(page))).toBe('iep.objectives.pointsUnknown');
       item(page).querySelector('form')!.dispatchEvent(new Event('submit'));
       await page.render();
       page.http.expectNone(OBJECTIVE);

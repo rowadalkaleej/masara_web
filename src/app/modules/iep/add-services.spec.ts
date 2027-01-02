@@ -1,4 +1,4 @@
-import { canBePressed, expectFocusOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, whyNot } from '@shared/testing';
 import { Iep } from './data-access/models';
 import { IepServices, OfferedService } from './data-access/service-models';
 import {
@@ -108,7 +108,7 @@ describe('adding services from the offer', () => {
     expect(rows()[2].textContent).toContain('iep.services.offer.withoutSessions');
     expect(dialog()!.textContent).toContain('iep.services.offer.narrowed');
     expect(dialog()!.querySelectorAll('input[type=checkbox]:checked')).toHaveLength(0);
-    expect(fillButton(page).disabled).toBe(true);
+    expect(whyNot(fillButton(page))).toBe('common.nothingChosen');
   });
 
   it('shows those of other ages on demand, and searches in both languages', async () => {
@@ -124,10 +124,10 @@ describe('adding services from the offer', () => {
   it('asks for each ticked one of which type it is before it goes on', async () => {
     const page = await opened();
     await tick(page, 'Speech therapy');
-    expect(fillButton(page).disabled).toBe(true);
+    expect(whyNot(fillButton(page))).toContain('iep.services.offer.chooseType');
     expect(dialog()!.textContent).toContain('iep.services.offer.chooseType');
     await tick(page, 'Resource room', 'support');
-    expect(fillButton(page).disabled).toBe(true);
+    expect(whyNot(fillButton(page))).toContain('iep.services.offer.chooseType');
     // Off again: it no longer holds the rest back.
     await tick(page, 'Speech therapy');
     expect(canBePressed(fillButton(page))).toBe(true);

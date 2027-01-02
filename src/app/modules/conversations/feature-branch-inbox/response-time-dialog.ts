@@ -103,8 +103,8 @@ function emptyOrFromOne(control: AbstractControl<string>): ValidationErrors | nu
           matButton="filled"
           class="save"
           type="submit"
-          [disabled]="state() === 'failed'"
           [appWaits]="busy() || state() === 'loading'"
+          [notNow]="state() === 'failed' && 'common.loadFailed'"
         >
           {{ 'common.save' | transloco }}
         </button>

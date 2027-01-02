@@ -11,13 +11,8 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, inlineApiErrorKey, TextLangDirective } from '@shared';
+import { FormField, inlineApiErrorKey, personName, TextLangDirective } from '@shared';
 import { Address, FourPartName } from '../data-access/models';
-
-/** The person's name in the active language: the English name when there is one in English. */
-export function personName(lang: string, ar: string, en: string | null | undefined): string {
-  return lang === 'en' && en ? en : ar;
-}
 
 /** `{{ row | studentName }}` for anything with `fullNameAr` / `fullNameEn`, or `nameAr` / `nameEn` where the English one can be missing. */
 @Pipe({ name: 'studentName', pure: false })
@@ -35,19 +30,6 @@ export class StudentNamePipe implements PipeTransform {
     const [ar, en] =
       'fullNameAr' in value ? [value.fullNameAr, value.fullNameEn] : [value.nameAr, value.nameEn];
     return personName(this.language.code(), ar, en);
-  }
-}
-
-/** `{{ row | localPair: 'grade' }}`: `gradeNameAr` / `gradeNameEn` in the active language, or "—". */
-@Pipe({ name: 'localPair', pure: false })
-export class LocalPairPipe implements PipeTransform {
-  private readonly language = inject(LanguageService);
-  transform(value: object | null | undefined, prefix: string): string {
-    if (!value) return '—';
-    const v = value as Record<string, string | null | undefined>;
-    const ar = v[`${prefix}NameAr`];
-    const en = v[`${prefix}NameEn`];
-    return (this.language.code() === 'ar' ? ar : en || ar) || '—';
   }
 }
 

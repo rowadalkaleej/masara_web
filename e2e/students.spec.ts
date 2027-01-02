@@ -1,15 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { Page } from '@playwright/test';
 import { faults } from './design-faults';
 import { guardianOf } from './diagnosis/guardian-support';
 import {
   AHMED,
   ApiAs,
+  EVERY_BROWSER,
   applicant,
   choose,
   dayFromNow,
   expect,
   expectNoViolations,
   fillDate,
+  holdRequests,
+  openMore,
   openYear,
   openedDialog,
   run,
@@ -312,6 +317,121 @@ test.describe('the student file, scores and the parent area', () => {
     world = await schoolWorld(await ApiAs.signIn(request, AHMED));
   });
 
+  async function openSheet(page: Page): Promise<void> {
+    await page.goto('/students/scores');
+    await choose(page.locator('mat-select[aria-label="Academic year"]'), world.yearName);
+    await choose(page.locator('mat-select[aria-label="Term"]'), world.termName);
+    await choose(page.locator('mat-select[aria-label="Group"]'), `Students class ${world.tag}`);
+    await choose(
+      page.locator('mat-select[aria-label="Subject"]'),
+      new RegExp(`Students math ${world.tag}`),
+    );
+  }
+
+  test(
+    'the keyboard goes through the score sheet without a change, and an unsaved mark says what comes first',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      // A second test beside the one of the sheet, so that there is somewhere to go.
+      await page.route(/\/score-sheets\?/, async (route) => {
+        const response = await route.fetch();
+        const sheet = (await response.json()) as { components: { id: string }[] };
+        const second = { ...sheet.components[0], id: randomUUID() };
+        await route.fulfill({
+          response,
+          json: { ...sheet, components: [...sheet.components, second] },
+        });
+      });
+      await signIn(page, AHMED);
+      await openSheet(page);
+      const cells = page.locator('table input');
+      const submit = page.getByRole('button', { name: 'Submit for approval' });
+      await cells.first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(cells.nth(1)).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(cells.first()).toBeFocused();
+      await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+
+      await page.keyboard.type('42');
+      await page.keyboard.press('ArrowRight');
+      await submit.focus();
+      await page.keyboard.press('Enter');
+      await expect(submit).toBeFocused();
+      await expect(submit).toHaveAttribute('aria-disabled', 'true');
+      await expect(submit).toHaveAccessibleDescription('Save your changes first');
+
+      await cells.first().fill('');
+      await cells.first().press('ArrowRight');
+      await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
+  test(
+    'the current status stands in the menu with its reason, and is not set again',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      const changes = await holdRequests(page, /\/students\/[\w-]{36}\/status$/, 'PUT');
+      await signIn(page, AHMED);
+      await page.goto(`/students/${world.studentId}`);
+      await (
+        await openMore(page)
+      )
+        .getByRole('menuitem', { name: 'Change status', exact: true })
+        .press('Enter');
+      const current = page.getByRole('menuitem', { name: 'Active', exact: true });
+      // Its first letters lead there too.
+      await page.keyboard.type('act');
+      await expect(current).toBeFocused();
+      await expect(current).toHaveAttribute('aria-disabled', 'true');
+      await expect(current).toHaveAccessibleDescription('This is the current status');
+      for (const key of ['Enter', 'Space']) {
+        await page.keyboard.press(key);
+        await expect(current).toBeFocused();
+      }
+      // A click as a person makes it: Playwright would wait until the entry can be used.
+      await current.click({ force: true });
+      await expect(current).toBeVisible();
+      await expect(page.locator('mat-tooltip-component')).toHaveText('This is the current status');
+      await page.keyboard.press('ArrowDown');
+      await expect(current).not.toBeFocused();
+      await expect(page.getByRole('menuitem').and(page.locator(':focus'))).toHaveCount(1);
+      expect(changes.sent()).toBe(0);
+    },
+  );
+
+  test(
+    'a mark that is typed while the others are saved stays, and is saved next',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      const saves = await holdRequests(page, /\/score-sheets$/, 'PUT');
+      await signIn(page, AHMED);
+      await openSheet(page);
+      const cell = page.locator('table input').first();
+      const save = page.getByRole('button', { name: 'Save', exact: true });
+      const submit = page.getByRole('button', { name: 'Submit for approval' });
+      await cell.fill('61');
+      await save.focus();
+      await page.keyboard.press('Enter');
+      await expect(save).toHaveAttribute('aria-disabled', 'true');
+      await page.keyboard.press('Enter');
+      await cell.fill('62');
+      await cell.press('Tab');
+      saves.release();
+      await expect(page.getByText('Scores saved.')).toBeVisible();
+      await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(cell).toHaveValue('62');
+      await expect(submit).toHaveAccessibleDescription('Save your changes first');
+      expect(saves.sent()).toBe(1);
+
+      await save.click();
+      await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+      expect(saves.sent()).toBe(2);
+      await openSheet(page);
+      await expect(cell).toHaveValue('62');
+    },
+  );
+
   // S-AC-05/09: the file's tabs; S15/S16: a mark entered on the sheet is saved and submitted.
   test('the file shows every tab and a mark is entered on the score sheet', async ({ page }) => {
     await signIn(page, AHMED);
@@ -331,14 +451,7 @@ test.describe('the student file, scores and the parent area', () => {
     await page.getByRole('tab', { name: 'Enrolment', exact: true }).click();
     await expect(page.getByText(`Students class ${world.tag}`).first()).toBeVisible();
 
-    await page.goto('/students/scores');
-    await choose(page.locator('mat-select[aria-label="Academic year"]'), world.yearName);
-    await choose(page.locator('mat-select[aria-label="Term"]'), world.termName);
-    await choose(page.locator('mat-select[aria-label="Group"]'), `Students class ${world.tag}`);
-    await choose(
-      page.locator('mat-select[aria-label="Subject"]'),
-      new RegExp(`Students math ${world.tag}`),
-    );
+    await openSheet(page);
     const cell = page.locator('table input').first();
     await cell.fill('87');
     await cell.press('Tab');

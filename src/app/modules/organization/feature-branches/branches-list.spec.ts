@@ -14,6 +14,7 @@ const riyadh = {
   nameEn: 'Riyadh',
   city: 'Riyadh',
   managerName: null,
+  managerNameEn: null,
   isActive: true,
 };
 

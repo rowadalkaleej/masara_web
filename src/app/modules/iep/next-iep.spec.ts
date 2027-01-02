@@ -1,5 +1,5 @@
 import { objectiveFragment } from '@core';
-import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import { HistoryItem, Iep } from './data-access/models';
 import { IepCarryOver, IepToSettle, ObjectiveToCarry } from './data-access/next-models';
 import {
@@ -436,7 +436,7 @@ describe('the objectives that go on', () => {
   it('can still be answered when there is none to offer', async () => {
     const page = await openTicklist(next(), offer([]));
     expect(dialog()!.textContent).toContain('iep.carriedOver.objectives.empty');
-    expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
+    expect(whyNot(page.button(SEND, dialog()!)!)).toBe('common.nothingChosen');
     expect(canBePressed(page.button(NONE, dialog()!)!)).toBe(true);
   });
 
@@ -447,7 +447,7 @@ describe('the objectives that go on', () => {
     );
     expect(isTicked('Reads ten words')).toBe(false);
     expect(page.button(NONE, dialog()!)).toBeUndefined();
-    expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
+    expect(whyNot(page.button(SEND, dialog()!)!)).toBe('common.nothingChosen');
     await page.click(checkboxOf(dialog()!, 'Reads ten words'));
     await page.click(page.button(SEND, dialog()!));
     expect(page.http.expectOne(CARRY).request.body).toEqual({ objectiveIds: ['e1'] });
@@ -564,7 +564,7 @@ describe('reopening an IEP', () => {
   it('is offered in the list, which reads the IEP first and opens it afterwards', async () => {
     const page = await openList([inList]);
     await page.click(page.button(OPEN));
-    expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
+    expect(whyNot(page.button(SEND, dialog()!)!)).toBe('common.loading');
     page.http.expectOne(IEP).flush(ended);
     await page.render();
     await typeIn(page as Opened, 'reopen-reason', 'Too early');
@@ -693,7 +693,7 @@ describe('deleting a Draft', () => {
       'iep.deletion.keeps.Review',
       'iep.deletion.keeps.other',
     ]);
-    expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
+    expect(whyNot(page.button(SEND, dialog()!)!)).toBe('iep.deletion.blocked');
     await page.click(page.button('iep.ending.cancel.open', dialog()!));
     for (let i = 0; i < 100 && !document.querySelector('#cancel-reason'); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));

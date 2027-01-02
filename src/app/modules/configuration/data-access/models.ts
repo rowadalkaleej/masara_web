@@ -84,6 +84,7 @@ export interface SettingChange {
   masked: boolean;
   changedBy: string | null;
   changedByName: string | null;
+  changedByNameEn: string | null;
   changedByEmail: string | null;
   changedAt: string;
 }

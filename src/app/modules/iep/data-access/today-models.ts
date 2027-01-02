@@ -56,7 +56,8 @@ export interface MyWeekDay {
   date: string;
   /** Whether the branch has school on this day of the week, also when it is a day off. */
   isSchoolDay: boolean;
-  dayOffName: string | null;
+  dayOffNameAr: string | null;
+  dayOffNameEn: string | null;
   sessions: MyWeekSession[];
 }
 

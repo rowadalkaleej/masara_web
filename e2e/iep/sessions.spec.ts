@@ -16,7 +16,7 @@ import { activate, shown, startedDraft } from './iep-support';
 interface Week {
   startDate: string;
   endDate: string;
-  days: { date: string; isSchoolDay: boolean; dayOffName: string | null }[];
+  days: { date: string; isSchoolDay: boolean; dayOffNameAr: string | null }[];
 }
 
 /** This many days after a day like `2026-03-08`. */
@@ -33,7 +33,7 @@ async function comingDays(head: ApiAs, iepId: string) {
   const { startDate } = await head.get<Week>(sessions);
   for (let turns = 1; turns <= 5; turns++) {
     const week = await head.get<Week>(`${sessions}?week=${after(startDate, 7 * turns)}`);
-    const free = week.days.filter((d) => d.isSchoolDay && !d.dayOffName).map((d) => d.date);
+    const free = week.days.filter((d) => d.isSchoolDay && !d.dayOffNameAr).map((d) => d.date);
     if (free.length >= 2) {
       return { turns, first: free[0], second: free[1], noSchool: after(week.endDate, 1) };
     }

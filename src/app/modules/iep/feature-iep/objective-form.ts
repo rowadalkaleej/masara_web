@@ -329,11 +329,8 @@ import { WrittenField } from './section-form';
         <button
           matButton="filled"
           type="submit"
-          [disabled]="hasUnknown() || isFlagGone()"
           [appWaits]="store.busy() || isReadingOffer()"
-          [attr.aria-describedby]="
-            isFlagGone() ? 'gone-' + id : hasUnknown() ? 'unknown-' + id : null
-          "
+          [notNow]="isFlagGone() ? '#gone-' + id : hasUnknown() && '#unknown-' + id"
         >
           {{ 'common.save' | transloco }}
         </button>

@@ -92,6 +92,19 @@ describe('UserPicker', () => {
     expect(el.querySelector('input')!.lang).toBe('ar');
   });
 
+  it('names a user in the language of the app, in the list and once they are chosen', () => {
+    const { input, type, asked, show, options } = setup();
+    void TestBed.inject(LanguageService).use('en');
+    type('sar', PICKER_DEBOUNCE_MS);
+    const sara = { id: 'u1', fullName: 'سارة', fullNameEn: 'Sara', email: '@' };
+    asked().flush(page(sara));
+    show();
+    expect(options()).toEqual(['Sara@']);
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    show();
+    expect(input.value).toBe('Sara');
+  });
+
   it('offers nobody while another text is searched, nor for one letter', () => {
     const { type, asked, show, options } = setup();
     const sara = { id: 'u1', fullName: 'Sara', email: 'sara@demo.masara.local' };

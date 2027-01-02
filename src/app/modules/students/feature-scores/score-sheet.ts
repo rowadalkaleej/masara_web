@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -28,7 +29,7 @@ import {
   TextLangDirective,
   joinNames,
 } from '@shared';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, of, tap } from 'rxjs';
 import {
   MasteryLevelItem,
   ScoreEntry,
@@ -40,11 +41,23 @@ import {
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { termsOf } from '../ui/enrolment-dialogs';
-import { CellValue, formatCell, inBounds, nextCell, parseCell } from '../ui/score-grid';
+import {
+  CellValue,
+  formatCell,
+  inBounds,
+  isSameValue,
+  nextCell,
+  parseCell,
+} from '../ui/score-grid';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe, studentsErrorKey } from '../ui/student-ui';
 
 const MAX_PERIODS = 4;
+
+/** What was typed into a cell and is not saved: a text that is no mark stays a text. For a mastery level it is the id. */
+type Edit = CellValue | string | null;
+const isSameEdit = (a: Edit, b: Edit): boolean =>
+  a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && isSameValue(a, b));
 
 /**
  * Score entry (S14, S16): pick the year, term, group and grade subject; one row per enrolled student and one column
@@ -273,7 +286,7 @@ const MAX_PERIODS = 4;
               type="button"
               (click)="save()"
               [notNow]="!dirty() && 'common.nothingToSave'"
-              [appWaits]="busy()"
+              [appWaits]="waits()"
             >
               <mat-icon svgIcon="save" /> {{ 'common.save' | transloco }}
             </button>
@@ -281,8 +294,8 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Submit')"
-              [disabled]="dirty()"
-              [appWaits]="busy()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
+              [appWaits]="waits()"
             >
               <mat-icon svgIcon="send" /> {{ 'students.scores.submit' | transloco }}
             </button>
@@ -292,8 +305,8 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Approve')"
-              [disabled]="dirty()"
-              [appWaits]="busy()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
+              [appWaits]="waits()"
             >
               <mat-icon svgIcon="verified" /> {{ 'students.scores.approve' | transloco }}
             </button>
@@ -301,8 +314,8 @@ const MAX_PERIODS = 4;
               matButton="filled"
               type="button"
               (click)="act('Publish')"
-              [disabled]="dirty()"
-              [appWaits]="busy()"
+              [notNow]="dirty() && 'students.scores.saveFirst'"
+              [appWaits]="waits()"
             >
               <mat-icon svgIcon="campaign" /> {{ 'students.scores.publish' | transloco }}
             </button>
@@ -367,8 +380,20 @@ export class ScoreSheetPage {
   protected readonly period = signal(1);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Edits not yet saved: enrolment → component (or "level") → value. */
-  private readonly edits = signal(new Map<string, CellValue | string | null>());
+  /** Which sheet is chosen. */
+  private readonly chosen = computed(() =>
+    [
+      ...[this.groupId(), this.termId(), this.subject()?.scale.gradeSubjectId],
+      this.isLevels() && this.period(),
+    ].join('|'),
+  );
+  /** Edits not yet saved: enrolment → component (or "level") → value. They belong to the sheet, and go away with it. */
+  private readonly edits = linkedSignal<string, ReadonlyMap<string, Edit>>({
+    source: this.chosen,
+    computation: () => new Map(),
+  });
+  /** What is being saved of which sheet, until that is read again. The marks that it shows are the old ones until then. */
+  private sent: { of: string; edits: ReadonlyMap<string, Edit> } | null = null;
   protected readonly dirty = computed(() => this.edits().size > 0);
 
   protected readonly years = Loaded.now(() => this.api.years());
@@ -401,13 +426,15 @@ export class ScoreSheetPage {
     const [groupId, termId] = [this.groupId(), this.termId()];
     const gradeSubjectId = this.subject()?.scale.gradeSubjectId;
     const period = this.isLevels() ? this.period() : null;
-    // What was typed belongs to the sheet that goes away, or was just saved.
-    this.edits.set(new Map());
     return groupId && termId && gradeSubjectId
-      ? this.api.sheet({ groupId, termId, gradeSubjectId, period })
+      ? this.api
+          .sheet({ groupId, termId, gradeSubjectId, period })
+          .pipe(tap((sheet) => this.settle(sheet)))
       : null;
   });
   protected readonly sheet = this.reading.value;
+  /** Nothing is sent before the last answer is there, and the sheet that it changed. */
+  protected readonly waits = computed(() => this.busy() || this.reading.loading());
 
   protected readonly editable = computed(() => {
     const s = this.sheet();
@@ -458,9 +485,13 @@ export class ScoreSheetPage {
     return `${enrolmentId}|${componentId}`;
   }
 
-  private saved(enrolmentId: string, componentId: string): CellValue {
-    const cell = this.sheet()
-      ?.rows.find((r) => r.enrolmentId === enrolmentId)
+  private saved(
+    enrolmentId: string,
+    componentId: string,
+    sheet: ScoreSheet | null = this.sheet(),
+  ): CellValue {
+    const cell = sheet?.rows
+      .find((r) => r.enrolmentId === enrolmentId)
       ?.marks.find((m) => m.componentId === componentId);
     return {
       mark: cell?.mark ?? null,
@@ -486,23 +517,59 @@ export class ScoreSheetPage {
 
   protected typed(enrolmentId: string, componentId: string, text: string): void {
     const value = parseCell(text);
+    const saved = this.saved(enrolmentId, componentId);
+    this.edit(
+      this.key(enrolmentId, componentId),
+      value === 'invalid' ? text : value,
+      value !== 'invalid' && isSameValue(value, saved),
+    );
+  }
+
+  /**
+   * What is the same as the saved one is no change, as after a walk through the cells with the arrow keys. Of a mark that is being saved
+   * the old one is a change again.
+   */
+  private edit(key: string, value: Edit, isSaved: boolean): void {
     const next = new Map(this.edits());
-    next.set(this.key(enrolmentId, componentId), value === 'invalid' ? text : value);
+    if (isSaved && !this.sentNow()?.has(key)) next.delete(key);
+    else next.set(key, value);
     this.edits.set(next);
+  }
+
+  private sentNow(): ReadonlyMap<string, Edit> | null {
+    return this.sent?.of === this.chosen() ? this.sent.edits : null;
+  }
+
+  /** Once the marks are known: what was typed stays, except what was sent and not changed since, and what is the saved mark now. */
+  private settle(sheet: ScoreSheet): void {
+    const sent = this.sentNow();
+    this.sent = null;
+    // Without a way to save them they would only be in the way of an approval.
+    const canKeep = sheet.canEnter && sheet.yearOpen;
+    const left = [...this.edits()].filter(([key, value]) => {
+      const [enrolmentId, componentId] = key.split('|');
+      const saved =
+        componentId === 'level'
+          ? this.savedLevel(enrolmentId, sheet)
+          : this.saved(enrolmentId, componentId, sheet);
+      const wasSent = !!sent?.has(key) && isSameEdit(sent.get(key)!, value);
+      return canKeep && !wasSent && !isSameEdit(value, saved);
+    });
+    this.edits.set(new Map(left));
   }
 
   protected levelOf(enrolmentId: string): string | null {
     const edit = this.edits().get(this.key(enrolmentId, 'level'));
-    if (edit !== undefined) return edit as string | null;
-    return (
-      this.sheet()?.rows.find((r) => r.enrolmentId === enrolmentId)?.level?.masteryLevelId ?? null
-    );
+    return edit !== undefined ? (edit as string | null) : this.savedLevel(enrolmentId);
+  }
+
+  private savedLevel(enrolmentId: string, sheet: ScoreSheet | null = this.sheet()): string | null {
+    const row = sheet?.rows.find((r) => r.enrolmentId === enrolmentId);
+    return row?.level?.masteryLevelId ?? null;
   }
 
   protected setLevel(enrolmentId: string, id: string | null): void {
-    const next = new Map(this.edits());
-    next.set(this.key(enrolmentId, 'level'), id);
-    this.edits.set(next);
+    this.edit(this.key(enrolmentId, 'level'), id, id === this.savedLevel(enrolmentId));
   }
 
   protected move(event: KeyboardEvent, row: number, col: number, rows: number, cols: number): void {
@@ -519,7 +586,7 @@ export class ScoreSheetPage {
 
   protected save(): void {
     const s = this.sheet();
-    if (!s) return;
+    if (!s || this.waits()) return;
     const entries: ScoreEntry[] = [];
     for (const [key, value] of this.edits()) {
       const [enrolmentId, componentId] = key.split('|');
@@ -553,6 +620,7 @@ export class ScoreSheetPage {
         });
       }
     }
+    this.sent = { of: this.chosen(), edits: this.edits() };
     this.run(
       this.api.saveSheet({
         groupId: s.groupId,
@@ -567,7 +635,8 @@ export class ScoreSheetPage {
 
   protected act(action: ScoreSheetAction): void {
     const s = this.sheet();
-    if (!s) return;
+    // The buttons do not know yet what was typed or pressed the moment before.
+    if (!s || this.waits() || this.dirty()) return;
     this.run(
       this.api.sheetAction(
         {
@@ -593,6 +662,9 @@ export class ScoreSheetPage {
       },
       error: (e: ApiError) => {
         this.busy.set(false);
+        this.sent = null;
+        const sheet = this.sheet();
+        if (sheet) this.settle(sheet);
         this.error.set(studentsErrorKey(e));
       },
     });

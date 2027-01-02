@@ -900,7 +900,7 @@ for (const { language, wednesday, sunday, nextWeek } of [
     }) => {
       // The days are given, because today can be a day without school.
       const day = (date: string, isPast: boolean) => ({
-        ...{ date, isSchoolDay: true, dayOffName: null, isPast },
+        ...{ date, isSchoolDay: true, dayOffNameAr: null, dayOffNameEn: null, isPast },
       });
       const student = {
         ...{ id: 's1', studentNumber: 'RA-1', fullNameAr: 'سالم الحربي', fullNameEn: 'Salem' },

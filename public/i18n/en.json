@@ -150,7 +150,9 @@
       "dd_MM_yyyy": "dd/mm/yyyy",
       "yyyy_MM_dd": "yyyy-mm-dd",
       "MM_dd_yyyy": "mm/dd/yyyy"
-    }
+    },
+    "nothingEarlier": "Nothing earlier can be chosen",
+    "nothingLater": "Nothing later can be chosen"
   },
   "validation": {
     "required": "This field is required.",
@@ -948,7 +950,10 @@
       "up": "Move up",
       "down": "Move down",
       "save": "Save order",
-      "saved": "Order saved."
+      "saved": "Order saved.",
+      "moved": "{{name}} is now number {{n}} of {{count}}.",
+      "isFirst": "Already the first",
+      "isLast": "Already the last"
     },
     "matrix": {
       "definition": "Item",

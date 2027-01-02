@@ -40,6 +40,7 @@ export const request: ErasureRequestItem = {
   guardianshipProof: null,
   recordedAt: '2026-12-20T08:00:00Z',
   recordedByName: 'Sara',
+  recordedByNameEn: null,
   dueOn: '2027-01-19',
   daysLeft: 22,
   extension: null,
@@ -66,7 +67,7 @@ export const erased = (studentId: string, ...recipients: string[]): ErasedStuden
   erasedAt: '2026-12-28T08:00:00Z',
   medicalKeptUntil: '2036-06-30',
   backupExpiresOn: '2027-03-28',
-  recipients: recipients.map((name) => ({ kind: 'OutsideCentre', name })),
+  recipients: recipients.map((name) => ({ kind: 'OutsideCentre', name, nameEn: null })),
 });
 
 export const ended = (n: number, own: Partial<EndedPeriodItem> = {}): EndedPeriodItem => ({

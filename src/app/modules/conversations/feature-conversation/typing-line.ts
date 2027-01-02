@@ -9,8 +9,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { Sentence, listNames } from '@shared';
+import { Sentence, listNames, personName } from '@shared';
 import { LiveTyping } from '../data-access/live-events';
 import { ConversationReader } from '../data-access/models';
 import {} from '../ui/isolated';

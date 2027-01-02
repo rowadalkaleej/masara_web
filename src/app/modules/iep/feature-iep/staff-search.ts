@@ -14,12 +14,12 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
+import { FormField, LoadFailed, Loaded, typedIn, TextLangDirective, personName } from '@shared';
 import { switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepPerson } from '../data-access/models';
-import { IepPersonPipe, personName } from '../ui/iep-ui';
+import { IepPersonPipe } from '../ui/iep-ui';
 
 /** How many are listed. Whoever is not among them is found by more of their name. */
 const LISTED = 20;
@@ -121,7 +121,9 @@ export class StaffSearch {
     return { isErrorState: () => this.control().invalid && this.control().touched };
   });
   protected readonly display = (who: string | IepPerson | null): string =>
-    who && typeof who === 'object' ? personName(who, this.language.code()) : (who ?? '');
+    who && typeof who === 'object'
+      ? personName(this.language.code(), who.fullName, who.fullNameEn)
+      : (who ?? '');
 
   private readonly iepId = computed(() => this.store.iep()?.id);
   protected readonly staff = Loaded.search(typedIn(this.text), (text) => {

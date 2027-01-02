@@ -22,6 +22,7 @@ const change: SettingChange = {
   masked: true,
   changedBy: 'u1',
   changedByName: 'Ahmed',
+  changedByNameEn: null,
   changedByEmail: 'ahmed@example.test',
   changedAt: '2026-11-20T10:00:00Z',
 };

@@ -22,6 +22,7 @@ import {
   StatusBadge,
   translationChanges,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -30,6 +31,7 @@ import { OrganizationApi } from '../data-access/organization.api';
   selector: 'app-branch-users',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     RouterLink,
     TranslocoPipe,
     DataTable,
@@ -57,7 +59,7 @@ import { OrganizationApi } from '../data-access/organization.api';
           @switch (column.field) {
             @case ('fullName') {
               <a [routerLink]="['/identity/users', row.id]"
-                ><bdi>{{ row.fullName }}</bdi></a
+                ><bdi>{{ row | personName }}</bdi></a
               >
             }
             @case ('email') {
@@ -102,12 +104,19 @@ export class BranchUsers {
     ];
   });
 
-  protected readonly users = new Loaded(() => this.api.branchUsers(this.branchId(), this.paging()));
+  protected readonly users = new Loaded(() =>
+    this.api.branchUsers(this.branchId(), {
+      ...this.paging(),
+      // By the name that is shown.
+      sort: this.lang() === 'en' ? 'nameEn' : 'name',
+    }),
+  );
 
   constructor() {
     effect(() => {
       this.branchId();
       this.paging();
+      this.lang();
       untracked(() => this.users.reload());
     });
   }

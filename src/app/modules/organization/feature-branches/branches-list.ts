@@ -24,6 +24,7 @@ import {
   translationChanges,
   MenuFocusDirective,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { BranchListItem, BranchListQuery } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -36,6 +37,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
   selector: 'app-branches-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     RouterLink,
     TranslocoPipe,
@@ -141,7 +143,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
             <bdi>{{ row | localName }}</bdi>
           }
           @case ('managerName') {
-            <bdi>{{ row.managerName ?? '—' }}</bdi>
+            <bdi>{{ (row | personName: 'manager') ?? '—' }}</bdi>
           }
           @case ('status') {
             <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />

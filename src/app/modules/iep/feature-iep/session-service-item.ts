@@ -19,13 +19,14 @@ import {
   translationChanges,
   WaitsDirective,
   TextLangDirective,
+  personName,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
 import { IepSessionService, ProviderChanged } from '../data-access/service-models';
 import { AccessMark } from '../ui/access-mark';
-import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe, isolated, personName } from '../ui/iep-ui';
+import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe, isolated } from '../ui/iep-ui';
 import { IepMinutesPipe, ServiceDaysText, sessionServiceOf } from '../ui/service-text';
 import { countText, sessionsText } from '../ui/setting-text';
 import { EntryRemoval } from './entry-removal';
@@ -251,7 +252,9 @@ export class SessionServiceItem implements HasUnsavedChanges {
       {
         params: {
           // An IEP can have the same service twice.
-          provider: isolated(personName(provider, this.language.code())),
+          provider: isolated(
+            personName(this.language.code(), provider.fullName, provider.fullNameEn),
+          ),
           also: also ? ` ${also}` : '',
         },
         done: () => this.removed.emit(),

@@ -267,7 +267,8 @@ describe('the week of the sessions on the page of an IEP', () => {
     const saturday = {
       date: '2026-04-04',
       isSchoolDay: false,
-      dayOffName: null,
+      dayOffNameAr: null,
+      dayOffNameEn: null,
       sessions: [session(9, { plannedDate: '2026-04-04' })],
     };
     const page = await open({ ...week, days: [saturday, ...week.days] });
@@ -442,7 +443,11 @@ describe('setting the day of a session', () => {
 
   it.each([
     ['no_school_day', {}, 'iep.errors.sessions.no_school_day'],
-    ['day_off', { dayOffName: 'Founding day' }, 'iep.errors.sessions.day_off \u2068Founding day'],
+    [
+      'day_off',
+      { dayOffNameAr: 'يوم التأسيس', dayOffNameEn: 'Founding day' },
+      'iep.errors.sessions.day_off \u2068Founding day',
+    ],
     [
       'day_after_end',
       { lastDay: '2026-07-02' },
@@ -560,7 +565,7 @@ describe('setting the day of a session', () => {
 describe('a day that is being saved while the session goes out of sight', () => {
   const lastMessage = () => TestBed.inject(NotificationService).notifications().at(-1);
   const refusal = [
-    { code: 'iep.sessions.day_off', dayOffName: 'Founding day' },
+    { code: 'iep.sessions.day_off', dayOffNameAr: 'يوم التأسيس', dayOffNameEn: 'Founding day' },
     { status: 400, statusText: 'Bad Request' },
   ] as const;
 

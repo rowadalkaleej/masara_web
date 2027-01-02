@@ -69,6 +69,7 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
             reason: 'x',
             at: request.recordedAt,
             byName: null,
+            byNameEn: null,
             telling: 'Sent' as const,
           },
           decision: {
@@ -77,6 +78,7 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
             note: null,
             at: request.recordedAt,
             byName: null,
+            byNameEn: null,
             telling: (['No', 'Waiting', 'Sent', 'Failed'] as const)[i % 4],
           },
         })),

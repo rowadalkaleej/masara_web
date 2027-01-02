@@ -28,10 +28,12 @@ export interface SessionFormVersion {
   publishedAt: string;
   /** Null when the system published it. */
   publishedByName: string | null;
+  publishedByNameEn: string | null;
   reachesActiveIeps: boolean;
   /** When it was applied to the Active IEPs. Null when it reached them at once, or does not. */
   appliedAt: string | null;
   appliedByName: string | null;
+  appliedByNameEn: string | null;
   questions: SessionQuestion[];
   requiredAttachments: SessionAttachment[];
 }

@@ -49,6 +49,7 @@ export interface ErasureRequestItem {
   recordedAt: string;
   /** Null when nobody did, and when this person may not know who: then the flag is there. */
   recordedByName: string | null;
+  recordedByNameEn: string | null;
   isRecordedByHidden?: boolean;
   dueOn: string;
   /** Below zero when the time has passed; null once it is decided. */
@@ -58,6 +59,7 @@ export interface ErasureRequestItem {
     reason: string | null;
     at: string;
     byName: string | null;
+    byNameEn: string | null;
     isByHidden?: boolean;
     telling: Telling;
   } | null;
@@ -67,6 +69,7 @@ export interface ErasureRequestItem {
     note: string | null;
     at: string;
     byName: string | null;
+    byNameEn: string | null;
     isByHidden?: boolean;
     telling: Telling;
   } | null;
@@ -91,6 +94,8 @@ export interface ErasurePreview {
 export interface Recipient {
   kind: 'Guardian' | 'OutsideCentre' | 'PrintedIep';
   name: string;
+  /** Of somebody with an account who has one. */
+  nameEn: string | null;
 }
 
 export interface ErasedStudent {
@@ -121,6 +126,7 @@ export interface ErasureHoldItem {
   note: string | null;
   placedAt: string;
   placedByName: string | null;
+  placedByNameEn: string | null;
 }
 
 interface KeptStudent {

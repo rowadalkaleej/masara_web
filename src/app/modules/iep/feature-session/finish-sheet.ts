@@ -29,18 +29,13 @@ import {
   staysOpenWhile,
   TextLangDirective,
   Sentence,
+  personName,
 } from '@shared';
 import { IepStudent } from '../data-access/models';
 import type { SessionQuestion } from '../data-access/session-file-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { hasResult, isUnanswered } from '../data-access/session-values';
-import {
-  IEP_STYLES,
-  IepIsolatedPipe,
-  IepStudentNamePipe,
-  IepTextPipe,
-  personName,
-} from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe, IepStudentNamePipe, IepTextPipe } from '../ui/iep-ui';
 import { IepResultPipe } from '../ui/result-text';
 import { countText } from '../ui/setting-text';
 import { RecordFields } from './record-fields';
@@ -249,7 +244,7 @@ export class FinishSheet implements HasUnsavedChanges {
   protected readonly me = computed(() => {
     const user = this.auth.user();
     if (!user) return '';
-    return personName({ ...user, fullNameEn: user.fullNameEn ?? null }, this.language.code());
+    return personName(this.language.code(), user.fullName, user.fullNameEn);
   });
 
   constructor() {

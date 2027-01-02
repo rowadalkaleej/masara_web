@@ -44,6 +44,7 @@
     "photo": "Change photo",
     "photoAlt": "Photo of {{name}}",
     "status": "Change status",
+    "isCurrentStatus": "This is the current status",
     "leftOn": "Left on",
     "edit": "Edit"
   },
@@ -351,7 +352,8 @@
       "submit": "Sent for approval.",
       "approve": "Approved.",
       "publish": "Published. Parents can see them now."
-    }
+    },
+    "saveFirst": "Save your changes first"
   },
   "approval": {
     "title": "Year results",

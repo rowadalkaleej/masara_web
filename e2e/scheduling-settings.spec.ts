@@ -37,6 +37,8 @@ const TEXTS = {
     absences: 'Absences',
     addTimeOff: 'Absence or day off',
     onePerson: 'A teacher or specialist (absence)',
+    wholeBranch: 'The whole branch (day off)',
+    bothNames: ['Name (Arabic)', 'Name (English)'],
     person: 'Teacher or specialist',
     firstDay: 'First day',
     absenceAdded: 'Absence added.',
@@ -68,6 +70,8 @@ const TEXTS = {
     absences: 'الغياب',
     addTimeOff: 'غياب أو يوم إجازة',
     onePerson: 'معلم أو أخصائي (غياب)',
+    wholeBranch: 'الفرع كله (يوم إجازة)',
+    bothNames: ['الاسم (عربي)', 'الاسم (إنجليزي)'],
     person: 'المعلم أو الأخصائي',
     firstDay: 'أول يوم',
     absenceAdded: 'تم تسجيل الغياب.',
@@ -118,6 +122,11 @@ for (const language of ['en', 'ar'] as const) {
           await page.getByRole('button', { name }).click();
           await expect(dialog.getByRole('heading')).toHaveText(name);
           expect(await faults(page), `${name} at ${width} px`).toEqual([]);
+          if (name === t.addTimeOff) {
+            await dialog.getByRole('radio', { name: t.wholeBranch }).check();
+            for (const field of t.bothNames) await expect(dialog.getByLabel(field)).toBeVisible();
+            expect(await faults(page), `a day off at ${width} px`).toEqual([]);
+          }
           await dialog.getByRole('button', { name: t.cancel }).click();
           await expect(dialog).toHaveCount(0);
         }

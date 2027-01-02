@@ -53,10 +53,12 @@ export interface SuspensionItem {
   suspendedAt: string;
   /** Null when nobody did, and when this person may not know who: then the flag is there. */
   suspendedByName: string | null;
+  suspendedByNameEn: string | null;
   isSuspendedByHidden?: boolean;
   /** When it was lifted. Null while it stands. */
   endedAt: string | null;
   endedByName: string | null;
+  endedByNameEn: string | null;
   isEndedByHidden?: boolean;
 }
 

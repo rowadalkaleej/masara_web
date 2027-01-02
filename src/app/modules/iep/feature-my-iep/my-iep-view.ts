@@ -10,6 +10,7 @@ import {
   TextLangDirective,
   Sentence,
   listNames,
+  personName,
 } from '@shared';
 import {
   GuardianAccommodation,
@@ -17,7 +18,7 @@ import {
   GuardianProvider,
   GuardianService,
 } from '../data-access/guardian-models';
-import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
+import { IepTextPipe, isolated } from '../ui/iep-ui';
 import { sessionsText } from '../ui/setting-text';
 import { MyIepSessions } from './my-iep-sessions';
 import { MyObjective } from './my-objective';
@@ -442,7 +443,7 @@ export class MyIepView {
   });
 
   protected nameOf(who: GuardianProvider): string {
-    return personName(who, this.language.code());
+    return personName(this.language.code(), who.fullName, who.fullNameEn);
   }
 
   /** "2 sessions a week, 45 minutes a session, one to one." */

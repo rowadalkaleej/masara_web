@@ -23,6 +23,7 @@ import {
   Skeleton,
   TextLangDirective,
   Sentence,
+  LocalPairPipe,
 } from '@shared';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
@@ -40,6 +41,7 @@ import { SessionStatusTag } from '../ui/session-text';
   selector: 'app-my-week',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LocalPairPipe,
     AppDatePipe,
     IepDayPipe,
     IepIsolatedPipe,
@@ -105,9 +107,10 @@ import { SessionStatusTag } from '../ui/session-text';
                     · {{ 'iep.today.title' | transloco }}
                   }
                 </h3>
-                @if (day.dayOffName) {
+                @if (day.dayOffNameAr) {
                   <p class="muted">
-                    {{ 'iep.sessions.week.dayOff' | transloco }}: <bdi>{{ day.dayOffName }}</bdi>
+                    {{ 'iep.sessions.week.dayOff' | transloco }}:
+                    <bdi>{{ day | localPair: 'dayOff' }}</bdi>
                   </p>
                 } @else if (!day.isSchoolDay) {
                   <p class="muted">{{ 'iep.sessions.week.noSchool' | transloco }}</p>
@@ -136,7 +139,7 @@ import { SessionStatusTag } from '../ui/session-text';
                       </li>
                     }
                   </ul>
-                } @else if (day.isSchoolDay && !day.dayOffName) {
+                } @else if (day.isSchoolDay && !day.dayOffNameAr) {
                   <p class="muted">{{ 'iep.sessions.week.none' | transloco }}</p>
                 }
               </li>

@@ -6,7 +6,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
-import { MenuFocusDirective, TextLangDirective } from '@shared';
+import { MenuFocusDirective, TextLangDirective, PersonNamePipe } from '@shared';
 import { BranchSwitcher } from './branch-switcher';
 import { NotificationBell } from './notification-bell';
 import { PortalSwitcher } from './portal-switcher';
@@ -19,6 +19,7 @@ import { PortalSwitcher } from './portal-switcher';
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     TranslocoPipe,
     RouterLink,
     BranchSwitcher,
@@ -71,16 +72,16 @@ import { PortalSwitcher } from './portal-switcher';
             <app-notification-bell />
           }
           <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
-            <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+            <span class="avatar" aria-hidden="true">{{ initials(user | personName) }}</span>
             <span class="user-name" dir="auto"
-              ><bdi>{{ user.fullName }}</bdi></span
+              ><bdi>{{ user | personName }}</bdi></span
             >
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <div class="menu-head">
               <div class="menu-name">
-                <bdi>{{ user.fullName }}</bdi>
+                <bdi>{{ user | personName }}</bdi>
               </div>
               <div class="menu-email" dir="ltr">{{ user.email }}</div>
             </div>

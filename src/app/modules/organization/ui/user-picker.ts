@@ -3,8 +3,16 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, typedIn, TextLangDirective } from '@shared';
+import {
+  LoadFailed,
+  Loaded,
+  typedIn,
+  TextLangDirective,
+  PersonNamePipe,
+  personName,
+} from '@shared';
 import { UserOption } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -16,6 +24,7 @@ import { OrganizationApi } from '../data-access/organization.api';
   selector: 'app-user-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     ReactiveFormsModule,
     TranslocoPipe,
     LoadFailed,
@@ -50,7 +59,7 @@ import { OrganizationApi } from '../data-access/organization.api';
           @for (user of page.items; track user.id) {
             <mat-option [value]="user">
               <span class="name"
-                ><bdi>{{ user.fullName }}</bdi></span
+                ><bdi>{{ user | personName }}</bdi></span
               >
               <span class="muted email" dir="ltr">{{ user.email }}</span>
             </mat-option>
@@ -81,6 +90,7 @@ import { OrganizationApi } from '../data-access/organization.api';
 })
 export class UserPicker {
   private readonly api = inject(OrganizationApi);
+  private readonly language = inject(LanguageService);
 
   readonly label = input.required<string>();
   readonly inputId = input('user-picker');
@@ -111,7 +121,7 @@ export class UserPicker {
   }
 
   protected display = (v: UserOption | string | null): string =>
-    typeof v === 'string' ? v : (v?.fullName ?? '');
+    typeof v === 'string' ? v : v ? personName(this.language.code(), v.fullName, v.fullNameEn) : '';
 
   protected choose(user: UserOption): void {
     this.value.set(user.id);

@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { expectFocusWaitsOn } from '../../testing';
+import { expectFocusNotNowOn, expectFocusWaitsOn, whyNot } from '../../testing';
 import { PageHeader } from './page-header';
 import { TitleActions } from './title-actions';
 import { BarAction } from './title-menu';
@@ -344,21 +344,29 @@ describe('the actions of a title bar', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('can be disabled in the bar and in the menu, which still opens', async () => {
-    const isDisabled = true;
+  it('say why one cannot be used yet, in the bar and in the menu', async () => {
+    const run = vi.fn();
+    const notNow = 'Nothing to read yet';
     const { el, more, inMore } = await open(
       {
         inBar: [
-          { ...close, isDisabled },
-          { ...edit, isDisabled },
+          { ...close, notNow, run },
+          { ...edit, notNow, run },
         ],
       },
       { isPhone: true },
     );
-    expect(el.querySelector<HTMLButtonElement>('.edit')!.disabled).toBe(true);
+    const button = el.querySelector<HTMLButtonElement>('.edit')!;
+    button.focus();
+    expectFocusNotNowOn('Edit', notNow);
+    button.click();
+    expect(run).not.toHaveBeenCalled();
     expect((more() as HTMLButtonElement).disabled).toBe(false);
     expect(await inMore()).toEqual(['Close']);
-    expect(document.querySelector<HTMLButtonElement>('[mat-menu-item]')!.disabled).toBe(true);
+    expectFocusNotNowOn('Close', notNow);
+    itemOf('Close').click();
+    expect(run).not.toHaveBeenCalled();
+    expectFocusNotNowOn('Close', notNow);
   });
 
   it('can wait in the bar, where the button keeps the focus, and in the menu', async () => {
@@ -379,7 +387,9 @@ describe('the actions of a title bar', () => {
     button.click();
     expect(run).not.toHaveBeenCalled();
     expect(await inMore()).toEqual(['Close']);
-    expect(document.querySelector<HTMLButtonElement>('[mat-menu-item]')!.disabled).toBe(true);
+    expectFocusWaitsOn('Close');
+    itemOf('Close').click();
+    expect(run).not.toHaveBeenCalled();
   });
 
   it('that find no room lead the menu, before what is always in it', async () => {
@@ -399,13 +409,14 @@ describe('the actions of a title bar', () => {
 
   it('can have a menu of their own in the menu', async () => {
     let focused: Element | null = null;
+    const stays = vi.fn();
     const page = await open({
       inBar: [print],
       inMenu: [
         {
           ...{ key: 'status', labelKey: 'Status' },
           submenu: [
-            { key: 'active', labelKey: 'Active', isDisabled: true, run: () => undefined },
+            { key: 'active', labelKey: 'Active', notNow: 'It is that now', run: stays },
             { key: 'left', labelKey: 'Left', run: () => (focused = document.activeElement) },
           ],
         },
@@ -414,10 +425,13 @@ describe('the actions of a title bar', () => {
     expect(await page.inMore()).toEqual(['Status']);
     await page.choose('Status');
     const statuses = [...document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')].slice(1);
-    expect(statuses.map((s) => [s.textContent!.trim(), s.disabled])).toEqual([
-      ['Active', true],
-      ['Left', false],
+    expect(statuses.map((s) => [s.textContent!.trim(), whyNot(s)])).toEqual([
+      ['Active', 'It is that now'],
+      ['Left', null],
     ]);
+    await page.choose('Active');
+    expect(stays).not.toHaveBeenCalled();
+    expect(itemOf('Left')).toBeDefined();
     await page.choose('Left');
     expect(focused).toBe(page.more());
   });

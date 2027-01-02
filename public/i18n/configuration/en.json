@@ -104,7 +104,8 @@
   "editor": {
     "value": "Value",
     "inheritedFrom": "Currently inherited from {{ source }}:",
-    "range": "Between {{ min }} and {{ max }}"
+    "range": "Between {{ min }} and {{ max }}",
+    "correctFirst": "Enter a valid value first"
   },
   "values": {
     "none": "Not set",

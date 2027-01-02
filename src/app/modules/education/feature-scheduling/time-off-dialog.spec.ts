@@ -5,7 +5,8 @@ import { TimeOffDialog } from './time-off-dialog';
 
 const START = '#time-off-start';
 const END = '#time-off-end';
-const NAME = '#time-off-name';
+const NAME = '#time-off-name-ar';
+const NAME_EN = '#time-off-name-en';
 const PERSON = '#time-off-person';
 
 async function open(
@@ -53,9 +54,11 @@ describe('TimeOffDialog', () => {
     const { who, type, submit, ref } = await open({ addTimeOff });
     await who('daysOff');
     type(NAME, ' اليوم الوطني ');
+    type(NAME_EN, ' National Day ');
     type(START, '2026-09-23');
     await submit();
-    const oneDay = { wholeBranch: true, name: 'اليوم الوطني', startDate: '2026-09-23' };
+    const names = { nameAr: 'اليوم الوطني', nameEn: 'National Day' };
+    const oneDay = { wholeBranch: true, ...names, startDate: '2026-09-23' };
     expect(addTimeOff).toHaveBeenCalledExactlyOnceWith('ruh', oneDay);
     expect(ref.close).toHaveBeenCalledExactlyOnceWith('daysOff');
   });
@@ -64,13 +67,15 @@ describe('TimeOffDialog', () => {
     const addTimeOff = vi.fn(() => of({}));
     const { who, type, submit } = await open({ addTimeOff });
     await who('daysOff');
-    type(NAME, 'Eid');
+    type(NAME, 'العيد');
+    type(NAME_EN, 'Eid');
     type(START, '2027-03-09');
     type(END, '2027-03-13');
     await submit();
     expect(addTimeOff).toHaveBeenCalledExactlyOnceWith('ruh', {
       wholeBranch: true,
-      name: 'Eid',
+      nameAr: 'العيد',
+      nameEn: 'Eid',
       startDate: '2027-03-09',
       endDate: '2027-03-13',
     });
@@ -102,16 +107,18 @@ describe('TimeOffDialog', () => {
     expect(ref.close).toHaveBeenCalledExactlyOnceWith('absences');
   });
 
-  it('asks who, for the day, and then for the name', async () => {
+  it('asks who, for the day, and then for both names', async () => {
     const addTimeOff = vi.fn();
     const { el, who, submit } = await open({ addTimeOff });
     await submit();
     expect(alertsIn(el)).toEqual(['validation.required', 'validation.required']);
     await who('daysOff');
     await submit();
-    expect(alertsIn(el.querySelector(NAME)!.closest('app-form-field')!)).toEqual([
-      'validation.required',
-    ]);
+    for (const name of [NAME, NAME_EN]) {
+      expect(alertsIn(el.querySelector(name)!.closest('app-form-field')!)).toEqual([
+        'validation.required',
+      ]);
+    }
     expect(addTimeOff).not.toHaveBeenCalled();
   });
 
@@ -141,6 +148,7 @@ describe('TimeOffDialog', () => {
     const { el, who, type, settle, submit } = await open({ addTimeOff });
     await who('daysOff');
     type(NAME, 'Day');
+    type(NAME_EN, 'Day');
     type(START, '2027-01-10');
     type(END, '2027-01-09');
     await submit();
@@ -158,6 +166,7 @@ describe('TimeOffDialog', () => {
     const { el, who, type, submit } = await open({ addTimeOff });
     await who('daysOff');
     type(NAME, 'Day');
+    type(NAME_EN, 'Day');
     type(START, '2027-01-10');
     type(END, '12/01');
     await submit();
@@ -166,7 +175,8 @@ describe('TimeOffDialog', () => {
   });
 
   it.each([
-    ['name', 'validation.too_long', NAME, 'validation.too_long'],
+    ['nameAr', 'validation.too_long', NAME, 'validation.too_long'],
+    ['nameEn', 'validation.too_long', NAME_EN, 'validation.too_long'],
     ['startDate', 'validation.required', START, 'validation.required'],
     ['endDate', 'validation.out_of_range', END, 'education.scheduling.errors.end_before_start'],
   ])('shows what the API refuses about %s at its field', async (field, code, selector, key) => {
@@ -175,6 +185,7 @@ describe('TimeOffDialog', () => {
     });
     await who('daysOff');
     type(NAME, 'Day');
+    type(NAME_EN, 'Day');
     type(START, '2027-01-10');
     await submit();
     expect(alertsIn(el)).toEqual([key]);
@@ -191,6 +202,7 @@ describe('TimeOffDialog', () => {
     });
     await who('daysOff');
     type(NAME, 'Day');
+    type(NAME_EN, 'Day');
     type(START, '2027-01-10');
     await submit();
     expect(alertsIn(el)).toEqual([key]);
@@ -291,6 +303,7 @@ describe('TimeOffDialog', () => {
     const { who, type, submit, ref } = await open({ addTimeOff });
     await who('daysOff');
     type(NAME, 'Day');
+    type(NAME_EN, 'Day');
     type(START, '2027-01-10');
     await submit();
     await submit();

@@ -104,7 +104,8 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
       sendKey="iep.activation.activate"
       [error]="error()"
       [blockedKey]="blockedKey()"
-      [ready]="ready()"
+      [waits]="!ready() && !standing.failed()"
+      [notNow]="standing.failed() && 'common.loadFailed'"
       (sent)="activate()"
     >
       <div [formGroup]="form">

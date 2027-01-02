@@ -47,6 +47,12 @@ export interface TimeOffDialogData {
   kinds: readonly TimeOffKind[];
 }
 
+const dayOffName = () =>
+  new FormControl('', {
+    nonNullable: true,
+    validators: [notBlank, Validators.maxLength(200)],
+  });
+
 /** A person of the list, not only a text typed. */
 function chosen({ value }: AbstractControl<unknown>): ValidationErrors | null {
   if (typeof value === 'object' && value) return null;
@@ -118,22 +124,42 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
             </app-form-field>
           }
           @if (who() === 'daysOff') {
-            <app-form-field
-              [label]="'education.scheduling.timeOff.name' | transloco"
-              for="time-off-name"
-              [required]="true"
-              [control]="form.controls.name"
-            >
-              <mat-form-field>
-                <input
-                  matInput
-                  id="time-off-name"
-                  formControlName="name"
-                  dir="auto"
-                  autocomplete="off"
-                />
-              </mat-form-field>
-            </app-form-field>
+            <div class="form-grid">
+              <app-form-field
+                [label]="'definitions.fields.nameAr' | transloco"
+                for="time-off-name-ar"
+                [required]="true"
+                [control]="form.controls.nameAr"
+              >
+                <mat-form-field>
+                  <input
+                    matInput
+                    id="time-off-name-ar"
+                    formControlName="nameAr"
+                    dir="rtl"
+                    lang="ar"
+                    autocomplete="off"
+                  />
+                </mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'definitions.fields.nameEn' | transloco"
+                for="time-off-name-en"
+                [required]="true"
+                [control]="form.controls.nameEn"
+              >
+                <mat-form-field>
+                  <input
+                    matInput
+                    id="time-off-name-en"
+                    formControlName="nameEn"
+                    dir="ltr"
+                    lang="en"
+                    autocomplete="off"
+                  />
+                </mat-form-field>
+              </app-form-field>
+            </div>
           } @else if (who() === 'absences') {
             <div>
               <app-form-field
@@ -256,10 +282,8 @@ export class TimeOffDialog {
   protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({
     who: new FormControl<TimeOffKind | null>(null, Validators.required),
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [notBlank, Validators.maxLength(200)],
-    }),
+    nameAr: dayOffName(),
+    nameEn: dayOffName(),
     person: new FormControl<AbsencePerson | string>('', {
       nonNullable: true,
       validators: chosen,
@@ -275,13 +299,16 @@ export class TimeOffDialog {
 
   constructor() {
     staysOpenWhile(() => this.saving());
-    const { who, name, person, startDate, endDate } = this.form.controls;
-    name.disable();
+    const { who, nameAr, nameEn, person, startDate, endDate } = this.form.controls;
+    const names = [nameAr, nameEn];
+    for (const name of names) name.disable();
     person.disable();
     // Only what belongs to the choice is asked for; what was typed for the other one stays.
     who.valueChanges.pipe(takeUntilDestroyed()).subscribe((kind) => {
-      if (kind === 'daysOff') name.enable();
-      else name.disable();
+      for (const name of names) {
+        if (kind === 'daysOff') name.enable();
+        else name.disable();
+      }
       if (kind === 'absences') {
         person.enable();
       } else person.disable();
@@ -307,7 +334,7 @@ export class TimeOffDialog {
     const days = { startDate: v.startDate, ...(v.endDate ? { endDate: v.endDate } : {}) };
     const input: TimeOffInput =
       v.who === 'daysOff'
-        ? { wholeBranch: true, name: v.name.trim(), ...days }
+        ? { wholeBranch: true, nameAr: v.nameAr.trim(), nameEn: v.nameEn.trim(), ...days }
         : { teacherId: (v.person as AbsencePerson).id, ...days };
     this.saving.set(true);
     this.error.set(null);

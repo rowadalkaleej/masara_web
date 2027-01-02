@@ -155,7 +155,9 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
               }
             </div>
             @if (fileError(); as e) {
-              <div class="error file-error" role="alert">{{ e | transloco }}</div>
+              <div class="error file-error" id="load-file-error" role="alert">
+                {{ e | transloco }}
+              </div>
             }
           </section>
 
@@ -172,23 +174,27 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
             }
             @if (conflict()) {
               <div class="alert alert-danger" role="alert">
-                {{ 'catalog.checklists.load.conflict' | transloco }}
+                <span id="load-conflict">{{ 'catalog.checklists.load.conflict' | transloco }}</span>
                 <button type="button" class="reload link-button" (click)="read()">
                   {{ 'catalog.checklists.load.reload' | transloco }}
                 </button>
               </div>
             }
             <div class="actions">
-              <span class="status" [class.stop]="preview()?.errors?.length" role="status">{{
-                status().key | transloco: status().args
-              }}</span>
+              <span
+                class="status"
+                id="load-status"
+                [class.stop]="preview()?.errors?.length"
+                role="status"
+                >{{ status().key | transloco: status().args }}</span
+              >
               <a matButton [routerLink]="cancelLink()">{{ 'common.cancel' | transloco }}</a>
               <button
                 matButton="outlined"
                 type="button"
                 class="check"
-                [disabled]="!readable()"
                 [appWaits]="!!busy()"
+                [notNow]="!readable() && (fileError() ? '#load-file-error' : '#load-status')"
                 (click)="check()"
               >
                 {{ 'catalog.checklists.load.check' | transloco }}
@@ -197,8 +203,8 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
                 matButton="filled"
                 type="button"
                 class="confirm"
-                [disabled]="!canConfirm()"
                 [appWaits]="!!busy()"
+                [notNow]="conflict() ? '#load-conflict' : !canConfirm() && '#load-status'"
                 (click)="confirm()"
               >
                 {{ 'catalog.checklists.load.confirm' | transloco }}

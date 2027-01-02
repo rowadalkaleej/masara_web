@@ -91,7 +91,7 @@ export interface Ticked<E extends IepEntry> {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (!queue()) {
-        <span class="muted" role="status">
+        <span class="muted" id="offer-ticked" role="status">
           @if (ticked().size) {
             {{
               offerTexts + (allReady() ? '.ticked' : '.chooseType')
@@ -107,7 +107,8 @@ export interface Ticked<E extends IepEntry> {
         <button
           matButton="filled"
           type="button"
-          [disabled]="!ticked().size || !allReady()"
+          [appWaits]="false"
+          [notNow]="!ticked().size ? 'common.nothingChosen' : !allReady() && '#offer-ticked'"
           (click)="fillIn()"
         >
           {{ offerTexts + '.fillIn' | transloco }}

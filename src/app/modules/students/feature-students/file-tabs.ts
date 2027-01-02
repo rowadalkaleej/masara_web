@@ -28,6 +28,7 @@ import {
   translationChanges,
   Skeleton,
   TextLangDirective,
+  LocalPairPipe,
 } from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
@@ -57,7 +58,7 @@ import { GuardianDialog, GuardianDialogData } from '../ui/guardian-dialog';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPermissions } from '../ui/student-permissions';
-import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
+import { StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog';
 
 const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };

@@ -31,7 +31,7 @@ import {
   TextLangDirective,
   Sentence,
 } from '@shared';
-import { DefinitionPicker } from '@shared/definitions-ui';
+import { DefinitionPicker, MoveButtons, MoveStep } from '@shared/definitions-ui';
 import { forkJoin } from 'rxjs';
 import { LocalTextPipe } from '../ui/local-text';
 import {
@@ -74,6 +74,7 @@ const NONE: readonly Problem[] = [];
     LocalNamePipe,
     LocalTextPipe,
     DefinitionPicker,
+    MoveButtons,
     ChecklistItemForm,
     MatButton,
     MatIconButton,
@@ -137,26 +138,12 @@ const NONE: readonly Problem[] = [];
             >
               <mat-icon svgIcon="edit" />
             </button>
-            <button
-              matIconButton
-              type="button"
-              [disabled]="i === 0"
-              [attr.aria-label]="('definitions.order.up' | transloco) + ' · ' + name"
-              class="section-up"
-              (click)="shiftSection(section.key, i, -1)"
-            >
-              <mat-icon svgIcon="arrow_upward" />
-            </button>
-            <button
-              matIconButton
-              type="button"
-              [disabled]="last"
-              [attr.aria-label]="('definitions.order.down' | transloco) + ' · ' + name"
-              class="section-down"
-              (click)="shiftSection(section.key, i, 1)"
-            >
-              <mat-icon svgIcon="arrow_downward" />
-            </button>
+            <app-move-buttons
+              [index]="i"
+              [count]="draft().length"
+              [name]="name"
+              (moved)="shiftSection(i, $event)"
+            />
             <button
               matIconButton
               type="button"
@@ -362,10 +349,22 @@ const NONE: readonly Problem[] = [];
 
     <mat-menu #menu="matMenu">
       <ng-template matMenuContent let-key="key" let-first="first" let-last="last">
-        <button mat-menu-item type="button" [disabled]="first" (click)="move(key, -1)">
+        <button
+          mat-menu-item
+          type="button"
+          [appWaits]="false"
+          [notNow]="first && 'definitions.order.isFirst'"
+          (click)="move(key, -1)"
+        >
           <mat-icon svgIcon="arrow_upward" />{{ 'definitions.order.up' | transloco }}
         </button>
-        <button mat-menu-item type="button" [disabled]="last" (click)="move(key, 1)">
+        <button
+          mat-menu-item
+          type="button"
+          [appWaits]="false"
+          [notNow]="last && 'definitions.order.isLast'"
+          (click)="move(key, 1)"
+        >
           <mat-icon svgIcon="arrow_downward" />{{ 'definitions.order.down' | transloco }}
         </button>
         <button mat-menu-item type="button" (click)="draft.set(removeItem(draft(), key))">
@@ -591,11 +590,8 @@ export class ChecklistItemsEditor {
     this.draft.update((draft) => changeSection(draft, section.key, { name }));
   }
 
-  /** The button keeps the focus for the next step. At the end of the list it is disabled, so the other one takes it. */
-  protected shiftSection(key: number, index: number, delta: 1 | -1): void {
+  protected shiftSection(index: number, delta: MoveStep): void {
     this.draft.update((draft) => moveSection(draft, index, delta));
-    const [up, down] = ['up', 'down'].map((way) => `[data-key="${key}"] .section-${way}:enabled`);
-    this.focusAfterRender(...(delta < 0 ? [up, down] : [down, up]));
   }
 
   protected async removeSection(section: SectionDraft, name: string): Promise<void> {
@@ -665,18 +661,9 @@ export class ChecklistItemsEditor {
     if (event.target instanceof HTMLInputElement) event.preventDefault();
   }
 
-  /** The first selector that finds something. */
-  private focusAfterRender(...selectors: string[]): void {
-    const find = (selector: string) => this.host.nativeElement.querySelector<HTMLElement>(selector);
-    afterNextRender(
-      () =>
-        selectors
-          .map(find)
-          .find((found) => !!found)
-          ?.focus(),
-      {
-        injector: this.injector,
-      },
-    );
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 }

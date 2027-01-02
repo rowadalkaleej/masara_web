@@ -31,6 +31,7 @@ import {
   WaitsDirective,
   TextLangDirective,
   Sentence,
+  LocalPairPipe,
 } from '@shared';
 import { Iep } from '../data-access/models';
 import { DaySaved, SessionsStore } from '../data-access/sessions.store';
@@ -53,6 +54,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
   selector: 'app-sessions-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LocalPairPipe,
     TranslocoPipe,
     AppDatePipe,
     IepDayPipe,
@@ -181,9 +183,10 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
           @for (day of week.days; track day.date) {
             <li class="day">
               <h4>{{ day.date | iepDay: 'dayAndMonth' }}</h4>
-              @if (day.dayOffName) {
+              @if (day.dayOffNameAr) {
                 <p class="off">
-                  {{ 'iep.sessions.week.dayOff' | transloco }}: <bdi>{{ day.dayOffName }}</bdi>
+                  {{ 'iep.sessions.week.dayOff' | transloco }}:
+                  <bdi>{{ day | localPair: 'dayOff' }}</bdi>
                 </p>
               } @else if (!day.isSchoolDay) {
                 <p class="off">{{ 'iep.sessions.week.noSchool' | transloco }}</p>
@@ -196,7 +199,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                     </li>
                   }
                 </ul>
-              } @else if (day.isSchoolDay && !day.dayOffName) {
+              } @else if (day.isSchoolDay && !day.dayOffNameAr) {
                 <p class="muted">{{ 'iep.sessions.week.none' | transloco }}</p>
               }
             </li>

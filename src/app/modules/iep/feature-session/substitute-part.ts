@@ -64,8 +64,8 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
           <button
             matButton="filled"
             type="submit"
-            [disabled]="!iep.value()"
-            [appWaits]="!!store.step()"
+            [appWaits]="!!store.step() || iep.loading()"
+            [notNow]="iep.failed() && 'common.loadFailed'"
           >
             {{ 'common.save' | transloco }}
           </button>

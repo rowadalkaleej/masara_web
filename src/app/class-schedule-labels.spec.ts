@@ -66,7 +66,7 @@ describe('the Class Schedule, with the real translations', () => {
         'بلا فصل',
         'بقيت جلسة واحدة',
         'مكتمل',
-        'يوم إجازة: Founding day',
+        'يوم إجازة: يوم التأسيس',
         'المهارات الحركية',
       ],
       label: 'علاج النطق، سالم، الثلاثاء، 7 أبريل، مسودة',
@@ -145,9 +145,9 @@ describe('the Class Schedule, with the real translations', () => {
       date,
       refusal:
         date < TUESDAY
-          ? { code: 'iep.sessions.day_past', dayOffName: null }
+          ? { code: 'iep.sessions.day_past', dayOffNameAr: null, dayOffNameEn: null }
           : date === TUESDAY
-            ? { code: 'iep.sessions.teacher_absent', dayOffName: null }
+            ? { code: 'iep.sessions.teacher_absent', dayOffNameAr: null, dayOffNameEn: null }
             : null,
       fullRoomIds: ['r2'],
     }));
@@ -245,22 +245,29 @@ describe('the Class Schedule, with the real translations', () => {
   });
 
   it.each([
-    { ...arabic, title: 'أبريل 2026', texts: ['جلستان في المسودة', '3 جلسات'] },
-    { ...english, title: 'April 2026', texts: ['2 sessions in the draft', '3 sessions'] },
+    { ...arabic, title: 'أبريل 2026', texts: ['جلستان في المسودة', '3 جلسات', 'يوم التأسيس'] },
+    {
+      ...english,
+      title: 'April 2026',
+      texts: ['2 sessions in the draft', '3 sessions', 'Founding day'],
+    },
   ])('has every text of the month ($language)', async ({ title, texts, ...given }) => {
     const p = await openClassSchedule({ ...(given as Language), url: `${PAGE}?view=month` });
     await p.answer('GET', '/months/2026-04', {
       today: TUESDAY,
-      days: week.days.map(({ date, isSchoolDay, dayOffName }) => ({
+      days: week.days.map(({ date, isSchoolDay, dayOffNameAr, dayOffNameEn }) => ({
         date,
         isSchoolDay,
-        dayOffName,
+        dayOffNameAr,
+        dayOffNameEn,
         sessions: date === TUESDAY ? 3 : 0,
       })),
       weeks: [{ ...header, draftPlaces: 2 }],
     });
     expect(words(p.el.querySelector('h2'))).toBe(title);
     for (const text of texts) expect(words(p.el)).toContain(text);
+    // The link of the day says it too.
+    expect(p.el.querySelector(`a.day[aria-label*="${texts.at(-1)}"]`)).not.toBeNull();
     expectClean(p.el);
   });
 
@@ -366,7 +373,10 @@ describe('the Class Schedule, with the real translations', () => {
     const days = (free: string | null) =>
       week.days.map(({ date }) => ({
         date,
-        refusal: date === free ? null : { code: 'iep.sessions.teacher_full', dayOffName: null },
+        refusal:
+          date === free
+            ? null
+            : { code: 'iep.sessions.teacher_full', dayOffNameAr: null, dayOffNameEn: null },
         fullRoomIds: [],
       }));
     await p.answer('GET', '/to-place', [

@@ -112,8 +112,8 @@ interface Card {
             data-after-removal="add"
             data-removal-list="ranges"
             [attr.aria-expanded]="choosing()"
-            [disabled]="offered.failed()"
             [appWaits]="offered.loading() || store.busy()"
+            [notNow]="offered.failed() && 'common.loadFailed'"
             (click)="choosing.set(!choosing())"
           >
             {{ rangeButton() | transloco }}
@@ -208,9 +208,8 @@ interface Card {
           <button
             matButton="filled"
             type="button"
-            [disabled]="offered.failed() || !!question()"
             [appWaits]="offered.loading() || store.busy()"
-            [attr.aria-describedby]="question() ? 'answer-first' : null"
+            [notNow]="question() ? '#answer-first' : offered.failed() && 'common.loadFailed'"
             (click)="start()"
           >
             {{ 'iep.setUp.start' | transloco }}

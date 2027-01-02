@@ -2,15 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { Validators } from '@angular/forms';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
-import { NameFields, addressLine, nameForm, personName, studentsErrorKey } from './student-ui';
+import { NameFields, addressLine, nameForm, studentsErrorKey } from './student-ui';
 
 describe('student ui helpers', () => {
-  it('picks the English name only in English and only when there is one', () => {
-    expect(personName('en', 'سالم', 'Salem')).toBe('Salem');
-    expect(personName('en', 'سالم', null)).toBe('سالم');
-    expect(personName('ar', 'سالم', 'Salem')).toBe('سالم');
-  });
-
   it('writes an address on one line', () => {
     expect(addressLine(null)).toBe('—');
     expect(

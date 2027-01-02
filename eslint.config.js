@@ -37,14 +37,35 @@ const noOptionClicks = {
     'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts, or searchIn() for a field to type into.',
 };
 
-// Names of what passes: a request that is sent, something that is read, or a form without a change. A new name has to be added here. `disabledInteractive` keeps the focus too, and an
-// entry of a menu never has it by then: the menu closes at the click.
+// Names of what passes: a request that is sent, something that is read, or a form without a change. A new name has to be added here. `disabledInteractive` keeps the focus too.
 const PASSING_STATE =
   '/^(is)?(acting|approving|asking|attaching|busy|changing|checking|closing|deleting|downloading|erasing|leaving|loading|making|opening|pristine|reading|readingoffer|rereads|saving|sending|step|submitting|trying|waiting|waits|working)$/i';
 const noDisabledWhileWaiting = {
-  selector: `Element[name="button"]:not(:has(> TextAttribute[name=/^(disabledInteractive|mat-menu-item)$/])):not(:has(> BoundAttribute[name="disabledInteractive"])) > BoundAttribute[name="disabled"]:has(PropertyRead[name=${PASSING_STATE}])`,
+  selector: `Element[name="button"]:not(:has(> TextAttribute[name="disabledInteractive"])):not(:has(> BoundAttribute[name="disabledInteractive"])) > BoundAttribute[name="disabled"]:has(PropertyRead[name=${PASSING_STATE}])`,
   message:
     'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and that there is nothing to do, such as nothing to save, to its [notNow]. Leave in [disabled] only what lasts.',
+};
+
+// What lasts and is no surprise: what the person may not do, and a choice that has the reason in its own text (`why`). Only such a read
+// alone, with or without `!`: beside it something else can disable the button too, and nobody learns which of them it is.
+const NO_REASON_NEEDED = '/^(canManage|why)$/';
+const readAlone = ['', '.expression', '.expression.expression'].flatMap((place, nots) => {
+  const isNot = ['', '.expression']
+    .slice(0, nots)
+    .map((at) => `[value.ast${at}.type="PrefixNot"]`)
+    .join('');
+  const read = `value.ast${place}`;
+  return [
+    `${isNot}[${read}.type="PropertyRead"][${read}.name=${NO_REASON_NEEDED}]`,
+    `${isNot}[${read}.type="Call"][${read}.receiver.name=${NO_REASON_NEEDED}]`,
+  ];
+});
+const HAS_REASON =
+  ':has(> [name="disabledInteractive"]):has(> [name=/^(matTooltip|aria-describedby)$/])';
+const noDisabledWithoutReason = {
+  selector: `Element[name="button"]:not(${HAS_REASON}) > BoundAttribute[name="disabled"]:not(${readAlone.join(', ')})`,
+  message:
+    'Nobody learns why this button is disabled, and the keyboard does not reach it. Say why with [notNow] (WaitsDirective of @shared): the key of a text, or "#" and the id of the text beside the button.',
 };
 
 // The directive works by its selector, so nothing in a template shows that it is missing.
@@ -85,6 +106,36 @@ const noMenuWithoutFocus = {
   message:
     'A menu that is closed at once loses the keyboard focus. Import MenuFocusDirective (@shared) beside MatMenuTrigger.',
 };
+
+// What every template keeps to.
+const templateRules = [
+  {
+    selector:
+      'Element[name="mat-select"] > BoundAttribute[name=/^aria-label(ledby)?$/][keySpan.details=/^attr\\./]',
+    message:
+      'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
+  },
+  {
+    selector:
+      'Element[name="input"] > TextAttribute[name="type"][value="date"], Element[name="input"] > BoundAttribute[name="type"] LiteralPrimitive[value="date"]',
+    message:
+      "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
+  },
+  {
+    selector:
+      'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
+    message:
+      'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
+  },
+  {
+    selector:
+      'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
+    message:
+      'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
+  },
+  ...noBareNames,
+  noDisabledWhileWaiting,
+];
 
 module.exports = defineConfig([
   {
@@ -232,35 +283,12 @@ module.exports = defineConfig([
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'Element[name="mat-select"] > BoundAttribute[name=/^aria-label(ledby)?$/][keySpan.details=/^attr\\./]',
-          message:
-            'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
-        },
-        {
-          selector:
-            'Element[name="input"] > TextAttribute[name="type"][value="date"], Element[name="input"] > BoundAttribute[name="type"] LiteralPrimitive[value="date"]',
-          message:
-            "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
-        },
-        {
-          selector:
-            'Element[name="table"]:not(:has(> Element[name="caption"])):not(:has(> TextAttribute[name=/^aria-label(ledby)?$/])):not(:has(> BoundAttribute[name=/^aria-label(ledby)?$/]))',
-          message:
-            'A screen reader finds a table by its name. Give it a <caption>, or point to the title above it with aria-labelledby.',
-        },
-        {
-          selector:
-            'Element[name=/^(input|textarea)$/]:has(> TextAttribute[name="formControlName"][value=/(Ar|En)$/]):not(:has(> TextAttribute[name="lang"])):not(:has(> BoundAttribute[name="lang"]))',
-          message:
-            'A screen reader reads this field with the voice of the page. Say its language: lang="ar" or lang="en".',
-        },
-        ...noBareNames,
-        noDisabledWhileWaiting,
-      ],
+      'no-restricted-syntax': ['error', ...templateRules, noDisabledWithoutReason],
     },
+  },
+  {
+    // A component that only a test has can be disabled without a word.
+    files: ['**/*.spec.ts/*.html'],
+    rules: { 'no-restricted-syntax': ['error', ...templateRules] },
   },
 ]);

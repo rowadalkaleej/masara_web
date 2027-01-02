@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Loaded, Skeleton, TextLangDirective } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  Loaded,
+  Skeleton,
+  TextLangDirective,
+  LocalPairPipe,
+} from '@shared';
 import { ScheduleMonth } from '../data-access/class-schedule-models';
 import { ClassScheduleApi } from '../data-access/class-schedule.api';
 import { addDays } from '../data-access/days';
@@ -38,6 +45,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
   selector: 'app-schedule-month',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LocalPairPipe,
     AppDatePipe,
     IepCountPipe,
     IepDayPipe,
@@ -92,7 +100,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
                   }
                 </th>
                 @for (d of row.days; track d.date) {
-                  <td [class.closed]="!d.day?.isSchoolDay || d.day?.dayOffName">
+                  <td [class.closed]="!d.day?.isSchoolDay || d.day?.dayOffNameAr">
                     @if (d.day; as day) {
                       @let sessions = day.sessions | iepCount: 'iep.sessionCount';
                       <a
@@ -106,9 +114,10 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
                             | transloco
                               : {
                                   day: (day.date | iepDay: 'dayAndMonth'),
-                                  sessions: day.dayOffName
+                                  sessions: day.dayOffNameAr
                                     ? ('iep.classSchedule.cell.also'
-                                      | transloco: { label: sessions, more: day.dayOffName })
+                                      | transloco
+                                        : { label: sessions, more: (day | localPair: 'dayOff') })
                                     : sessions,
                                 }
                         "
@@ -117,8 +126,8 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
                         @if (day.sessions) {
                           <strong>{{ day.sessions | iepCount: 'iep.sessionCount' }}</strong>
                         }
-                        @if (day.dayOffName) {
-                          <bdi>{{ day.dayOffName }}</bdi>
+                        @if (day.dayOffNameAr) {
+                          <bdi>{{ day | localPair: 'dayOff' }}</bdi>
                         } @else if (!day.sessions && day.isSchoolDay) {
                           <span>—</span>
                         }

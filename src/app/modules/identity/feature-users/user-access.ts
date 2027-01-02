@@ -25,6 +25,7 @@ import {
   focusAfterRemoval,
   WaitsDirective,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
@@ -33,7 +34,6 @@ import { AssignmentOptions, canRemoveAssignment } from '../ui/assignment-options
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe, localName } from '../ui/local-name';
 import { showNotFoundOn404 } from '../ui/not-found';
-import { PersonNamePipe } from '../ui/person-name';
 
 /**
  * A user's access grouped Platform (the whole organization) and each branch (BR-IAM-005), as in the Sara example: two

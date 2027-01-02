@@ -131,7 +131,7 @@ import { Attachment } from './attachment';
           <app-attachment-picker
             [control]="form.controls.files"
             [photo]="true"
-            [disabled]="busy()"
+            [waits]="busy()"
             [limitsId]="'photo-limits-' + a.id"
           />
           <div class="buttons">

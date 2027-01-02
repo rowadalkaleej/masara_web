@@ -28,6 +28,9 @@ export function formatCell(v: CellValue, lang: string): string {
   return v.mark === null ? '' : String(v.mark);
 }
 
+export const isSameValue = (a: CellValue, b: CellValue): boolean =>
+  a.mark === b.mark && a.isAbsent === b.isAbsent && a.isExempt === b.isExempt;
+
 /** A mark is within the component's bounds (0…max). */
 export function inBounds(v: CellValue, max: number): boolean {
   return v.mark === null || (v.mark >= 0 && v.mark <= max);

@@ -12,7 +12,6 @@ import {
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
 import {
   ErrorKey,
   FormField,
@@ -21,6 +20,7 @@ import {
   WaitsDirective,
   staysOpenWhile,
   Sentence,
+  personName,
 } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson, MemberPermission } from '../data-access/models';

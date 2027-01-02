@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import { IepSessionRecord } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { API, CONFLICT, IEP } from './testing/open-iep';
@@ -288,6 +288,12 @@ describe('the substitute of a session', () => {
   it('is refused with the reason of the API, and the form stays', async () => {
     const page = await openSession({ ...planned, canSetSubstitute: true });
     await page.click(page.button(`${SUBSTITUTE}set`));
+    // Who can be chosen is still loading.
+    expect(whyNot(page.button('common.save')!)).toBe('common.loading');
+    page.http.expectOne(IEP).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    expect(whyNot(page.button('common.save')!)).toBe('common.loadFailed');
+    await page.click(page.button('common.retry'));
     await answerIep(page);
     await page.click(page.button('common.save'));
     page.http.expectNone(`${SESSION}/substitute`);

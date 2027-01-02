@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { NotificationService } from '@core';
-import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn, whyNot } from '@shared/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ResponseTime } from '../data-access/models';
 import { buttonIn, render } from '../testing';
@@ -179,7 +179,7 @@ describe('ResponseTimeDialog', () => {
       });
       await submit();
       expect(el.querySelector('.alert')!.textContent).toBe('errors.unavailable');
-      expect(save().disabled).toBe(true);
+      expect(whyNot(save())).toBe('common.loadFailed');
       await submit();
       expect(set).toHaveBeenCalledTimes(1);
 
@@ -287,7 +287,7 @@ describe('ResponseTimeDialog', () => {
     });
     expect(el.querySelector('.alert')!.textContent).toBe('errors.unavailable');
     expect(el.querySelector('#working-days')).toBeNull();
-    expect((buttonIn(el, 'common.save') as HTMLButtonElement).disabled).toBe(true);
+    expect(whyNot(buttonIn(el, 'common.save')!)).toBe('common.loadFailed');
 
     await press('conversations.retry');
     expect(el.querySelector('.alert')).toBeNull();

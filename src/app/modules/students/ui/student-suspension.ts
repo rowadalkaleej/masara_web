@@ -2,14 +2,21 @@ import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } f
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, MenuAction, TextLangDirective } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  MenuAction,
+  TextLangDirective,
+  PersonNamePipe,
+  personName,
+} from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { StudentDetails, StudentInBranch, SuspensionItem } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { isolate } from './erasure-ui';
 import { StudentPermissions } from './student-permissions';
-import { personName, studentsErrorKey } from './student-ui';
+import { studentsErrorKey } from './student-ui';
 import { SuspendDialog } from './suspend-dialog';
 
 /** What the actions for a suspension are about. */
@@ -94,7 +101,7 @@ export function suspensionActions({
 @Component({
   selector: 'app-suspensions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, TextLangDirective],
+  imports: [PersonNamePipe, TranslocoPipe, AppDatePipe, TextLangDirective],
   template: `
     @if (suspensions().length) {
       <section class="card" [attr.aria-labelledby]="titleId()">
@@ -115,7 +122,7 @@ export function suspensionActions({
                 @if (s.isSuspendedByHidden) {
                   · {{ 'audit.nameUnavailable' | transloco }}
                 } @else if (s.suspendedByName) {
-                  · <bdi>{{ s.suspendedByName }}</bdi>
+                  · <bdi>{{ s | personName: 'suspendedBy' }}</bdi>
                 }
               </p>
               @if (s.endedAt) {
@@ -125,7 +132,7 @@ export function suspensionActions({
                   @if (s.isEndedByHidden) {
                     · {{ 'audit.nameUnavailable' | transloco }}
                   } @else if (s.endedByName) {
-                    · <bdi>{{ s.endedByName }}</bdi>
+                    · <bdi>{{ s | personName: 'endedBy' }}</bdi>
                   }
                 </p>
               }

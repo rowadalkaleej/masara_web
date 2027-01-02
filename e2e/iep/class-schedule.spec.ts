@@ -21,7 +21,7 @@ const ABOUT = 'ClassSchedule';
 
 interface Week {
   schedule: { startDate: string; state: string };
-  days: { date: string; isSchoolDay: boolean; dayOffName: string | null }[];
+  days: { date: string; isSchoolDay: boolean; dayOffNameAr: string | null }[];
 }
 
 const after = (day: string, days: number): string =>
@@ -48,7 +48,7 @@ async function freeWeeks(head: ApiAs, branchId: string, teacherId: string) {
     const absences = await head.get<unknown[]>(
       `${base}/absences?teacherId=${teacherId}&from=${days[0].date}&to=${days.at(-1)!.date}`,
     );
-    const free = days.filter((d) => d.isSchoolDay && !d.dayOffName).map((d) => d.date);
+    const free = days.filter((d) => d.isSchoolDay && !d.dayOffNameAr).map((d) => d.date);
     const isUnused = schedule.state === 'None' && !absences.length;
     return { start: schedule.startDate, free: isUnused ? free : [] };
   };

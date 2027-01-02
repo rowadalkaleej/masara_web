@@ -92,9 +92,8 @@ import { LooseNotes, MissingParts } from './record-gaps';
       <button
         matButton="filled"
         type="button"
-        [disabled]="!store.count() || !!store.missing().length"
         [appWaits]="!!store.step()"
-        [attr.aria-describedby]="store.count() ? null : 'nothing-differs'"
+        [notNow]="!store.count() ? '#nothing-differs' : !!store.missing().length && '#missing-hint'"
         (click)="send()"
       >
         {{ key() + 'send' | transloco }}

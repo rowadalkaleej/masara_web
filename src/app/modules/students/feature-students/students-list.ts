@@ -20,13 +20,14 @@ import {
   PageQuery,
   translationChanges,
   TextLangDirective,
+  LocalPairPipe,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { STUDENT_STATUSES, StudentStatus } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
-import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
+import { StudentNamePipe } from '../ui/student-ui';
 
 /**
  * Students of the active branch: search by name, number or ID; filters year, grade, group and status. A teacher who

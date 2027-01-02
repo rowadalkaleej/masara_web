@@ -77,9 +77,9 @@ describe('branch scheduling settings, with the real translations', () => {
     {
       ...english,
       what: 'a range of days off',
-      button: 'Remove the day off اليوم الوطني, 23/09/2026',
+      button: 'Remove the day off National Day, 23/09/2026',
       message:
-        'Remove the day off اليوم الوطني from 23/09/2026 to 24/09/2026? The branch then has school on its school days as usual.',
+        'Remove the day off National Day from 23/09/2026 to 24/09/2026? The branch then has school on its school days as usual.',
       oneDay: false,
     },
   ])('asks before removing $what, with its days ($language)', async (texts) => {
@@ -148,7 +148,8 @@ describe('branch scheduling settings, with the real translations', () => {
     expect(el.querySelector('mat-radio-group')!.textContent).toContain(person);
     el.querySelector<HTMLInputElement>('input[value="daysOff"]')!.click();
     await settle();
-    type('#time-off-name', 'Day');
+    type('#time-off-name-ar', 'يوم');
+    type('#time-off-name-en', 'Day');
     type('#time-off-start', '2027-01-10');
     await submit();
     expect(el.querySelector('.alert')!.textContent).toBe(overlap);

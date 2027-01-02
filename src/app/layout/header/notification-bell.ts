@@ -15,7 +15,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_CONFIG, LanguageService, Portal, PortalLinks } from '@core';
-import { MenuFocusDirective } from '@shared';
+import { MenuFocusDirective, Sentence } from '@shared';
 import { catchError, finalize, of } from 'rxjs';
 
 interface BellItem {
@@ -55,6 +55,7 @@ const REFRESH_MS = 60_000;
     MatMenuTrigger,
     MenuFocusDirective,
     MatDivider,
+    Sentence,
   ],
   template: `
     <button
@@ -75,7 +76,9 @@ const REFRESH_MS = 60_000;
       <mat-divider />
       @for (n of items(); track n.id) {
         <button mat-menu-item type="button" (click)="open(n)">
-          <span class="title">{{ language.code() === 'ar' ? n.titleAr : n.titleEn }}</span>
+          <span class="title"
+            ><app-sentence [text]="language.code() === 'ar' ? n.titleAr : n.titleEn"
+          /></span>
         </button>
       } @empty {
         <div class="empty">{{ noItemsKey() | transloco }}</div>

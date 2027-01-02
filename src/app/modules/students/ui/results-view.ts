@@ -3,9 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag, WaitsDirective, TextLangDirective } from '@shared';
+import { LocalNamePipe, Tag, WaitsDirective, TextLangDirective, LocalPairPipe } from '@shared';
 import { ComponentMark, SubjectResult, YearResults } from '../data-access/models';
-import { LocalPairPipe } from './student-ui';
 import { StatusTag } from './status-tag';
 
 /** Groups a subject's marks by term, in term order. */

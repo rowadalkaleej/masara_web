@@ -104,7 +104,8 @@
   "editor": {
     "value": "القيمة",
     "inheritedFrom": "موروث حاليًا من {{ source }}:",
-    "range": "بين {{ min }} و{{ max }}"
+    "range": "بين {{ min }} و{{ max }}",
+    "correctFirst": "أدخل قيمة صحيحة أولًا"
   },
   "values": {
     "none": "غير مضبوط",

@@ -104,6 +104,7 @@ describe('what somebody changes of their own', () => {
     const sara: AuthUser = {
       id: 'u1',
       fullName: 'سارة',
+      fullNameEn: 'Sara',
       email: 'sara@example.test',
       phoneNumber: null,
       preferredLanguage: 'ar',
@@ -111,6 +112,7 @@ describe('what somebody changes of their own', () => {
       mustChangePassword: false,
     };
     const user = signal(sara);
+    const updateMe = vi.fn((sent: Partial<AuthUser>) => of({ ...sara, ...sent }));
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -127,7 +129,7 @@ describe('what somebody changes of their own', () => {
             myBranches: () => of([]),
             myImage: () => throwError(() => ({ status: 404 })),
             removeMyImage: () => of({ ...sara, hasProfileImage: false }),
-            updateMe: ({ fullName }: AuthUser) => of({ ...sara, fullName }),
+            updateMe,
           },
         },
         {
@@ -153,7 +155,7 @@ describe('what somebody changes of their own', () => {
       await fixture.whenStable();
       return button;
     };
-    return { el, press, settle: () => fixture.whenStable() };
+    return { el, press, updateMe, settle: () => fixture.whenStable() };
   }
 
   it('gives the focus to "Upload" once the picture is removed', async () => {
@@ -171,5 +173,21 @@ describe('what somebody changes of their own', () => {
     await press('common.save');
     expect(name.value).toBe('سارة أحمد');
     expectFocusNotNowOn('common.save', 'common.nothingToSave');
+  });
+
+  it('starts with the English name of the session, and keeps it when only the phone is changed', async () => {
+    const { el, press, settle, updateMe } = await open();
+    expect(el.querySelector<HTMLInputElement>('#fullNameEn')!.value).toBe('Sara');
+    const phone = el.querySelector<HTMLInputElement>('#phoneNumber')!;
+    phone.value = '0555555555';
+    phone.dispatchEvent(new Event('input'));
+    await settle();
+    await press('common.save');
+    expect(updateMe).toHaveBeenCalledWith({
+      fullName: 'سارة',
+      fullNameEn: 'Sara',
+      phoneNumber: '0555555555',
+      preferredLanguage: 'ar',
+    });
   });
 });

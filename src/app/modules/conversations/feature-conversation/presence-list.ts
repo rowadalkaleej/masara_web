@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { AppDatePipe, Tag, TextLangDirective } from '@shared';
+import { AppDatePipe, Tag, TextLangDirective, personName } from '@shared';
 import { GuardianPresence } from '../data-access/models';
 
 /** For the Supervisors: which guardians are online now, when the others last were, and who never was. */

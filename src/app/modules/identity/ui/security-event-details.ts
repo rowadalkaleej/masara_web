@@ -1,4 +1,4 @@
-import { AppDatePipe, TextLangDirective } from '@shared';
+import { AppDatePipe, TextLangDirective, PersonNamePipe } from '@shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { KeyValuePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
@@ -17,6 +17,7 @@ import { SecurityEventItem } from '../data-access/models';
   selector: 'app-security-event-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     AppDatePipe,
     KeyValuePipe,
     TranslocoPipe,
@@ -37,11 +38,11 @@ import { SecurityEventItem } from '../data-access/models';
         </dd>
         <dt>{{ 'identity.events.actor' | transloco }}</dt>
         <dd>
-          <bdi>{{ event.actorName ?? ('identity.events.system' | transloco) }}</bdi>
+          <bdi>{{ (event | personName: 'actor') ?? ('identity.events.system' | transloco) }}</bdi>
         </dd>
         <dt>{{ 'identity.events.target' | transloco }}</dt>
         <dd>
-          <bdi>{{ event.targetName ?? event.targetEmail ?? '—' }}</bdi>
+          <bdi>{{ (event | personName: 'target') ?? event.targetEmail ?? '—' }}</bdi>
         </dd>
         <dt>{{ 'identity.events.scope' | transloco }}</dt>
         <dd>{{ event.scopeType ? ('level.' + event.scopeType | transloco) : '—' }}</dd>

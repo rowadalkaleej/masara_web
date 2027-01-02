@@ -77,7 +77,7 @@ export class OrganizationApi {
 
   branchUsers(
     id: string,
-    query: { page: number; pageSize: number; search?: string },
+    query: { page: number; pageSize: number; search?: string; sort?: string },
   ): Observable<Page<BranchUser>> {
     return this.http.get<Page<BranchUser>>(`${this.base}/branches/${id}/users`, {
       params: toParams(query),

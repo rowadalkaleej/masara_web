@@ -188,6 +188,7 @@ describe("the Branch Manager's dashboard", () => {
     const read = (id: string, managerName: string | null) => ({
       ...{ id, code: id, nameAr: id, nameEn: id, city: null, isActive: true, userCount: 3 },
       managerName,
+      managerNameEn: null,
     });
     const overview = {
       ...{ branchCount: 2, activeBranchCount: 2, userCount: 6, supervision: null },

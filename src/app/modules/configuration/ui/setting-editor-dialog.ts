@@ -203,8 +203,8 @@ export function timeZones(): string[] {
       <button
         matButton="filled"
         type="button"
-        [disabled]="control.invalid"
         [appWaits]="saving()"
+        [notNow]="control.invalid && 'configuration.editor.correctFirst'"
         (click)="save()"
       >
         {{ 'common.save' | transloco }}

@@ -20,6 +20,7 @@ import {
   translationChanges,
   wholeDays,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingChange, SettingLevel } from '../data-access/models';
@@ -38,6 +39,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
   selector: 'app-settings-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     TranslocoPipe,
     PageHeader,
@@ -161,7 +163,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
             <span dir="ltr">{{ row.changedAt | appDate: 'datetime' }}</span>
           }
           @case ('user') {
-            <bdi>{{ row.changedByName ?? row.changedByEmail ?? '—' }}</bdi>
+            <bdi>{{ (row | personName: 'changedBy') ?? row.changedByEmail ?? '—' }}</bdi>
           }
           @case ('setting') {
             {{ 'configuration.settings.' + row.key + '.label' | transloco }}

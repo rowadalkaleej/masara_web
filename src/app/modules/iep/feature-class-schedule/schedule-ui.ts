@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, TextLangDirective } from '@shared';
+import { Tag, TagTone, TextLangDirective, LocalPairPipe } from '@shared';
 import { ScheduleDay, ScheduleState } from '../data-access/class-schedule-models';
 import { IepDayPipe } from '../ui/day-text';
 
@@ -45,7 +45,7 @@ export const cellId = (studentId: string, day: string): string => `cell-${studen
 
 /** A session can get this day, as far as the day itself goes. */
 export const isOpenDay = (day: ScheduleDay): boolean =>
-  day.isSchoolDay && !day.dayOffName && !day.isPast;
+  day.isSchoolDay && !day.dayOffNameAr && !day.isPast;
 
 export const SCHEDULE_DIALOG = {
   width: '36rem',
@@ -78,14 +78,15 @@ export class ScheduleStateTag {
 @Component({
   selector: 'app-schedule-day-head',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepDayPipe, TranslocoPipe, TextLangDirective],
+  imports: [LocalPairPipe, IepDayPipe, TranslocoPipe, TextLangDirective],
   template: `
     @let d = day();
     <span>{{ d.date | iepDay: 'dayOfWeek' }}</span>
     <span class="date">{{ d.date | iepDay: 'shortDay' }}</span>
-    @if (d.dayOffName) {
+    @if (d.dayOffNameAr) {
       <span class="note"
-        >{{ 'iep.sessions.week.dayOff' | transloco }}: <bdi>{{ d.dayOffName }}</bdi></span
+        >{{ 'iep.sessions.week.dayOff' | transloco }}:
+        <bdi>{{ d | localPair: 'dayOff' }}</bdi></span
       >
     } @else if (!d.isSchoolDay) {
       <span class="note">{{ 'iep.classSchedule.why.noSchool' | transloco }}</span>

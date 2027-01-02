@@ -72,6 +72,7 @@ export interface OrganizationOverview {
     city: string | null;
     isActive: boolean;
     managerName: string | null;
+    managerNameEn: string | null;
     userCount: number;
   }[];
   /** Null for everyone but the two administrators. A deactivated branch is not in it. */

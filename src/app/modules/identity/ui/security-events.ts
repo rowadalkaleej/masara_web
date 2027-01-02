@@ -26,6 +26,7 @@ import {
   focusAfterRemoval,
   wholeDays,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { SecurityEventItem } from '../data-access/models';
@@ -40,6 +41,7 @@ import { SecurityEventDetails } from './security-event-details';
   selector: 'app-security-events',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonNamePipe,
     FormsModule,
     AppDatePipe,
     TranslocoPipe,
@@ -134,10 +136,10 @@ import { SecurityEventDetails } from './security-event-details';
             </button>
           }
           @case ('actor') {
-            <bdi>{{ row.actorName ?? ('identity.events.system' | transloco) }}</bdi>
+            <bdi>{{ (row | personName: 'actor') ?? ('identity.events.system' | transloco) }}</bdi>
           }
           @case ('target') {
-            <bdi>{{ row.targetName ?? row.targetEmail ?? '—' }}</bdi>
+            <bdi>{{ (row | personName: 'target') ?? row.targetEmail ?? '—' }}</bdi>
           }
           @case ('scope') {
             @if (row.scopeType) {

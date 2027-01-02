@@ -385,7 +385,8 @@ export interface RoomItem {
 /** Dates are `yyyy-MM-dd`. The end date is included, and equals the start date for a single day. */
 export interface DayOffItem {
   id: string;
-  name: string;
+  nameAr: string;
+  nameEn: string;
   startDate: string;
   endDate: string;
 }
@@ -408,7 +409,7 @@ export interface AbsencePerson {
 
 /** A Day off of the whole branch or one person's absence. Without an end date it is the start date alone. */
 export type TimeOffInput = { startDate: string; endDate?: string } & (
-  { wholeBranch: true; name: string } | { teacherId: string }
+  { wholeBranch: true; nameAr: string; nameEn: string } | { teacherId: string }
 );
 
 /** A teacher or specialist with no specialization set. Someone who is both is a specialist here. */

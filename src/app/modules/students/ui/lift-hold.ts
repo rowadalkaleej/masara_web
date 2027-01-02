@@ -1,11 +1,11 @@
 import { inject } from '@angular/core';
 import { ApiError, LanguageService, NotificationService } from '@core';
-import { ConfirmService } from '@shared';
+import { ConfirmService, personName } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
 import { StudentInBranch } from '../data-access/models';
 import { isolate } from './erasure-ui';
-import { personName, studentsErrorKey } from './student-ui';
+import { studentsErrorKey } from './student-ui';
 
 /** Asks, and lifts the hold of a student. False when it was not to be. Call it in an injection context. */
 export function holdLifter() {

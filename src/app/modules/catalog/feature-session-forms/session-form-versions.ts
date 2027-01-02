@@ -27,6 +27,7 @@ import {
   Skeleton,
   WaitsDirective,
   TextLangDirective,
+  PersonNamePipe,
 } from '@shared';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
@@ -327,6 +328,7 @@ export class SessionFormAsks {
   imports: [
     TranslocoPipe,
     AppDatePipe,
+    PersonNamePipe,
     Tag,
     MatExpansionModule,
     SessionFormAsks,
@@ -370,7 +372,7 @@ export class SessionFormAsks {
                 }}</mat-panel-title>
                 <mat-panel-description
                   >{{ v.publishedAt | appDate }} ·
-                  <bdi>{{ v.publishedByName ?? '—' }}</bdi>
+                  <bdi>{{ (v | personName: 'publishedBy') ?? '—' }}</bdi>
                 </mat-panel-description>
               </mat-expansion-panel-header>
               <ng-template matExpansionPanelContent>

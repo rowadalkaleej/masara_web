@@ -26,6 +26,7 @@ import {
   unitText,
   TextLangDirective,
   Sentence,
+  personName,
 } from '@shared';
 import {
   GuardianProvider,
@@ -36,7 +37,7 @@ import { iepErrorKey } from '../data-access/iep.store';
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
 import { PagesShown } from '../data-access/pages-shown';
 import { percentOf } from '../data-access/session-values';
-import { IepTextPipe, isolated, leadTo, personName } from '../ui/iep-ui';
+import { IepTextPipe, isolated, leadTo } from '../ui/iep-ui';
 
 /**
  * The sessions of an IEP for the guardian, the newest first, a page at a time. Without any there is nothing at all: the page never says
@@ -224,7 +225,7 @@ export class MyIepSessions implements OnInit {
   protected heldText(who: GuardianProvider, minutes: number): string {
     const lang = this.language.code();
     return this.t('sessions.held', {
-      name: isolated(personName(who, lang)),
+      name: isolated(personName(lang, who.fullName, who.fullNameEn)),
       minutes: isolated(unitText(minutes, 'minute', lang)),
     });
   }

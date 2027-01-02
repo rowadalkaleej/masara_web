@@ -319,7 +319,7 @@ describe('a session that runs', () => {
 describe('"My week"', () => {
   const WEEK = `${API}/sessions/mine/week`;
   const day = (date: string, extra: object = {}) => ({
-    ...{ date, isSchoolDay: true, dayOffName: null, sessions: [] },
+    ...{ date, isSchoolDay: true, dayOffNameAr: null, dayOffNameEn: null, sessions: [] },
     ...extra,
   });
   const { student } = recording;
@@ -337,7 +337,7 @@ describe('"My week"', () => {
       }),
       day('2026-04-06'),
       day('2026-04-07'),
-      day('2026-04-08', { dayOffName: 'Founding day' }),
+      day('2026-04-08', { dayOffNameAr: 'يوم التأسيس', dayOffNameEn: 'Founding day' }),
       day('2026-04-09'),
     ],
   };

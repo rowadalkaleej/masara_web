@@ -1,4 +1,4 @@
-import { canBePressed } from '@shared/testing';
+import { canBePressed, whyNot } from '@shared/testing';
 import { Iep, IepObjective, ReviewFlag } from './data-access/models';
 import { completed, inProgress, readOnly, sara, worked } from './testing/iep-data';
 import { IEP, openPlan } from './testing/open-iep';
@@ -130,7 +130,7 @@ describe('an objective that needs review', () => {
     await page.render();
     expect(flags(page)).toHaveLength(0);
     expect(words(item(page).querySelector('.form')!)).toContain(`${T}.gone`);
-    expect(page.button('common.save', item(page))!.disabled).toBe(true);
+    expect(whyNot(page.button('common.save', item(page))!)).toContain(`${T}.gone`);
     await page.click(page.button('common.cancel', item(page)));
     await page.click(page.button('iep.edit', item(page)));
     expect(words(item(page).querySelector('.form')!)).not.toContain(`${T}.gone`);

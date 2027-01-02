@@ -9,7 +9,8 @@ export type ReschedulingReasonCode =
 export interface ReschedulingReason {
   code: ReschedulingReasonCode;
   /** Only of a day off. */
-  dayOffName: string | null;
+  dayOffNameAr: string | null;
+  dayOffNameEn: string | null;
 }
 
 /** A planned session whose day can no longer hold. It keeps its day until a Supervisor decides. */

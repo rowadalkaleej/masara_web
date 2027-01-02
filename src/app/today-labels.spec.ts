@@ -224,15 +224,26 @@ describe('the day and the week of who holds sessions, with the real translations
   });
 
   it.each([
-    { ...arabic, texts: ['أسبوعي', 'الثلاثاء، 7 أبريل · اليوم', 'مكتملة', 'Blue'] },
-    { ...english, texts: ['My week', 'Tuesday 7 April · Today', 'Complete', 'Blue'] },
+    {
+      ...arabic,
+      texts: ['أسبوعي', 'الثلاثاء، 7 أبريل · اليوم', 'مكتملة', 'Blue', 'يوم إجازة: يوم التأسيس'],
+    },
+    {
+      ...english,
+      texts: ['My week', 'Tuesday 7 April · Today', 'Complete', 'Blue', 'Day off: Founding day'],
+    },
   ])('have every text of the week ($language)', async ({ texts, ...given }) => {
     const page = await open('/iep/my-week', given as Language);
     const { student, session, room } = ofToday(1, 'Reem', { status: 'Complete' });
     page.http.expectOne('/api/v1/iep/sessions/mine/week').flush({
       ...{ today: '2026-04-07', startDate: '2026-04-07', endDate: '2026-04-08' },
       days: ['2026-04-07', '2026-04-08'].map((date, i) => ({
-        ...{ date, isSchoolDay: true, dayOffName: null },
+        ...{
+          date,
+          isSchoolDay: true,
+          dayOffNameAr: i ? 'يوم التأسيس' : null,
+          dayOffNameEn: i ? 'Founding day' : null,
+        },
         sessions: i ? [] : [{ student, session, room, position: 1, groupId: null }],
       })),
     });

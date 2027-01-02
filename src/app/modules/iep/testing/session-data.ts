@@ -77,7 +77,8 @@ export const counts: IepServiceSessions = {
 const day = (date: string, sessions: IepSession[] = []) => ({
   date,
   isSchoolDay: true,
-  dayOffName: null,
+  dayOffNameAr: null,
+  dayOffNameEn: null,
   sessions,
 });
 
@@ -89,7 +90,7 @@ export const week: IepSessionWeek = {
     day('2026-04-05'),
     day('2026-04-06', [session(1, { plannedDate: '2026-04-06' })]),
     day('2026-04-07'),
-    { ...day('2026-04-08'), dayOffName: 'Founding day' },
+    { ...day('2026-04-08'), dayOffNameAr: 'يوم التأسيس', dayOffNameEn: 'Founding day' },
     day('2026-04-09'),
   ],
   services: [counts],

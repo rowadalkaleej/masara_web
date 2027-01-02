@@ -6,7 +6,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, provideHttp, provideTheme } from '@core';
-import { tryToClose } from '@shared/testing';
+import { tryToClose, whyNot } from '@shared/testing';
 import { SettingRow } from '../data-access/models';
 import { row } from '../testing';
 import {
@@ -89,6 +89,17 @@ describe('SettingEditorDialog', () => {
     expect(component.control.invalid).toBe(true);
     component.control.setValue(12);
     expect(component.control.invalid).toBe(false);
+  });
+
+  it('says at "Save" that the value has to be corrected first', () => {
+    const { component, fixture, el, http } = setUp(minLength);
+    const save = [...el.querySelectorAll('button')].at(-1)!;
+    expect(whyNot(save)).toBeNull();
+    component.control.setValue(7);
+    fixture.detectChanges();
+    expect(whyNot(save)).toBe('configuration.editor.correctFirst');
+    save.click();
+    http.expectNone(() => true);
   });
 
   it('sends the value with If-Match and closes with the saved row', () => {

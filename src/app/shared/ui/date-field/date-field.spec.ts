@@ -12,6 +12,7 @@ import { EffectiveSettingsService, LanguageService, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import ar from '../../../../../public/i18n/ar.json';
 import en from '../../../../../public/i18n/en.json';
+import { canBePressed, expectFocusNotNowOn, expectFocusOn } from '../../testing';
 import { FormField } from '../form-field/form-field';
 import { DateField } from './date-field';
 
@@ -222,6 +223,28 @@ describe('DateField', () => {
     expect(host.control.value).toBe('2026-03-12');
     expect(host.control.dirty).toBe(true);
     expect(field().value).toBe('12/03/2026');
+  });
+
+  it('turns to no month without a day to choose, and the arrow that did so says why', async () => {
+    host.control.setValue('2026-03-10');
+    host.min.set('2026-02-20');
+    host.max.set('2026-03-20');
+    await fixture.whenStable();
+    const down = { key: 'ArrowDown', keyCode: 40, altKey: true, bubbles: true };
+    field().dispatchEvent(new KeyboardEvent('keydown', down));
+    await fixture.whenStable();
+    const arrow = (name: string) =>
+      document.querySelector<HTMLElement>(`app-calendar-header [aria-label="${name}"]`)!;
+    // The calendar gives the focus to its day a moment after it opens, and would take it from the arrow. The day goes away with its month.
+    await vi.waitFor(() => expectFocusOn('10'));
+    arrow('Next month').focus();
+    expectFocusNotNowOn('Next month', 'Nothing later can be chosen');
+    arrow('Previous month').focus();
+    expect(canBePressed(arrow('Previous month'))).toBe(true);
+    arrow('Previous month').click();
+    await fixture.whenStable();
+    expectFocusNotNowOn('Previous month', 'Nothing earlier can be chosen');
+    expect(canBePressed(arrow('Next month'))).toBe(true);
   });
 
   it('shows the Hijri date below, in Western digits in both languages', async () => {

@@ -12,7 +12,7 @@ export interface IepWeek {
   /** How many of its days have school. */
   schoolDays: number;
   /** The names of the days off in it. */
-  daysOff: string[];
+  daysOff: { nameAr: string; nameEn: string }[];
   /** False for a week after the last day of the IEP, which fills the calendar up to 20 weeks. */
   isInIep: boolean;
 }

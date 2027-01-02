@@ -35,7 +35,8 @@ export type ReopenResult = 'reopened' | 'refused';
       sendKey="iep.reopen.send"
       dismissKey="iep.ending.keep"
       [error]="error() ?? unread()"
-      [ready]="!!store.iep()"
+      [waits]="!store.iep() && store.loading()"
+      [notNow]="!store.iep() && 'common.loadFailed'"
       (sent)="reopen()"
     >
       <p>{{ 'iep.reopen.comesBack' | transloco }}</p>

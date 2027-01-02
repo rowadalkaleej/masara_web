@@ -14,7 +14,7 @@ import {
 // The routes load these pages on their first use: loaded with this file, that is not in the time of a test.
 import './checklist-load-page';
 import '@shared/definitions-ui';
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, whyNot } from '@shared/testing';
 
 const API = '/api/v1/catalog';
 const CHECKLISTS = `${API}/checklists`;
@@ -152,7 +152,7 @@ describe('loading a new checklist from a file', () => {
   it('checks the file with the fields, and shows it', async () => {
     const page = await openNew();
     await page.fill();
-    expect(page.button('confirm').disabled).toBe(true);
+    expect(whyNot(page.button('confirm'))).toContain('status.noFile');
     await page.choose(xlsx());
 
     const preview = page.previewing();
@@ -241,7 +241,7 @@ describe('loading a new checklist from a file', () => {
         ),
       );
     await page.answer();
-    expect(page.button('confirm').disabled).toBe(true);
+    expect(whyNot(page.button('confirm'))).toContain('status.errors');
     expect(page.status()).toContain('status.errors');
     const error = page.text('.errors li');
     expect(error).toContain('load.row');
@@ -307,7 +307,7 @@ describe('loading a new checklist from a file', () => {
     Object.defineProperty(large, 'size', { value: 2 * 1024 * 1024 + 1 });
     await page.choose(large);
     expect(page.text('.file-error')).toContain('checklist_file.too_large');
-    expect(page.button('check').disabled).toBe(true);
+    expect(whyNot(page.button('check'))).toContain('checklist_file.too_large');
 
     const locked = xlsx('locked.xlsx');
     locked.arrayBuffer = () => Promise.reject(new Error('locked'));
@@ -394,7 +394,7 @@ describe('loading a new version from a file', () => {
     await page.answer();
     expect(page.text('.bar [role="alert"]')).toContain('load.conflict');
     expect(page.value('nameEn')).toBe('Mine');
-    expect(page.button('confirm').disabled).toBe(true);
+    expect(whyNot(page.button('confirm'))).toContain('load.conflict');
 
     await page.click('reload');
     page.http.expectOne(VERSION).flush(checklist({ nameEn: 'Theirs', version: 8 }));
@@ -441,7 +441,7 @@ describe('what the API refuses of a load', () => {
     await page.answer();
     expect(page.text('.bar [role="alert"]')).toContain('errors.checklists.file_has_errors');
     expect(page.text('.errors li')).toContain('errors.checklist_file.item_exists');
-    expect(page.button('confirm').disabled).toBe(true);
+    expect(whyNot(page.button('confirm'))).toContain('status.errors');
     expect(page.value('nameEn')).toBe('Speech checklist');
   });
 

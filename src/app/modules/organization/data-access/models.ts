@@ -14,6 +14,7 @@ export interface BranchListItem {
   isActive: boolean;
   managerUserId: string | null;
   managerName: string | null;
+  managerNameEn: string | null;
   createdAt: string;
 }
 
@@ -21,6 +22,7 @@ export interface BranchListItem {
 export interface BranchManager {
   userId: string;
   fullName: string;
+  fullNameEn: string | null;
   email: string;
   isActive: boolean;
   hasManagerRole: boolean;
@@ -71,6 +73,7 @@ export interface RoleName {
 export interface BranchUser {
   id: string;
   fullName: string;
+  fullNameEn: string | null;
   email: string;
   isActive: boolean;
   roles: RoleName[];
@@ -80,6 +83,7 @@ export interface BranchUser {
 export interface UserOption {
   id: string;
   fullName: string;
+  fullNameEn: string | null;
   email: string;
 }
 
@@ -91,6 +95,7 @@ export interface OverviewBranch {
   city: string;
   isActive: boolean;
   managerName: string | null;
+  managerNameEn: string | null;
   userCount: number;
 }
 

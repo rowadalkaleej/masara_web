@@ -8,7 +8,7 @@ import { whyKey } from './schedule-ui';
 export interface DayOption {
   date: string;
   isDisabled: boolean;
-  /** The key of the reason why it cannot be chosen. */
+  /** The key of the reason why it cannot be chosen. Null while that is not known. */
   why: string | null;
   fullRoomIds: readonly string[];
 }
@@ -44,8 +44,9 @@ export function dayOptionsOf(
           type="button"
           [class.chosen]="d.date === chosen()"
           [attr.aria-pressed]="chosen() === null ? null : d.date === chosen()"
-          [disabled]="d.isDisabled"
+          [disabled]="!!d.why"
           [appWaits]="waits()"
+          [notNow]="d.isDisabled && !d.why && 'iep.classSchedule.why.notKnown'"
           (click)="picked.emit(d.date)"
         >
           {{ d.date | iepDay: 'dayOfWeek' }}

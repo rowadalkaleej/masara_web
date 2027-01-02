@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { expectFocusWaitsOn, pressEscape, tryToClose } from '@shared/testing';
+import { expectFocusWaitsOn, pressEscape, tryToClose, whyNot } from '@shared/testing';
 import { IepSessionRecord, SessionChange } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { CONFLICT } from './testing/open-iep';
@@ -120,10 +120,7 @@ describe('a change of a Complete session', () => {
   it('sums up what differs, needs a reason, and is off while nothing differs', async () => {
     const page = await openChange(mine);
     await openSheet(page);
-    expect(sendButton().disabled).toBe(true);
-    expect(words(document.getElementById(sendButton().getAttribute('aria-describedby')!))).toBe(
-      `${CHANGE}nothing`,
-    );
+    expect(whyNot(sendButton())).toBe(`${CHANGE}nothing`);
     await fill(page, 'actual-minutes', '30');
     await fill(page, 'sessionNote', 'Went very well');
     expect(rows(dialog()!)).toEqual([
@@ -139,7 +136,7 @@ describe('a change of a Complete session', () => {
     expect([...dialog()!.querySelectorAll('.missing li')].map(words)).toEqual([
       'iep.record.gaps.ActualMinutes',
     ]);
-    expect(sendButton().disabled).toBe(true);
+    expect(whyNot(sendButton())).toBe(`${CHANGE}missingHint`);
   });
 
   it('is sent to a Supervisor with the whole record, and then waits on top of the page', async () => {

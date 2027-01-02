@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn, expectFocusNotNowOn, whyNot } from '@shared/testing';
 import { ScheduleDayChoice, ScheduleItem } from './data-access/class-schedule-models';
 import { OpenOptions, PAGE, openClassSchedule, words } from './testing/open-class-schedule';
 import {
@@ -21,9 +21,10 @@ import {
 } from './testing/schedule-data';
 
 const GRADE_1 = `${PAGE}?grade=g1`;
-const refusal = (code: string, dayOffName: string | null = null) => ({
+const refusal = (code: string, dayOffNameAr: string | null = null) => ({
   code: `iep.sessions.${code}`,
-  dayOffName,
+  dayOffNameAr,
+  dayOffNameEn: dayOffNameAr,
 });
 /** The days for one session: past, past, free, a day off and free, but for what is given. */
 const choice = (
@@ -167,6 +168,17 @@ describe('planning in the Class Schedule', () => {
       expect(dialog()!.querySelector('a')!.getAttribute('href')).toBe('/iep/students/salem');
     });
 
+    it('offers no day before it is known which are possible, and says so at each', async () => {
+      const p = await openClassSchedule({ url: GRADE_1 });
+      await p.click(p.session('x-salem'));
+      const days = () => [...p.dialog()!.querySelectorAll('.days button')].map(whyNot);
+      const notKnown = Array.from({ length: 5 }, () => 'iep.classSchedule.why.notKnown');
+      expect(days()).toEqual(notKnown);
+      p.asked('GET', '/days').flush(null, { status: 503, statusText: 'Unavailable' });
+      await p.render();
+      expect(days()).toEqual(notKnown);
+    });
+
     it('has the days as buttons, each that is off with its reason', async () => {
       const { day } = await openSession('x-salem', {
         [THURSDAY]: { refusal: refusal('student_full') },
@@ -243,7 +255,12 @@ describe('planning in the Class Schedule', () => {
 
     it.each([
       ['teacher_absent', {}, '#day-refused', 'iep.errors.sessions.teacher_absent'],
-      ['day_off', { dayOffName: 'Eid' }, '#day-refused', 'iep.errors.sessions.day_off Eid'],
+      [
+        'day_off',
+        { dayOffNameAr: 'العيد', dayOffNameEn: 'Eid' },
+        '#day-refused',
+        'iep.errors.sessions.day_off Eid',
+      ],
       ['room_full', { roomName: 'Red' }, '#room-refused', 'iep.errors.sessions.room_full Red'],
     ])('says the refusal %s at its field', async (code, args, place, says) => {
       const p = await openSession('x-salem');
@@ -438,6 +455,7 @@ describe('planning in the Class Schedule', () => {
       up.focus();
       await p.press('up', 'x-salem');
       expect(document.activeElement).toBe(up);
+      expectFocusNotNowOn('Salem', 'definitions.order.isFirst');
       p.none('PUT', '/order');
     });
 
@@ -540,7 +558,13 @@ describe('planning in the Class Schedule', () => {
 
   it('drops the column of a free day once nothing stands on it any more', async () => {
     const friday = '2026-04-03';
-    const extra = { date: friday, isSchoolDay: false, dayOffName: null, isPast: true };
+    const extra = {
+      date: friday,
+      isSchoolDay: false,
+      dayOffNameAr: null,
+      dayOffNameEn: null,
+      isPast: true,
+    };
     const p = await openClassSchedule({
       url: GRADE_1,
       week: {

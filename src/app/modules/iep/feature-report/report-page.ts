@@ -143,7 +143,9 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
         }
       </div>
       @if (r.canEdit && !r.isShownToGuardians) {
-        <div class="alert alert-info not-shown">{{ 'iep.report.notShown' | transloco }}</div>
+        <div id="report-not-shown" class="alert alert-info not-shown">
+          {{ 'iep.report.notShown' | transloco }}
+        </div>
       }
       @if (!isPreview()) {
         @if (about().iepReopenedOn; as on) {
@@ -474,7 +476,7 @@ export class ReportPage implements HasUnsavedChanges {
         key: 'publish',
         labelKey: 'iep.report.publish.open',
         isMain: true,
-        isDisabled: !r.isShownToGuardians,
+        notNow: !r.isShownToGuardians && '#report-not-shown',
         waits: isBusy,
         run: () => void this.publish(),
       },

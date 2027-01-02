@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Sentence } from '@shared';
+import { Sentence, LocalPairPipe } from '@shared';
 import { ReschedulingItem } from '../data-access/rescheduling-models';
 import { IepDayPipe } from '../ui/day-text';
 import { IepIsolatedPipe } from '../ui/iep-ui';
@@ -9,14 +9,14 @@ import { IepIsolatedPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-rescheduling-reasons',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepDayPipe, IepIsolatedPipe, TranslocoPipe, Sentence],
+  imports: [LocalPairPipe, IepDayPipe, IepIsolatedPipe, TranslocoPipe, Sentence],
   template: `
     @let i = item();
     @for (reason of i.reasons; track reason.code) {
       <span class="reason"
         ><app-sentence
           [key]="'iep.rescheduling.reasons.' + reason.code"
-          [params]="{ name: (reason.dayOffName ?? '' | iepIsolated) }"
+          [params]="{ name: (reason | localPair: 'dayOff' | iepIsolated) }"
       /></span>
     }
     @if (i.waitingSince; as since) {

@@ -13,16 +13,20 @@ const standing = {
   reason: 'Waiting for the family',
   suspendedAt: '2026-12-27T08:00:00Z',
   suspendedByName: 'Sara',
+  suspendedByNameEn: null,
   endedAt: null,
   endedByName: null,
+  endedByNameEn: null,
 };
 const over = {
   id: 'x1',
   reason: 'An older reason',
   suspendedAt: '2026-10-01T08:00:00Z',
   suspendedByName: 'Sara',
+  suspendedByNameEn: null,
   endedAt: '2026-10-05T08:00:00Z',
   endedByName: 'Ahmed',
+  endedByNameEn: null,
 };
 
 describe('suspending on the student file', () => {
@@ -100,12 +104,18 @@ describe('suspending on the student file', () => {
   });
 
   it('says of who set and who lifted it that the name is not available when the reader may not know, and nothing when nobody did', async () => {
-    const hidden = { ...over, suspendedByName: null, endedByName: null };
+    const hidden = {
+      ...over,
+      suspendedByName: null,
+      suspendedByNameEn: null,
+      endedByName: null,
+      endedByNameEn: null,
+    };
     const { el } = await open(
       'Suspended',
       [SP.auditView],
       [
-        { ...standing, suspendedByName: null, isSuspendedByHidden: true },
+        { ...standing, suspendedByName: null, suspendedByNameEn: null, isSuspendedByHidden: true },
         { ...hidden, isEndedByHidden: true },
       ],
     );
