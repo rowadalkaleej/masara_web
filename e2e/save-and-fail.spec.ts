@@ -122,6 +122,8 @@ test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
   }) => {
     const email = uniqueEmail('two.names');
     const password = 'TwoNames#2026-pass';
+    // No two people have the same one.
+    const phone = `05${String(Date.now() % 100_000_000).padStart(8, '0')}`;
     const names = { ar: `هدى ${run}`, en: `Huda ${run}` };
     const ahmed = await ApiAs.signIn(request, AHMED);
     const { temporaryPassword } = await ahmed.createUser(names.ar, email, [
@@ -151,10 +153,10 @@ test.describe('a form that saves or fails', { tag: EVERY_BROWSER }, () => {
 
     await page.goto('/me');
     await expect(page.locator('#fullNameEn')).toHaveValue(names.en);
-    await page.locator('#phoneNumber').fill('0501234567');
+    await page.locator('#phoneNumber').fill(phone);
     await save('Save');
     await page.reload();
-    await expect(page.locator('#phoneNumber')).toHaveValue('0501234567');
+    await expect(page.locator('#phoneNumber')).toHaveValue(phone);
     await expect(page.locator('#fullNameEn')).toHaveValue(names.en);
     await expect(name).toHaveText(names.en);
 
